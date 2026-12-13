@@ -215,7 +215,9 @@ private fun OptionCard(o: RouteOption, selected: Boolean, units: Units, onClick:
             Text(if (!o.withinBudget) stringResource(R.string.plan_over_budget) else "", style = Type.label, color = Tokens.dataSlow)
         }
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        // Wraps rather than clips when a long detour makes the numbers wide ("1 h 12 min", "+200%").
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Readout(stringResource(R.string.plan_readout_cameras), o.cameras.toString(), valueColor = if (o.cameras == 0) Tokens.bone else Tokens.danger)
             Readout(stringResource(R.string.plan_readout_time), Format.duration(o.route.durationS))
             Readout(stringResource(R.string.plan_readout_distance), Format.distance(o.route.distanceM, units))

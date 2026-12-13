@@ -83,6 +83,7 @@ interface RoutingEngine {
     fun matrix(points: List<LatLon>): Array<DoubleArray>? = null
 }
 
-class NoRouteException(val reason: NoRouteReason, msg: String) : Exception(msg)
+/** [msg] is English, for logs and tests; apps show their own words for [reason] (and [code], Valhalla's error). */
+class NoRouteException(val reason: NoRouteReason, msg: String, val code: Int? = null) : Exception(msg)
 
 enum class NoRouteReason { NO_ROAD, MISSING_PACK, ENGINE }

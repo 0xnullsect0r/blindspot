@@ -148,6 +148,9 @@
     <string name="plan_max_stops">Up to 10 stops</string>
     <string name="plan_optimise_failed">Could not optimise</string>
     <string name="plan_no_route">No route</string>
+    <string name="plan_no_road">No road connects these places.</string>
+    <string name="plan_engine_failed">The routing engine couldn\'t plan this (error %1$d). Try again, or move the start or destination slightly.</string>
+    <string name="plan_outside_regions">Part of this trip has no road data on this phone. Download the regions it passes through.</string>
     <string name="plan_routing_failed">Routing failed: %1$s</string>
     <string name="plan_camera_marked">Camera marked. It\'s on your phone only until you submit it.</string>
 

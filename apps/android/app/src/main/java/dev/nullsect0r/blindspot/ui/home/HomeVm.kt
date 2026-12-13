@@ -250,7 +250,15 @@ class HomeVm(app: Application) : AndroidViewModel(app) {
                 fitRoute(plan)
                 events.trySend(HomeEvent.Haptic)
             } catch (e: NoRouteException) {
-                planUi.value = PlanUi.Failed(e.message ?: str(R.string.plan_no_route), e.reason)
+                planUi.value = PlanUi.Failed(
+                    when {
+                        e.reason == NoRouteReason.NO_ROAD -> str(R.string.plan_no_road)
+                        e.reason == NoRouteReason.ENGINE -> str(R.string.plan_engine_failed, e.code ?: 0)
+                        e.code != null -> str(R.string.plan_outside_regions) // MISSING_PACK from the engine
+                        else -> e.message ?: str(R.string.plan_no_route) // the app's own, already translated
+                    },
+                    e.reason,
+                )
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {

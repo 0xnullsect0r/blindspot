@@ -148,6 +148,9 @@
     <string name="plan_max_stops">Hasta 10 paradas</string>
     <string name="plan_optimise_failed">No se pudo optimizar</string>
     <string name="plan_no_route">No hay ruta</string>
+    <string name="plan_no_road">Ninguna carretera une estos lugares.</string>
+    <string name="plan_engine_failed">El motor de rutas no pudo planificar esto (error %1$d). Inténtalo de nuevo o mueve un poco el origen o el destino.</string>
+    <string name="plan_outside_regions">Parte de este viaje no tiene datos de carreteras en este teléfono. Descarga las regiones por las que pasa.</string>
     <string name="plan_routing_failed">Falló el cálculo de la ruta: %1$s</string>
     <string name="plan_camera_marked">Cámara marcada. Solo está en tu teléfono hasta que la envíes.</string>
 

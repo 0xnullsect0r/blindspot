@@ -88,8 +88,8 @@ class ValhallaEngine(
         } catch (e: ValhallaCallException) {
             when (e.code) {
                 442, 443 -> return null // No path / no route through the exclusions
-                170, 171, 172 -> throw NoRouteException(NoRouteReason.MISSING_PACK, e.message ?: "No road data here")
-                else -> throw NoRouteException(NoRouteReason.ENGINE, "The routing engine couldn't plan this (error ${e.code}). Try again, or move the start or destination slightly.")
+                170, 171, 172 -> throw NoRouteException(NoRouteReason.MISSING_PACK, e.message ?: "No road data here", e.code)
+                else -> throw NoRouteException(NoRouteReason.ENGINE, "The routing engine couldn't plan this (error ${e.code}). Try again, or move the start or destination slightly.", e.code)
             }
         }
         return parseOsrm(body)

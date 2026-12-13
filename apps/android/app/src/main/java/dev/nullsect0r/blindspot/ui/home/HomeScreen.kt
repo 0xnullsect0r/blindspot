@@ -1,5 +1,7 @@
 package dev.nullsect0r.blindspot.ui.home
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -263,7 +265,21 @@ fun HomeScreen(vm: HomeVm, go: (String) -> Unit, onNavigate: () -> Unit) {
                         onEdit = { go(Routes.osmEdit(selCam!!.id)) })
                     stops.isNotEmpty() -> PlanPanel(vm, settings)
                     pin != null -> PinPanel(pin!!, settings.units, fix?.pos, vm)
-                    packs.isEmpty() -> NoPackPanel(g.packs.bundledRegions.firstOrNull { it.id == (viewport?.center?.let { c -> g.packs.regionAt(c)?.id } ?: suggestedRegion()) }) { go(Routes.REGIONS) }
+                    packs.isEmpty() -> {
+                        // The server's index (one file for everyone, so it says nothing about where you are) has each
+                        // state's size, for "Download Oregon · 1.3 GB".
+                        var sizes by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
+                        LaunchedEffect(settings.packServer) {
+                            sizes = withContext(Dispatchers.IO) {
+                                runCatching {
+                                    g.packs.json.decodeFromString<dev.nullsect0r.blindspot.packs.RegionList>(g.http.get(settings.packServer.trimEnd('/') + "/index.json").decodeToString())
+                                        .regions.mapNotNull { r -> r.size?.let { r.id to it } }.toMap()
+                                }.getOrDefault(emptyMap())
+                            }
+                        }
+                        val region = g.packs.bundledRegions.firstOrNull { it.id == (viewport?.center?.let { c -> g.packs.regionAt(c)?.id } ?: suggestedRegion()) }
+                        NoPackPanel(region?.let { r -> sizes[r.id]?.let { r.copy(size = it) } ?: r }) { go(Routes.REGIONS) }
+                    }
                     else -> HomePanel(vm, go)
                 }
             }
