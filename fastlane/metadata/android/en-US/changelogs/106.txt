@@ -1,0 +1,3 @@
+- Search understands how people type addresses: "1600 SW 4th", "NE Sandy Blvd", "Powells".
+- Nearer and exact matches come first; places from neighbouring states are listed once.
+- Large text (200%): labels no longer wrap and the share buttons stack.
