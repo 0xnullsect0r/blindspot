@@ -227,6 +227,25 @@ fun HomeScreen(vm: HomeVm, go: (String) -> Unit, onNavigate: () -> Unit) {
             Text(toast ?: "", style = Type.small, color = Tokens.bone, modifier = Modifier.padding(horizontal = 16.dp).background(Tokens.ink2).border(1.dp, Tokens.lineStrong).padding(12.dp).semantics { liveRegion = LiveRegionMode.Polite })
         }
 
+        // Minimised while a plan is ready: the chosen option and Start stay on screen.
+        val readyPlan = planUi as? PlanUi.Ready
+        if (!wide && sheet == Sheet.MIN && readyPlan != null && marking == null && selCam == null) {
+            val o = readyPlan.plan.option(readyPlan.selected) ?: readyPlan.plan.chosen
+            Row(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 84.dp)
+                    .background(Tokens.ink).border(1.dp, Tokens.accent).padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)
+                    .semantics { contentDescription = optionSpeech(o) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Label(optionName(o.kind), color = Tokens.accentBright)
+                    Text("${o.cameras} camera" + (if (o.cameras == 1) "" else "s") + " · " + Format.duration(o.route.durationS) + " · " + Format.distance(o.route.distanceM, settings.units),
+                        style = Type.num(16.sp0()), color = Tokens.bone)
+                }
+                BsButton("Start", vm::start, icon = Icons.Outlined.Navigation)
+            }
+        }
+
         // Sheet (side panel on tablets and landscape).
         val content: @Composable ColumnScope.() -> Unit = {
             Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).navigationBarsPadding()) {

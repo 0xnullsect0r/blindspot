@@ -1,0 +1,38 @@
+Blindspot plans driving routes around automated license plate readers (ALPRs) such as Flock Safety cameras.
+
+It compares the fastest route with the one that passes the fewest cameras, and a balanced option in between, and shows exactly which cameras each route passes and why some can't be avoided.
+
+Everything runs on your phone
+• Download your state once. Routing, the map, search and turn-by-turn navigation then work offline, even in airplane mode.
+• Your location never leaves the phone. No accounts, no analytics, no ads, no tracking, no Google Play Services.
+
+Plan around cameras
+• Fastest, Fewest cameras and Balanced routes, with camera counts, extra time and an exposure rating.
+• Set how far a camera can see (30–500 ft) and whether directional cameras only cover the way they face.
+• A detour budget keeps the camera-free route sensible.
+• Up to 10 stops, with automatic ordering; long routes across states.
+• Long-press the map to add a stop; drag the route where you want it.
+
+Drive
+• Turn-by-turn voice guidance with speed limits.
+• Camera alerts as you approach, on the lock screen too, with custom distances, sounds, per-brand switches and quiet hours.
+• Free drive: alerts for cameras ahead with no route.
+• Re-routes around cameras on the phone if you miss a turn.
+• Optional: offer free drive when your car's Bluetooth connects.
+
+Cameras
+• Camera data from OpenStreetMap via DeFlock, refreshed regularly, plus verified sightings from Ghost Kit.
+• Mark cameras you see and submit them to OpenStreetMap.
+• Watch places and get notified when cameras are added or removed nearby.
+• Look up cameras near any ZIP code.
+
+Your exposure, on your phone only
+• Trips & exposure shows when and where cameras recorded you, kept encrypted on the phone and deleted after a time you choose.
+
+Share
+• Export routes as GPX, open them in OsmAnd or Organic Maps, share route links and QR codes.
+
+Free and open source (AGPL-3.0): https://github.com/0xnullsect0r/blindspot
+Website: https://blindspot.aricummings.com
+
+Map data © OpenStreetMap contributors (ODbL). Routing by Valhalla. Map by MapLibre. Camera data may be incomplete or out of date; drive safely and obey the law.

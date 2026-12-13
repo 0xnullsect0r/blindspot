@@ -50,7 +50,7 @@ class NavService : LifecycleService() {
         super.onCreate()
         loc = LocationSource(this)
         voice = Voice(this)
-        voice.init { ok -> g.nav.noTts.value = !ok }
+        voice.init(onReady = { ok -> g.nav.noTts.value = !ok })
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -84,7 +84,7 @@ class NavService : LifecycleService() {
             st.mode.value = Mode.NAVIGATING
             opt.route.steps.firstOrNull()?.voice?.firstOrNull()?.let { say(it.text) }
         }
-        trip = TripLog(g, if (free) "freedrive" else "navigate", null).also { t -> lifecycleScope.launch { t.start() } }
+        trip = TripLog(g, if (free) "freedrive" else "navigate", if (free) null else st.destName.value?.let { "To $it" }).also { t -> lifecycleScope.launch { t.start() } }
         st.gpsWaiting.value = true
         loc.start({ onFix(it) }, { st.satellites.value = it })
     }

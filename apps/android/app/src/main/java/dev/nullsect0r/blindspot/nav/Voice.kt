@@ -25,10 +25,12 @@ class Voice(private val ctx: Context) {
     private val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
     private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attrs).build()
 
-    fun init(onReady: (Boolean) -> Unit = {}) {
-        tts = TextToSpeech(ctx) { status ->
-            available = status == TextToSpeech.SUCCESS && (tts?.engines?.isNotEmpty() == true)
-            if (available) {
+    fun init(onReady: (Boolean) -> Unit = {}, engine: String? = null) {
+        val listener = TextToSpeech.OnInitListener { status ->
+            // onInit can run before the constructor has returned, so don't read `tts` here for the verdict.
+            available = status == TextToSpeech.SUCCESS
+            android.util.Log.i("Voice", "TTS init status=$status")
+            if (available) android.os.Handler(android.os.Looper.getMainLooper()).post {
                 tts?.setAudioAttributes(attrs)
                 val r = tts?.setLanguage(Locale.getDefault())
                 if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) tts?.setLanguage(Locale.US)
@@ -40,6 +42,10 @@ class Voice(private val ctx: Context) {
             }
             onReady(available)
         }
+        // No default engine chosen (common on de-Googled phones): use the first installed one.
+        val chosen = engine ?: android.provider.Settings.Secure.getString(ctx.contentResolver, "tts_default_synth")?.takeIf { it.isNotBlank() }
+            ?: ctx.packageManager.queryIntentServices(android.content.Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE), 0).firstOrNull()?.serviceInfo?.packageName
+        tts = if (chosen == null) TextToSpeech(ctx, listener) else TextToSpeech(ctx, listener, chosen)
     }
 
     fun speak(text: String, urgent: Boolean = false) {

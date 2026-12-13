@@ -16,6 +16,8 @@ class NavState {
     val plan = MutableStateFlow<Plan?>(null)
     val option = MutableStateFlow<RouteOption?>(null)
     val stops = MutableStateFlow<List<LatLon>>(emptyList())
+    /** The destination's name, for the trip log and the car display. */
+    val destName = MutableStateFlow<String?>(null)
     val progress = MutableStateFlow<NavProgress?>(null)
     val fix = MutableStateFlow<Fix?>(null)
     val alert = MutableStateFlow<CameraAlert?>(null)

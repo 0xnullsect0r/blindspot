@@ -55,7 +55,7 @@ fun Onboarding(onDone: () -> Unit) {
                         Spacer(Modifier.height(24.dp))
                         Text("Drive around the cameras.", style = Type.h1, color = Tokens.bone, modifier = Modifier.semantics { heading() })
                         Spacer(Modifier.height(16.dp))
-                        Text("Blindspot plans routes that avoid automated licence-plate readers like Flock. It compares the fastest route with one that passes the fewest cameras, and lets you choose.", style = Type.body, color = Tokens.paper)
+                        Text("Blindspot plans routes that avoid automated license plate readers like Flock. It compares the fastest route with one that passes the fewest cameras, and lets you choose.", style = Type.body, color = Tokens.paper)
                         Spacer(Modifier.height(24.dp))
                         listOf(
                             Icons.Outlined.CloudOff to "Works offline: routing, the map and search run on your phone.",

@@ -242,6 +242,7 @@ class HomeVm(app: Application) : AndroidViewModel(app) {
                 g.nav.plan.value = plan
                 g.nav.option.value = plan.chosen
                 g.nav.stops.value = s.map { it.pos!! }
+                g.nav.destName.value = s.last().name.takeIf { it.isNotBlank() }
                 g.nav.mode.value = Mode.PREVIEW
                 fitRoute(plan)
                 events.trySend(HomeEvent.Haptic)

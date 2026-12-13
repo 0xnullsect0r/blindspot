@@ -21,7 +21,7 @@ private data class Topic(val title: String, val body: String, val sources: List<
 private val TOPICS = listOf(
     Topic(
         "What an ALPR is",
-        "An automated licence-plate reader is a camera, usually on a pole, that photographs every passing car, reads its plate and stores the plate, the time and the place. Newer systems also record the car's make, colour and features. Reads are kept in a searchable database, often for weeks, and many agencies share them across a national network, so one search can show where a car has been.",
+        "An automated license plate reader is a camera, usually on a pole, that photographs every passing car, reads its plate and stores the plate, the time and the place. Newer systems also record the car's make, colour and features. Reads are kept in a searchable database, often for weeks, and many agencies share them across a national network, so one search can show where a car has been.",
         listOf(Source("EFF: Automated License Plate Readers", "https://sls.eff.org/technologies/automated-license-plate-readers-alprs"), Source("ACLU: You Are Being Tracked", "https://www.aclu.org/issues/privacy-technology/location-tracking/you-are-being-tracked")),
     ),
     Topic(

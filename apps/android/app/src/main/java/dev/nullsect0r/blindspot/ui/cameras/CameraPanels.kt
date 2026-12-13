@@ -39,7 +39,7 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
-fun sourceName(s: CameraSource) = when (s) { CameraSource.OSM -> "OpenStreetMap / DeFlock"; CameraSource.GHOSTKIT -> "Ghost Kit"; CameraSource.USER -> "Your mark" }
+fun sourceName(s: CameraSource) = when (s) { CameraSource.OSM -> "OpenStreetMap / DeFlock"; CameraSource.GHOSTKIT -> "Ghost Kit"; CameraSource.USER -> "Your marks" }
 
 /** Camera detail sheet (PLAN §10 #13): every field, every source, copy, OSM, navigate. */
 @Composable

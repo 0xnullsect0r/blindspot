@@ -1,7 +1,7 @@
 # Blindspot
 
 Drive around the cameras. An offline, open-source, free Android route planner that plans driving
-routes around automated licence-plate readers (Flock and other ALPRs).
+routes around automated license plate readers (Flock and other ALPRs).
 
 - **Offline:** routing (Valhalla on the phone), the map, search and turn-by-turn navigation run on
   the device after you download your state.

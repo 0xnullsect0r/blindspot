@@ -34,7 +34,11 @@ class TripLog(private val g: Graph, mode: String, title: String?) {
         if (track.size % 20 == 0) save(null)
     }
 
-    suspend fun finish() { if (enabled && id != 0L) save(System.currentTimeMillis()) }
+    /** Drives under 200 m that passed no camera (a cancelled start) aren't kept. */
+    suspend fun finish() {
+        if (!enabled || id == 0L) return
+        if (dist < 200 && seen.isEmpty()) g.db.trips().delete(id) else save(System.currentTimeMillis())
+    }
 
     private suspend fun save(end: Long?) {
         g.db.trips().update(trip.copy(id = id, endedAt = end, distanceM = dist, cameras = seen.size, track = Polyline.encode(track)))

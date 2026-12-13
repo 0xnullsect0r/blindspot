@@ -65,7 +65,7 @@ fun CamerasScreen(onBack: () -> Unit, go: (String) -> Unit) {
                     Text("${set.cameras.size} cameras on this phone", style = Type.num(16.sp), color = Tokens.bone, modifier = Modifier.padding(horizontal = 16.dp))
                     LabelRule("Map layers", Modifier.padding(horizontal = 16.dp))
                     ToggleRow("Cameras", s.showCameras, { v -> scope.launch { g.settings.update { it.copy(showCameras = v) } } }, icon = Icons.Outlined.Videocam)
-                    ToggleRow("Camera cones", s.showCones, { v -> scope.launch { g.settings.update { it.copy(showCones = v) } } }, subtitle = "What each camera can see, from zoom 12", icon = Icons.Outlined.Wifi)
+                    ToggleRow("Camera cones", s.showCones, { v -> scope.launch { g.settings.update { it.copy(showCones = v) } } }, subtitle = "What each camera can see, from zoom 12", icon = Icons.Outlined.Visibility)
                     ToggleRow("Route", s.showRoute, { v -> scope.launch { g.settings.update { it.copy(showRoute = v) } } }, icon = Icons.Outlined.Route)
                     LabelRule("Sources", Modifier.padding(horizontal = 16.dp))
                     CameraSource.entries.forEach { src ->
