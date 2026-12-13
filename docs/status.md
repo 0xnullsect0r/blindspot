@@ -1,0 +1,94 @@
+# Status against the plan (2026-12-13)
+
+Evidence: **T** = automated test, **E** = verified on the GMS-free emulator (AOSP x86_64, API 35,
+no Google packages), **L** = verified live. Open items are listed at the end.
+
+## Milestones
+
+| | State |
+|---|---|
+| M0 brand, repo, CI | Done. Mark + exports in nullsector-brand, accent in packages/brand (L). Public repo, AGPL. CI: core/car-contract tests, style guard, no-GMS guard on both flavours (T) |
+| M1 pipeline | Done. US-wide Valhalla 3.9.2 build measured (1 h 07 min, 16.6 GiB peak); Oregon published and verified against the pinned key (L); McMinnville fixture committed; hourly camera job live in the one compose (L). Alaska, Hawaii, Puerto Rico not yet in the US build |
+| M2 map, regions | Done (E): offline PMTiles map, Dark/Night/Sunlight, signed resumable downloads, three-detent sheet, side panel on wide screens |
+| M3 cameras | Done (E/T): parser, merge rule, clusters (5/20/50), cones, detail sheet, filters, counts, import, mark, delta refresh |
+| M4 routing | Done (T/E): lazy-exclusion planner, nudges, budget relaxation by road class, unavoidable endpoints/bridge, multi-stop, order optimisation; real-Valhalla integration tests |
+| M5 search, sharing | Done (T/E): FTS5, ZIP, coordinates/plus codes, reverse geocode, recents/saved, GPX in/out, links, QR, shortcuts, QS tile |
+| M6 navigate | Done (T/E): own navigator (docs/spec/navigation.md), re-route caught within 150 m on real roads, TTS (any engine), speed limits, alerts, free drive, location FGS + lock-screen notification, BT offer, trips & exposure |
+| M7 car display | Done (E): contract 1 module, WebSocket + pairing code + debug viewer, in-process sink, signature-guarded bound service |
+| M8 polish, contribute | Mostly: states, motion, a11y semantics, OSM editing (PKCE client registered), watched areas, alternate app icon. Spanish and string resources in progress. Screenshot tests not yet |
+| M9 release | In progress: Play app, `blindspot-testers` group, closed alpha track, own signing key in Play (same as GitHub), listing + declarations submitted for review; CI upload access. 12 testers × 14 days not started |
+| M10 site | Live (L): tenant pages, admin, pack status, testers, downloads |
+| M11 retire OsmAnd-DeFlock | Waiting for the closed test and Ari's go-ahead |
+
+## FlockHopper parity (PLAN §10)
+
+| # | Feature | State | Evidence |
+|---|---|---|---|
+| 1 | Map, zoom, compass, recenter | Done | E (store/screenshots) |
+| 2 | Route / camera / cone layers | Done | E (Cameras → Layers) |
+| 3 | N in view + total | Done | E (map chip) |
+| 4 | Sheet with three detents / side panel | Done | E |
+| 5 | Extra map styles | Done (Dark/Night/Sunlight) | E |
+| 6 | Live traffic | Not shipped (Ari's open question) | — |
+| 7 | OSM nodes+ways, Overpass fallback | Done (pipeline) | T (pipeline tests) |
+| 8 | Live refresh | Hourly server job + 6-hour app delta | L |
+| 9 | All camera fields | Done | E (detail sheet) |
+| 10 | Clusters to z11, steps 5/20/50 | Done | E |
+| 11 | Camera marker + ring | Done | E |
+| 12 | Cones from z12 | Done | E (free drive screenshot) |
+| 13 | Detail sheet, OSM links, navigate | Done | E |
+| 14 | Brand/operator/source filters | Done | E |
+| 15 | Coordinates (decimal, DMS, plus codes) | Done | T (NavTest) |
+| 16 | ZIP lookup | Done | E (zip.sqlite live) |
+| 17 | Address/place search offline | Done | E |
+| 18 | Reverse geocode | Done | E |
+| 19 | Search UX | Done | E |
+| 20 | Fly-to by result type | Done | code (`SearchResult.zoom`) |
+| 21 | Start/destination + swap + vias | Done | E |
+| 22 | Map pick crosshair + banner | Done | E |
+| 23 | Two-plus routes, privacy auto-selected | Fastest / Fewest / Balanced | T, E |
+| 24 | Camera distance slider | Done | E |
+| 25 | Directional zones toggle | Done | T, E |
+| 26 | Block zones + road penalties | Done | T |
+| 27 | Waypoint nudge fallback | Done | T |
+| 28 | Maximum detour | Detour budget | T |
+| 29 | Exposure rating + proximity score | Done | T |
+| 30 | Custom route editing, undo ×20, 300 ms re-plan | Done | E |
+| 31 | Multi-stop | Up to 10, optimise order | T |
+| 32 | Long routes | No cap (cross-state needs packs of one build) | T (planner); only Oregon published |
+| 33 | Route lines, markers, fit | Done | E |
+| 34 | Headline, cards, % fewer | Done | E |
+| 35 | Cameras on route highlighted + listed | Done | E |
+| 36 | Turn-by-turn + voice | Done | E (eSpeak NG) |
+| 37 | Speed limits | Done | E |
+| 38 | Rerouting | Done | T, E |
+| 39 | Free drive warnings | Done | T, E |
+| 40 | Alerts while locked, volume | Done | E (FGS video) |
+| 41 | Lock-screen notification | Done | E |
+| 42 | Custom alerts | Done | T, E |
+| 43 | Background / boot / BT auto start | BT offers a one-tap start (Android forbids silent background location starts) | code |
+| 44 | CarPlay/Android Auto | Car-display contract | E |
+| 45 | GPX export with name | Done | T |
+| 46 | Open in OsmAnd / Organic Maps | Done | code |
+| 47 | Share links, QR | Done (site `/r` page in progress) | T |
+| 48 | Saved places, Home/Work, recents | Done | E |
+| 49 | Shortcuts | App shortcuts + QS tile | code |
+| 50 | No accounts or analytics | Done; no-GMS guard | T |
+| 51 | Pattern of life | Trips & exposure (encrypted) | E |
+| 52 | Offline maps | Everything | E |
+| 53 | OSM add/fix/delete | Done; queued offline; client registered | code (not yet exercised against OSM) |
+| 54 | Watched areas + change log | Done | code |
+| 55 | Explainers | Learn screen + site /learn | E, L |
+| 56 | ZIP cameras within 10 mi | Done | E |
+| 57 | State and city pages | Site | L |
+| 58 | Error boundary, retry | Crash screen, retries | E |
+| 59–61 | Not copied | — | — |
+
+## Open
+
+- Strings in resources and Spanish (in progress), Compose screenshot tests for every §9 state, a TalkBack walk-through.
+- OSM edit round trip against the dev server (needs a dev-server OAuth client).
+- More states: Alaska, Hawaii, Puerto Rico need a Geofabrik download (the build IP was throttled); others are a pipeline run each (about 40 minutes to publish per state at current upload speed).
+- Ghost Kit's feed: its repository is private; the camera job takes `BLINDSPOT_GHOSTKIT_FEED`/`_TOKEN`.
+- Keys: release keystore and pack-signing key need an offline backup (Proton Pass refused the write).
+- Pixel (LineageOS + microG) run: verified on a GMS-free emulator only so far.
