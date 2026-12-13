@@ -75,14 +75,46 @@ Useful flags: `--bbox w,s,e,n --name` for custom areas, `--clip` (clip the PBF t
 ### US source data and admin boundaries
 
 - `US_PBF_SOURCE=osmfr` (default) downloads openstreetmap.fr's four US regions in parallel and
-  merges them with `osmium merge`; `US_PBF_SOURCE=geofabrik` uses Geofabrik's `us-latest`.
-  From AriPC, Geofabrik served ~0.3 MB/s (about 11 h for the US) while osm.fr gave ~8 MB/s total.
-- Geofabrik state extracts contain boundary relations without all their member ways, so
-  `valhalla_build_admins` on a state PBF yields an empty admin DB (no country/state on edges).
-  `build.sh admins` builds it from the whole-US PBF; standalone builds reuse it.
+  merges them (`osmium merge -H | osmium time-filter`, keeping the newest version of objects on
+  region borders); `US_PBF_SOURCE=geofabrik` uses Geofabrik's `us-latest`. From AriPC, Geofabrik
+  throttled to ~0.3 MB/s and then ~0.4 KB/s; osm.fr gave 4–8 MB/s in total. osm.fr's regions
+  are refreshed on different days (2026-12-07 to 12-13 in the first build).
+- **osm.fr's US regions cover the lower 48 + DC only. Alaska, Hawaii and Puerto Rico are not in
+  them**; for those states use `US_PBF_SOURCE=geofabrik` (or merge Geofabrik's `alaska`,
+  `hawaii`, `puerto-rico` extracts into `src/us/` before `us-pbf`).
+- Valhalla's admin DB needs whole boundary polygons, which no state or regional extract has (the
+  US country relation's offshore ways fall outside every cut). `build.sh admins` takes the
+  boundary relations from the US PBF plus relation 148838 (United States) from the OSM API
+  (`relation/148838/full`, ~30 MB) and builds `work/admins/admins.sqlite`: United States + 49
+  states (all but Alaska and Hawaii, whose relations aren't in the osm.fr data). Every later
+  Valhalla build (US, standalone, fixture) reuses it, so edges carry `US` / `OR`.
 - AriPC's IP is banned from overpass-api.de, and other public Overpass mirrors were failing on
   2026-12-13, so nothing in the monthly build depends on Overpass. The camera fallback still
-  tries three mirrors.
+  tries three mirrors (the web host has a different IP).
+
+### US build cost (measured 2026-12-13 on AriPC)
+
+| | |
+|---|---|
+| Input | `us.osm.pbf` 13.5 GB (lower 48 + DC), merged in 3 min 40 s |
+| Admin DB | 75 s |
+| `valhalla_build_tiles` | **1 h 07 min** wall (parse 21 min, graph build/enhance ~30 min, hierarchy/shortcuts/restrictions ~15 min) with 16 threads, 256 MB tile cache per thread, `nice`/`ionice`, while the desktop ran Unreal Editor and two emulators |
+| Memory | container peak **16.6 GiB** (sampled each minute); the 28 GiB cap was never hit. Valhalla also leans on the page cache for its memory-mapped temp files, so `getrusage` peak RSS (288 GB) is meaningless |
+| Disk | work dir peak **83 GB** (temporary `*.bin` files); final tile dir **21.1 GB**, 15,089 tiles |
+| Per-state cut | `valhalla_build_extract -b`: 2 s for Oregon (679 tiles, 560 MB tar incl. the +10 km margin) |
+
+An idle AriPC can use `US_THREADS=32 US_CACHE_MB=1024 US_MEM=56g` for a faster build. Plan for
+~100 GB free under `$BUILD_ROOT/work` per build, plus ~20 GB per kept tileset.
+
+### Oregon, build 2026-12-13 (cut from the US tileset)
+
+| File | Size |
+|---|---|
+| `valhalla.tar` | 560 MB (679 tiles, bbox + 10 km) |
+| `basemap.pmtiles` | 509 MB (z0–15) |
+| `search.sqlite` | 270 MB (917k addresses, 112k streets, 79k POIs, 1.6M reverse-geocode points) |
+| `cameras.geojson.gz` | 18 KB (832 cameras) |
+| total | ~1.34 GB; the whole `region` step takes ~1.5 min once the US tileset exists |
 
 ### Add a state
 
