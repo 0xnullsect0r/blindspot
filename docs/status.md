@@ -69,7 +69,7 @@ no Google packages), **L** = verified live. Open items are listed at the end.
 | 43 | Background / boot / BT auto start | BT offers a one-tap start (Android forbids silent background location starts); the tap opens the app into free drive | code (the same start path as the tile, E) |
 | 44 | CarPlay/Android Auto | Car-display contract | E |
 | 45 | GPX export with name | Done | T |
-| 46 | Open in OsmAnd / Organic Maps | Done | code |
+| 46 | Open in OsmAnd / Organic Maps | GPX "Open in" (Blindspot excluded), a message when neither is installed | E (without either app installed; 0ffd81f) |
 | 47 | Share links, QR | Done (site `/r` page in progress) | T |
 | 48 | Saved places, Home/Work, recents | Done | E |
 | 49 | Shortcuts | App shortcuts + QS tile | E: tile, free-drive shortcut (cold start) and Home/Work shortcuts on the emulator; fixed a background-start crash, a cold-start crash and an ANR on the way (112cf24) |
