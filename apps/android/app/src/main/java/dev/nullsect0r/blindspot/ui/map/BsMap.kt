@@ -340,7 +340,7 @@ private fun addOverlays(s: Style, d: Float) {
     // The static ring that stands in for FlockHopper's REC pulse, and a stronger ring for cameras on the chosen route.
     s.addLayer(CircleLayer("cam-ring", SRC_CAM).withFilter(not(has("point_count"))).withProperties(
         circleRadius(switchCase(get("onRoute"), literal(17f), literal(14f))), circleColor(c(t.danger)), circleOpacity(0f),
-        circleStrokeColor(switchCase(get("onRoute"), literal(c(t.bone)), literal(c(t.danger)))),
+        circleStrokeColor(switchCase(get("onRoute"), color(c(t.bone)), color(c(t.danger)))),
         circleStrokeWidth(switchCase(get("onRoute"), literal(2.5f), literal(1f))), circleStrokeOpacity(0.8f)))
     s.addLayer(SymbolLayer("cam-icon", SRC_CAM).withFilter(not(has("point_count"))).withProperties(
         iconImage(switchCase(get("user"), literal("cam-user"), literal("cam"))), iconAllowOverlap(true), iconIgnorePlacement(true)))

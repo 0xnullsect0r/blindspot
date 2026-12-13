@@ -21,5 +21,5 @@ dependencies {
 tasks.test {
     // Integration tests against a local Valhalla (pipeline fixture) run only when it is up.
     systemProperty("valhalla.url", System.getProperty("valhalla.url") ?: "")
-    systemProperty("fixtures.dir", rootProject.file("../../pipeline/fixtures").absolutePath)
+    systemProperty("fixtures.dir", System.getProperty("fixtures.dir") ?: rootProject.file("../../pipeline/fixtures").absolutePath)
 }

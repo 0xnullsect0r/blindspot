@@ -66,8 +66,8 @@ fun SettingsScreen(onBack: () -> Unit, go: (String) -> Unit) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Label("App icon"); Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    IconChoice(AppIcon.DEFAULT, R.drawable.icon_preview_default, icon == AppIcon.DEFAULT, Modifier.weight(1f)) { AppIcon.set(ctx, it); icon = it }
-                    IconChoice(AppIcon.LINE, R.drawable.icon_preview_line, icon == AppIcon.LINE, Modifier.weight(1f)) { AppIcon.set(ctx, it); icon = it }
+                    IconChoice(AppIcon.DEFAULT, false, icon == AppIcon.DEFAULT, Modifier.weight(1f)) { AppIcon.set(ctx, it); icon = it }
+                    IconChoice(AppIcon.LINE, true, icon == AppIcon.LINE, Modifier.weight(1f)) { AppIcon.set(ctx, it); icon = it }
                 }
                 Spacer(Modifier.height(6.dp))
                 Text("The home screen can take a few seconds to update. Both icons support themed icons on Android 13+.", style = Type.small, color = Tokens.label)
@@ -137,13 +137,13 @@ fun SettingsScreen(onBack: () -> Unit, go: (String) -> Unit) {
 @Composable private fun Section(t: String) = LabelRule(t, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
 
 @Composable
-private fun IconChoice(icon: AppIcon, preview: Int, selected: Boolean, modifier: Modifier, onPick: (AppIcon) -> Unit) {
+private fun IconChoice(icon: AppIcon, line: Boolean, selected: Boolean, modifier: Modifier, onPick: (AppIcon) -> Unit) {
     Column(
         modifier.border(if (selected) 2.dp else 1.dp, if (selected) Tokens.accent else Tokens.line)
             .selectable(selected, role = Role.RadioButton) { onPick(icon) }.padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Image(painterResource(preview), null, Modifier.size(64.dp))
+        AppIconPreview(line, Modifier.size(64.dp))
         Spacer(Modifier.height(8.dp))
         Text(icon.label, style = Type.small, color = if (selected) Tokens.accentBright else Tokens.bone)
     }

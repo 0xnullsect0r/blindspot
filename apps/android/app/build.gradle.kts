@@ -73,6 +73,8 @@ android {
             buildConfigField("String", "OSM_API", "\"https://master.apis.dev.openstreetmap.org\"")
             buildConfigField("String", "OSM_WEB", "\"https://master.apis.dev.openstreetmap.org\"")
             buildConfigField("String", "OSM_CLIENT_ID", "\"${System.getenv("OSM_DEV_CLIENT_ID") ?: ""}\"")
+            // A local pack server for emulator tests (e.g. http://10.0.2.2:8765/).
+            System.getenv("BLINDSPOT_DEV_PACKS")?.let { buildConfigField("String", "PACK_SERVER", "\"$it\"") }
         }
         getByName("release") {
             isMinifyEnabled = true

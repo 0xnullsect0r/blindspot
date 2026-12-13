@@ -51,7 +51,8 @@ fun RegionsScreen(onBack: () -> Unit) {
         }
     }
     val published = remote?.regions?.associateBy { it.id } ?: emptyMap()
-    val all = g.packs.bundledRegions.map { r -> published[r.id]?.let { p -> r.copy(size = p.size, cameras = p.cameras, build = p.build) } ?: r }
+    val all = g.packs.bundledRegions.map { r -> published[r.id]?.let { p -> r.copy(size = p.size, cameras = p.cameras, build = p.build) } ?: r } +
+        published.values.filter { p -> g.packs.bundledRegions.none { it.id == p.id } } // self-hosted or test regions
     val suggested = suggestedRegion()
     fun runningFor(id: String) = work.firstOrNull { PackWorker.tag(id) in it.tags && !it.state.isFinished }
     fun failedFor(id: String) = work.filter { PackWorker.tag(id) in it.tags && it.state == WorkInfo.State.FAILED }.maxByOrNull { it.outputData.keyValueMap.size }

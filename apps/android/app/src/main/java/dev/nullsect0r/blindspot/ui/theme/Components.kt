@@ -377,3 +377,14 @@ fun Readout(label: String, value: String, modifier: Modifier = Modifier, valueCo
 }
 
 val BorderLine = BorderStroke(1.dp, T.line)
+
+/** The app icon as the launcher draws it: the ink ground and the mark (or the line version). */
+@Composable
+fun AppIconPreview(line: Boolean, modifier: Modifier = Modifier) {
+    Box(modifier.background(T.ink).border(1.dp, T.line)) {
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(if (line) dev.nullsect0r.blindspot.R.drawable.ic_launcher_line_foreground else dev.nullsect0r.blindspot.R.drawable.ic_launcher_foreground),
+            null, Modifier.matchParentSize(),
+        )
+    }
+}

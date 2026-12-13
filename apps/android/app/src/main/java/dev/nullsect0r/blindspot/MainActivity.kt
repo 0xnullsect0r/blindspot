@@ -11,6 +11,7 @@ import androidx.activity.viewModels
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
@@ -68,7 +69,7 @@ class MainActivity : ComponentActivity() {
                 if (showCrash) {
                     StateView(androidx.compose.material.icons.Icons.Outlined.ErrorOutline, "Blindspot closed unexpectedly",
                         "Sorry about that. Nothing was lost. A crash log was saved on this phone only; you can share it from Settings → About if you want to report it.",
-                        Modifier.fillMaxSize().background(Tokens.ink), action = "Continue", onAction = { showCrash = false })
+                        Modifier.fillMaxSize().background(Tokens.ink).statusBarsPadding(), action = "Continue", onAction = { showCrash = false })
                     return@BlindspotTheme
                 }
                 NavHost(nav, Routes.HOME, Modifier.fillMaxSize().background(Tokens.ink)) {

@@ -51,7 +51,7 @@ fun Onboarding(onDone: () -> Unit) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 32.dp)) {
                 when (s) {
                     0 -> {
-                        Image(painterResource(R.drawable.icon_preview_default), null, Modifier.size(72.dp))
+                        AppIconPreview(false, Modifier.size(72.dp))
                         Spacer(Modifier.height(24.dp))
                         Text("Drive around the cameras.", style = Type.h1, color = Tokens.bone, modifier = Modifier.semantics { heading() })
                         Spacer(Modifier.height(16.dp))
