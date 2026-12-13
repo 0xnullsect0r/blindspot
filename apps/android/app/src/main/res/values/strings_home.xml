@@ -79,6 +79,10 @@
         <item quantity="one">%d minute</item>
         <item quantity="other">%d minutes</item>
     </plurals>
+    <plurals name="plan_speech_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
     <plurals name="plan_speech_longer">
         <item quantity="one">%d minute longer</item>
         <item quantity="other">%d minutes longer</item>

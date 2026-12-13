@@ -65,13 +65,23 @@ fun stageText(ctx: Context, s: PlanStage) = when (s) {
     is PlanStage.Leg -> ctx.getString(R.string.plan_stage_leg, s.index + 1, s.of)
 }
 
+/** "2 hours 45 minutes" rather than "165 minutes"; minutes alone under an hour. */
+fun spokenDuration(ctx: Context, totalMin: Int): String {
+    val r = ctx.resources
+    val h = totalMin / 60; val m = totalMin % 60
+    val mins = r.getQuantityString(R.plurals.plan_speech_minutes, m, m)
+    if (h == 0) return mins
+    val hours = r.getQuantityString(R.plurals.plan_speech_hours, h, h)
+    return if (m == 0) hours else "$hours $mins"
+}
+
 /** Spoken summary for TalkBack: "Fewest cameras, 0 cameras, 24 minutes, 6 minutes longer". */
 fun optionSpeech(ctx: Context, o: RouteOption): String {
     val r = ctx.resources
     val min = Math.round(o.route.durationS / 60).toInt()
     // From the rounded times, so "5 minutes" is never followed by "1 minute longer" than another 5.
     val extra = min - Math.round((o.route.durationS - o.extraS) / 60).toInt()
-    return "${optionName(ctx, o.kind)}, ${r.getQuantityString(R.plurals.plan_cameras_count, o.cameras, o.cameras)}, ${r.getQuantityString(R.plurals.plan_speech_minutes, min, min)}" +
+    return "${optionName(ctx, o.kind)}, ${r.getQuantityString(R.plurals.plan_cameras_count, o.cameras, o.cameras)}, ${spokenDuration(ctx, min)}" +
         (if (extra > 0) ", " + r.getQuantityString(R.plurals.plan_speech_longer, extra, extra) else "") + ", " + ctx.getString(R.string.plan_speech_exposure, exposureName(ctx, o.exposure))
 }
 

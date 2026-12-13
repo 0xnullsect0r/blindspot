@@ -77,6 +77,11 @@
         <item quantity="many">%d minutos</item>
         <item quantity="other">%d minutos</item>
     </plurals>
+    <plurals name="plan_speech_hours">
+        <item quantity="one">%d hora</item>
+        <item quantity="many">%d horas</item>
+        <item quantity="other">%d horas</item>
+    </plurals>
     <plurals name="plan_speech_longer">
         <item quantity="one">%d minuto más</item>
         <item quantity="many">%d minutos más</item>
