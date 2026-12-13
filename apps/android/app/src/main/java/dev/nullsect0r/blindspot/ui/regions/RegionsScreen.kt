@@ -118,7 +118,7 @@ private fun Progress(w: WorkInfo) {
 }
 
 @Composable
-private fun RegionRow(r: RegionInfo, available: Boolean, suggested: Boolean, running: WorkInfo?, failed: String?, onDownload: () -> Unit, onPause: () -> Unit) {
+internal fun RegionRow(r: RegionInfo, available: Boolean, suggested: Boolean, running: WorkInfo?, failed: String?, onDownload: () -> Unit, onPause: () -> Unit) {
     val sizeWhenOnline = stringResource(R.string.regions_size_when_online)
     Column(Modifier.padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

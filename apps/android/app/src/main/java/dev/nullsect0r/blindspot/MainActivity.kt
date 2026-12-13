@@ -50,6 +50,14 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Shown once on the launch after a crash (docs/spec/states.md); the log stays local, exportable from Settings. */
+@Composable
+internal fun CrashScreen(onContinue: () -> Unit) {
+    StateView(androidx.compose.material.icons.Icons.Outlined.ErrorOutline, stringResource(R.string.crash_title),
+        stringResource(R.string.crash_body),
+        Modifier.fillMaxSize().background(Tokens.ink).statusBarsPadding(), action = stringResource(R.string.common_continue), onAction = onContinue)
+}
+
 class MainActivity : ComponentActivity() {
     private val vm: HomeVm by viewModels()
     private val routeTo = Channel<String>(Channel.CONFLATED)
@@ -68,9 +76,7 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(Unit) { for (r in routeTo) nav.navigate(r) { launchSingleTop = true } }
                 if (!s.onboarded) { Onboarding {}; return@BlindspotTheme }
                 if (showCrash) {
-                    StateView(androidx.compose.material.icons.Icons.Outlined.ErrorOutline, stringResource(R.string.crash_title),
-                        stringResource(R.string.crash_body),
-                        Modifier.fillMaxSize().background(Tokens.ink).statusBarsPadding(), action = stringResource(R.string.common_continue), onAction = { showCrash = false })
+                    CrashScreen { showCrash = false }
                     return@BlindspotTheme
                 }
                 NavHost(nav, Routes.HOME, Modifier.fillMaxSize().background(Tokens.ink)) {

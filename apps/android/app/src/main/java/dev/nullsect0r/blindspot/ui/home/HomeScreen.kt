@@ -355,7 +355,7 @@ private fun PinPanel(pin: SearchResult, units: dev.nullsect0r.blindspot.data.Uni
 }
 
 @Composable
-private fun NoPackPanel(region: dev.nullsect0r.blindspot.packs.RegionInfo?, onRegions: () -> Unit) {
+internal fun NoPackPanel(region: dev.nullsect0r.blindspot.packs.RegionInfo?, onRegions: () -> Unit) {
     val ctx = LocalContext.current
     val name = region?.name ?: stringResource(R.string.nopack_your_state)
     StateView(
