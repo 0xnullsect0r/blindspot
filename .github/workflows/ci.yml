@@ -21,14 +21,19 @@ jobs:
       - name: NDK for stripping native libraries (Valhalla's are ~130 MB per ABI unstripped)
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" >/dev/null
       - run: ./gradlew --no-daemon --console=plain :core:test :car-contract:test :app:testGithubDebugUnitTest :app:lintGithubDebug
+      - name: Screenshot tests of the designed states (Roborazzi; PNGs in app/src/test/screenshots)
+        run: ./gradlew --no-daemon --console=plain :app:verifyRoborazziGithubDebug
       - run: ./gradlew --no-daemon --console=plain :app:assembleGithubRelease && ./gradlew --no-daemon --console=plain :app:bundlePlayRelease
       - name: No-GMS guard (both flavours)
         working-directory: .
         run: scripts/check-no-gms.sh apps/android/app/build/outputs/apk/github/release/*.apk apps/android/app/build/outputs/bundle/playRelease/*.aab
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }} # failed screenshot comparisons are what you want to see
         with:
           name: test-reports
-          path: apps/android/**/build/reports/tests/
+          path: |
+            apps/android/**/build/reports/tests/
+            apps/android/app/build/outputs/roborazzi/
           if-no-files-found: ignore
 
   pipeline:
