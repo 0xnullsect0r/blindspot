@@ -1,5 +1,7 @@
 package dev.nullsect0r.blindspot.ui
 
+import android.content.Context
+import dev.nullsect0r.blindspot.R
 import dev.nullsect0r.blindspot.core.geo.Geo
 import dev.nullsect0r.blindspot.core.nav.AlertLevel
 import dev.nullsect0r.blindspot.core.nav.CameraAlert
@@ -23,16 +25,20 @@ object Format {
     }
 
     /** Spoken form ("a quarter mile", "400 feet"). */
-    fun distanceSpoken(m: Double, u: Units): String = if (u == Units.IMPERIAL) {
-        val mi = m / 1609.344
-        when {
-            m < 300 -> "${((m / 0.3048) / 100).roundToInt() * 100} feet"
-            mi < 0.375 -> "a quarter mile"
-            mi < 0.625 -> "half a mile"
-            mi < 0.875 -> "three quarters of a mile"
-            else -> "${mi.roundToInt()} mile" + if (mi.roundToInt() == 1) "" else "s"
-        }
-    } else if (m < 1000) "${(m / 50).roundToInt() * 50} metres" else "${String.format(Locale.US, "%.1f", m / 1000)} kilometres"
+    fun distanceSpoken(ctx: Context, m: Double, u: Units): String {
+        val r = ctx.resources
+        return if (u == Units.IMPERIAL) {
+            val mi = m / 1609.344
+            when {
+                m < 300 -> ((m / 0.3048) / 100).roundToInt().times(100).let { r.getQuantityString(R.plurals.spoken_feet, it, it) }
+                mi < 0.375 -> r.getString(R.string.spoken_quarter_mile)
+                mi < 0.625 -> r.getString(R.string.spoken_half_mile)
+                mi < 0.875 -> r.getString(R.string.spoken_three_quarters_mile)
+                else -> mi.roundToInt().let { r.getQuantityString(R.plurals.spoken_miles, it, it) }
+            }
+        } else if (m < 1000) (m / 50).roundToInt().times(50).let { r.getQuantityString(R.plurals.spoken_metres, it, it) }
+        else r.getString(R.string.spoken_kilometres, String.format(Locale.US, "%.1f", m / 1000))
+    }
 
     fun duration(s: Double): String {
         val min = (s / 60).roundToInt()
@@ -51,12 +57,12 @@ object Format {
 
     fun feet(ft: Int, u: Units) = if (u == Units.IMPERIAL) "$ft ft" else "${(ft * 0.3048).roundToInt()} m"
 
-    fun alertLine(a: CameraAlert, u: Units): String =
-        (a.camera.brand ?: "Camera") + " · " + distance(a.distanceM, u) + if (a.unavoidable) " · unavoidable" else ""
+    fun alertLine(ctx: Context, a: CameraAlert, u: Units): String =
+        (a.camera.brand ?: ctx.getString(R.string.alert_camera)) + " · " + distance(a.distanceM, u) + if (a.unavoidable) " · " + ctx.getString(R.string.alert_unavoidable) else ""
 
-    fun alertSpeech(a: CameraAlert, u: Units): String {
-        val who = a.camera.brand?.let { "$it camera" } ?: "Camera"
-        return if (a.level == AlertLevel.NEAR) "$who ahead." else "$who in ${distanceSpoken(a.distanceM, u)}."
+    fun alertSpeech(ctx: Context, a: CameraAlert, u: Units): String {
+        val who = a.camera.brand?.let { ctx.getString(R.string.alert_brand_camera, it) } ?: ctx.getString(R.string.alert_camera)
+        return if (a.level == AlertLevel.NEAR) ctx.getString(R.string.alert_speech_near, who) else ctx.getString(R.string.alert_speech_in, who, distanceSpoken(ctx, a.distanceM, u))
     }
 
     fun direction(deg: Double) = "${deg.roundToInt()}° ${Geo.cardinal(deg)}"

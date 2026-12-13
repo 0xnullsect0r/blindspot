@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import dev.nullsect0r.blindspot.ui.theme.*
@@ -19,22 +20,22 @@ import kotlinx.coroutines.launch
 object StoreUpdates {
     private val scope = CoroutineScope(Dispatchers.Main)
 
-    fun check(ctx: Context, manual: Boolean) { scope.launch { Updater.check(quiet = !manual) } }
+    fun check(ctx: Context, manual: Boolean) { scope.launch { Updater.check(ctx, quiet = !manual) } }
 
     /** The launch check (once per process) and the dialog. Hidden while driving. */
     @Composable
     fun Host(visible: Boolean) {
         val ctx = LocalContext.current
-        LaunchedEffect(Unit) { if (!Updater.launchChecked) { Updater.launchChecked = true; Updater.check(quiet = true) } }
+        LaunchedEffect(Unit) { if (!Updater.launchChecked) { Updater.launchChecked = true; Updater.check(ctx, quiet = true) } }
         val st by Updater.state.collectAsState()
         if (!visible) return
         val s = st
         val (title, body) = when (s) {
-            is Updater.State.Available -> "Update available" to "Blindspot ${s.release.version} is out (you have ${BuildConfig.VERSION_NAME}).\n\n" + s.release.notes.take(600)
-            is Updater.State.Downloading -> "Downloading" to "${(s.fraction * 100).toInt()}%"
-            is Updater.State.Installing -> "Installing…" to ""
-            is Updater.State.UpToDate -> "Up to date" to "You have the latest version, ${BuildConfig.VERSION_NAME}."
-            is Updater.State.Failed -> "Update failed" to s.message
+            is Updater.State.Available -> stringResource(R.string.update_available) to stringResource(R.string.update_available_body, s.release.version, BuildConfig.VERSION_NAME) + "\n\n" + s.release.notes.take(600)
+            is Updater.State.Downloading -> stringResource(R.string.update_downloading) to "${(s.fraction * 100).toInt()}%"
+            is Updater.State.Installing -> stringResource(R.string.update_installing) to ""
+            is Updater.State.UpToDate -> stringResource(R.string.update_up_to_date) to stringResource(R.string.update_up_to_date_body, BuildConfig.VERSION_NAME)
+            is Updater.State.Failed -> stringResource(R.string.update_failed) to s.message
             else -> return
         }
         Dialog({ Updater.dismiss() }) {
@@ -45,18 +46,18 @@ object StoreUpdates {
                 when (s) {
                     is Updater.State.Available -> {
                         if (!Updater.canInstall(ctx)) {
-                            Text("Android needs your permission for Blindspot to install updates.", style = Type.small, color = Tokens.label)
+                            Text(stringResource(R.string.update_needs_permission), style = Type.small, color = Tokens.label)
                             Spacer(Modifier.height(8.dp))
-                            BsButton("Allow", { Updater.openInstallPermission(ctx) }, Modifier.fillMaxWidth())
-                        } else BsButton("Update", { scope.launch { Updater.install(ctx, s.release) } }, Modifier.fillMaxWidth())
+                            BsButton(stringResource(R.string.update_allow), { Updater.openInstallPermission(ctx) }, Modifier.fillMaxWidth())
+                        } else BsButton(stringResource(R.string.common_update), { scope.launch { Updater.install(ctx, s.release) } }, Modifier.fillMaxWidth())
                         Spacer(Modifier.height(8.dp))
-                        BsButton("Later", { Updater.dismiss() }, Modifier.fillMaxWidth(), kind = ButtonKind.SECONDARY)
+                        BsButton(stringResource(R.string.update_later), { Updater.dismiss() }, Modifier.fillMaxWidth(), kind = ButtonKind.SECONDARY)
                     }
                     is Updater.State.Failed -> {
-                        s.release?.let { r -> BsButton("Try again", { scope.launch { Updater.install(ctx, r) } }, Modifier.fillMaxWidth()); Spacer(Modifier.height(8.dp)) }
-                        BsButton("Close", { Updater.dismiss() }, Modifier.fillMaxWidth(), kind = ButtonKind.SECONDARY)
+                        s.release?.let { r -> BsButton(stringResource(R.string.common_try_again), { scope.launch { Updater.install(ctx, r) } }, Modifier.fillMaxWidth()); Spacer(Modifier.height(8.dp)) }
+                        BsButton(stringResource(R.string.common_close), { Updater.dismiss() }, Modifier.fillMaxWidth(), kind = ButtonKind.SECONDARY)
                     }
-                    is Updater.State.UpToDate -> BsButton("OK", { Updater.dismiss() }, Modifier.fillMaxWidth(), kind = ButtonKind.SECONDARY)
+                    is Updater.State.UpToDate -> BsButton(stringResource(R.string.common_ok), { Updater.dismiss() }, Modifier.fillMaxWidth(), kind = ButtonKind.SECONDARY)
                     else -> {}
                 }
             }

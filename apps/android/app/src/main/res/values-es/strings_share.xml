@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_route_text">Ruta a %1$s en Blindspot:\n%2$s</string>
+    <string name="share_destination">destino</string>
+    <string name="share_route_chooser">Compartir ruta</string>
+    <string name="share_place_chooser">Compartir lugar</string>
+    <string name="share_alpr_camera">Cámara lectora de placas</string>
+    <string name="share_operated_by">(operada por %1$s)</string>
+    <string name="share_camera_chooser">Compartir cámara</string>
+    <string name="share_open_in">Abrir en</string>
+    <string name="share_gpx_chooser">Compartir GPX</string>
+    <string name="share_qr_label">Escanea para abrir esta ruta</string>
+    <string name="share_qr_cd">Código QR del enlace de la ruta</string>
+    <string name="share_qr_note">El otro teléfono vuelve a planearla en su propio mapa, sin conexión.</string>
+    <string name="share_gpx_title">Exportar GPX</string>
+    <string name="share_gpx_name">Nombre</string>
+    <string name="share_gpx_name_hint">Nombre de la ruta</string>
+    <string name="share_gpx_share_file">Compartir archivo</string>
+    <string name="share_gpx_open_in">Abrir en OsmAnd / Organic Maps</string>
+</resources>

@@ -29,7 +29,7 @@ class BtReceiver : BroadcastReceiver() {
         val dev = IntentCompat.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java) ?: return
         if (dev.address != want) return
         if (g.nav.mode.value == Mode.NAVIGATING || g.nav.mode.value == Mode.FREEDRIVE) return
-        offerFreeDrive(ctx, g.settings.now.btAutoStartName ?: "Your car")
+        offerFreeDrive(ctx, g.settings.now.btAutoStartName ?: ctx.getString(R.string.bt_your_car))
     }
 
     companion object {
@@ -37,14 +37,14 @@ class BtReceiver : BroadcastReceiver() {
 
         fun offerFreeDrive(ctx: Context, what: String) {
             val nm = ctx.getSystemService(NotificationManager::class.java)
-            if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(NotificationChannel(CHANNEL, "Car connected", NotificationManager.IMPORTANCE_HIGH))
+            if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(NotificationChannel(CHANNEL, ctx.getString(R.string.channel_car_connected), NotificationManager.IMPORTANCE_HIGH))
             val start = PendingIntent.getForegroundService(ctx, 9, Intent(ctx, NavService::class.java).setAction(NavService.ACTION_FREE_DRIVE), PendingIntent.FLAG_IMMUTABLE)
             val open = PendingIntent.getActivity(ctx, 10, Intent(ctx, MainActivity::class.java).setAction(MainActivity.ACTION_FREE_DRIVE), PendingIntent.FLAG_IMMUTABLE)
             runCatching {
                 nm.notify(12, NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(R.drawable.ic_notification)
-                    .setContentTitle("$what connected").setContentText("Start free drive for camera alerts?")
+                    .setContentTitle(ctx.getString(R.string.bt_connected_title, what)).setContentText(ctx.getString(R.string.bt_connected_text))
                     .setContentIntent(open).setAutoCancel(true)
-                    .addAction(0, "Start free drive", start).build())
+                    .addAction(0, ctx.getString(R.string.shortcut_free_long), start).build())
             }
         }
     }

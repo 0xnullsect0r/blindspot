@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="osm_title_fix">Corregir en OpenStreetMap</string>
+    <string name="osm_title_submit">Enviar a OpenStreetMap</string>
+    <string name="osm_not_found_title">No se encontró la cámara</string>
+    <string name="osm_not_found_body">Es posible que se haya eliminado en la última actualización.</string>
+    <string name="osm_brand">Marca</string>
+    <string name="osm_operator">Operador</string>
+    <string name="osm_operator_hint">Departamento de policía de la ciudad</string>
+    <string name="osm_facing">Orientación</string>
+    <string name="osm_direction_unknown">Desconocida</string>
+    <string name="osm_not_configured">El inicio de sesión en OpenStreetMap aún no está configurado en esta versión. Tu edición queda guardada y se subirá cuando lo esté.</string>
+    <string name="osm_sign_in_banner">Inicia sesión en OpenStreetMap en tu navegador para subirla. Mientras tanto, las ediciones esperan en este teléfono.</string>
+    <string name="osm_sign_in">Iniciar sesión</string>
+    <string name="osm_done_uploading">Subiendo. Aparece en OpenStreetMap de inmediato y en Blindspot después de la próxima actualización de cámaras.</string>
+    <string name="osm_done_queued">Guardado. Se subirá cuando hayas iniciado sesión y tengas conexión.</string>
+    <string name="osm_submit_fix">Enviar corrección</string>
+    <string name="osm_submit_camera">Enviar cámara</string>
+    <string name="osm_delete">Ya no está: eliminar de OSM</string>
+    <string name="osm_tags_note">Las ediciones usan las etiquetas de DeFlock (man_made=surveillance, surveillance:type=ALPR) y el comentario de conjunto de cambios \"#deflock via Blindspot\". Agrega solo cámaras que hayas visto tú mismo.</string>
+    <string name="osm_sign_out">Cerrar sesión en OpenStreetMap</string>
+</resources>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Add, fix or delete a camera on OpenStreetMap -->
+    <string name="osm_title_fix">Fix on OpenStreetMap</string>
+    <string name="osm_title_submit">Submit to OpenStreetMap</string>
+    <string name="osm_not_found_title">Camera not found</string>
+    <string name="osm_not_found_body">It may have been removed in the last refresh.</string>
+    <string name="osm_brand">Brand</string>
+    <string name="osm_operator">Operator</string>
+    <string name="osm_operator_hint">City police department</string>
+    <string name="osm_facing">Facing</string>
+    <string name="osm_direction_unknown">Unknown</string>
+    <string name="osm_not_configured">OpenStreetMap sign-in isn\'t set up in this build yet. Your edit is saved and will upload once it is.</string>
+    <string name="osm_sign_in_banner">Sign in to OpenStreetMap in your browser to upload. Until then edits wait on this phone.</string>
+    <string name="osm_sign_in">Sign in</string>
+    <string name="osm_done_uploading">Uploading. It appears on OpenStreetMap right away and in Blindspot after the next camera refresh.</string>
+    <string name="osm_done_queued">Saved. It uploads when you\'re signed in and online.</string>
+    <string name="osm_submit_fix">Submit fix</string>
+    <string name="osm_submit_camera">Submit camera</string>
+    <string name="osm_delete">It\'s gone: delete from OSM</string>
+    <string name="osm_tags_note">Edits use DeFlock\'s tags (man_made=surveillance, surveillance:type=ALPR) and the changeset comment \"#deflock via Blindspot\". Only add cameras you\'ve seen yourself.</string>
+    <string name="osm_sign_out">Sign out of OpenStreetMap</string>
+</resources>

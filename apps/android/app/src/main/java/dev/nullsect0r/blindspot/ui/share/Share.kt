@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -22,6 +23,7 @@ import androidx.core.content.FileProvider
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
+import dev.nullsect0r.blindspot.R
 import dev.nullsect0r.blindspot.core.avoid.OptionKind
 import dev.nullsect0r.blindspot.core.avoid.RouteOption
 import dev.nullsect0r.blindspot.core.geo.LatLon
@@ -41,23 +43,25 @@ import java.util.Locale
 object Share {
     val showQr = MutableStateFlow<String?>(null)
 
-    fun routeLink(stops: List<Stop>, option: OptionKind, s: AppSettings) =
-        RouteLink(stops.mapNotNull { it.pos }, stops.map { it.name.takeIf { n -> n != "My location" } }, option, s.rangeFt, s.directional).toUri()
+    fun routeLink(ctx: Context, stops: List<Stop>, option: OptionKind, s: AppSettings): String {
+        val me = ctx.getString(R.string.home_my_location)
+        return RouteLink(stops.mapNotNull { it.pos }, stops.map { it.name.takeIf { n -> n != me && n != "My location" } }, option, s.rangeFt, s.directional).toUri()
+    }
 
     fun route(ctx: Context, stops: List<Stop>, option: OptionKind, s: AppSettings) {
-        val link = routeLink(stops, option, s)
+        val link = routeLink(ctx, stops, option, s)
         val web = link.replace("blindspot://route", "https://blindspot.aricummings.com/r")
-        text(ctx, "Route to ${stops.lastOrNull()?.name ?: "destination"} in Blindspot:\n$web", "Share route")
+        text(ctx, ctx.getString(R.string.share_route_text, stops.lastOrNull()?.name ?: ctx.getString(R.string.share_destination), web), ctx.getString(R.string.share_route_chooser))
     }
 
     fun place(ctx: Context, name: String, p: LatLon) =
-        text(ctx, "$name\ngeo:${"%.6f".format(Locale.ROOT, p.lat)},${"%.6f".format(Locale.ROOT, p.lon)}", "Share place")
+        text(ctx, "$name\ngeo:${"%.6f".format(Locale.ROOT, p.lat)},${"%.6f".format(Locale.ROOT, p.lon)}", ctx.getString(R.string.share_place_chooser))
 
     fun camera(ctx: Context, c: Camera) = text(ctx,
-        "${c.brand ?: "ALPR camera"}${c.operator?.let { " (operated by $it)" } ?: ""}\n" +
+        "${c.brand ?: ctx.getString(R.string.share_alpr_camera)}${c.operator?.let { " " + ctx.getString(R.string.share_operated_by, it) } ?: ""}\n" +
             "geo:${"%.6f".format(Locale.ROOT, c.lat)},${"%.6f".format(Locale.ROOT, c.lon)}" +
             (c.ids.firstOrNull { it.startsWith("osm:") }?.let { "\nhttps://www.openstreetmap.org/${it.removePrefix("osm:")}" } ?: ""),
-        "Share camera")
+        ctx.getString(R.string.share_camera_chooser))
 
     private fun text(ctx: Context, t: String, title: String) {
         val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t)
@@ -77,7 +81,7 @@ object Share {
         else Intent(Intent.ACTION_SEND).setType("application/gpx+xml").putExtra(Intent.EXTRA_STREAM, uri)
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         i.clipData = ClipData.newRawUri(f.name, uri)
-        ctx.startActivity(Intent.createChooser(i, if (openIn) "Open in" else "Share GPX").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        ctx.startActivity(Intent.createChooser(i, ctx.getString(if (openIn) R.string.share_open_in else R.string.share_gpx_chooser)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     fun qr(text: String, size: Int = 720): Bitmap {
@@ -96,13 +100,14 @@ fun QrDialog() {
     val bmp = remember(t) { Share.qr(t) }
     Dialog({ Share.showQr.value = null }) {
         Column(Modifier.background(Tokens.ink2).border(1.dp, Tokens.line).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Label("Scan to open this route")
+            Label(stringResource(R.string.share_qr_label))
             Spacer(Modifier.height(12.dp))
-            Image(bmp.asImageBitmap(), null, Modifier.size(260.dp).semantics { contentDescription = "QR code for the route link" })
+            val qrCd = stringResource(R.string.share_qr_cd)
+            Image(bmp.asImageBitmap(), null, Modifier.size(260.dp).semantics { contentDescription = qrCd })
             Spacer(Modifier.height(12.dp))
-            Text("The other phone plans it again on its own map, offline.", style = Type.small, color = Tokens.paper)
+            Text(stringResource(R.string.share_qr_note), style = Type.small, color = Tokens.paper)
             Spacer(Modifier.height(12.dp))
-            BsButton("Done", { Share.showQr.value = null }, Modifier.fillMaxWidth(), kind = ButtonKind.SECONDARY)
+            BsButton(stringResource(R.string.common_done), { Share.showQr.value = null }, Modifier.fillMaxWidth(), kind = ButtonKind.SECONDARY)
         }
     }
 }
@@ -112,15 +117,15 @@ fun GpxDialog(default: String, onDismiss: () -> Unit, onExport: (String, Boolean
     var name by remember { mutableStateOf(default) }
     Dialog(onDismiss) {
         Column(Modifier.background(Tokens.ink2).border(1.dp, Tokens.line).padding(20.dp)) {
-            Text("Export GPX", style = Type.h3, color = Tokens.bone)
+            Text(stringResource(R.string.share_gpx_title), style = Type.h3, color = Tokens.bone)
             Spacer(Modifier.height(12.dp))
-            BsTextField(name, { name = it }, label = "Name", placeholder = "Route name")
+            BsTextField(name, { name = it }, label = stringResource(R.string.share_gpx_name), placeholder = stringResource(R.string.share_gpx_name_hint))
             Spacer(Modifier.height(16.dp))
-            BsButton("Share file", { onExport(name.ifBlank { "route" }, false) }, Modifier.fillMaxWidth())
+            BsButton(stringResource(R.string.share_gpx_share_file), { onExport(name.ifBlank { "route" }, false) }, Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
-            BsButton("Open in OsmAnd / Organic Maps", { onExport(name.ifBlank { "route" }, true) }, Modifier.fillMaxWidth(), kind = ButtonKind.SECONDARY)
+            BsButton(stringResource(R.string.share_gpx_open_in), { onExport(name.ifBlank { "route" }, true) }, Modifier.fillMaxWidth(), kind = ButtonKind.SECONDARY)
             Spacer(Modifier.height(8.dp))
-            BsButton("Cancel", onDismiss, Modifier.fillMaxWidth(), kind = ButtonKind.GHOST)
+            BsButton(stringResource(R.string.common_cancel), onDismiss, Modifier.fillMaxWidth(), kind = ButtonKind.GHOST)
         }
     }
 }

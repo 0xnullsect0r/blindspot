@@ -37,10 +37,10 @@ class WatchedAreas(private val ctx: Context, private val db: Db, private val cam
 
     private fun notify(name: String, added: Int, removed: Int, id: Int) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(NotificationChannel(CHANNEL, "Watched areas", NotificationManager.IMPORTANCE_DEFAULT))
+        if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(NotificationChannel(CHANNEL, ctx.getString(R.string.channel_watched_areas), NotificationManager.IMPORTANCE_DEFAULT))
         val text = listOfNotNull(
-            added.takeIf { it > 0 }?.let { "$it new camera" + if (it == 1) "" else "s" },
-            removed.takeIf { it > 0 }?.let { "$it removed" },
+            added.takeIf { it > 0 }?.let { ctx.resources.getQuantityString(R.plurals.watched_new_cameras, it, it) },
+            removed.takeIf { it > 0 }?.let { ctx.resources.getQuantityString(R.plurals.watched_removed, it, it) },
         ).joinToString(", ")
         val pi = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java).setAction(MainActivity.ACTION_CAMERAS), PendingIntent.FLAG_IMMUTABLE)
         runCatching {

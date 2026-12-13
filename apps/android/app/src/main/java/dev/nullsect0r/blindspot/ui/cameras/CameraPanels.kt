@@ -20,6 +20,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -27,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.nullsect0r.blindspot.R
 import dev.nullsect0r.blindspot.core.geo.Geo
 import dev.nullsect0r.blindspot.core.geo.LatLon
 import dev.nullsect0r.blindspot.core.model.Camera
@@ -39,7 +41,8 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
-fun sourceName(s: CameraSource) = when (s) { CameraSource.OSM -> "OpenStreetMap / DeFlock"; CameraSource.GHOSTKIT -> "Ghost Kit"; CameraSource.USER -> "Your marks" }
+@Composable
+fun sourceName(s: CameraSource) = when (s) { CameraSource.OSM -> "OpenStreetMap / DeFlock"; CameraSource.GHOSTKIT -> "Ghost Kit"; CameraSource.USER -> stringResource(R.string.cameras_source_user) }
 
 /** Camera detail sheet (PLAN §10 #13): every field, every source, copy, OSM, navigate. */
 @Composable
@@ -49,44 +52,46 @@ fun CameraDetail(c: Camera, units: Units, me: LatLon?, onClose: () -> Unit, onNa
     Column(Modifier.padding(horizontal = 16.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
-                Label("ALPR camera", color = Tokens.danger)
-                Text(c.brand ?: "Unknown brand", style = Type.h2, color = Tokens.bone)
-                me?.let { Text(Format.distance(Geo.distance(it, c.pos), units) + " away", style = Type.small, color = Tokens.paper) }
+                Label(stringResource(R.string.cameras_alpr_camera), color = Tokens.danger)
+                Text(c.brand ?: stringResource(R.string.cameras_unknown_brand), style = Type.h2, color = Tokens.bone)
+                me?.let { Text(stringResource(R.string.cameras_away, Format.distance(Geo.distance(it, c.pos), units)), style = Type.small, color = Tokens.paper) }
             }
-            BsIconButton(Icons.Outlined.Close, "Close", onClose, filled = false)
+            BsIconButton(Icons.Outlined.Close, stringResource(R.string.common_close), onClose, filled = false)
         }
         Spacer(Modifier.height(12.dp))
         fun row(k: String, v: String?) = v?.takeIf { it.isNotBlank() }?.let { k to it }
+        val coordsLabel = stringResource(R.string.cameras_field_coordinates)
+        val sourceNames = c.sources.map { sourceName(it) }
         val rows = listOfNotNull(
-            row("Operator", c.operator), row("Model", c.model),
-            row("Facing", c.directions.takeIf { it.isNotEmpty() }?.joinToString(", ") { Format.direction(it) } ?: "Unknown (all directions)"),
-            row("Zone", c.zone), row("Mount", c.mount), row("Reference", c.ref), row("Since", c.startDate),
-            row("Last seen", c.lastSeen), row("Verified", if (c.verified) "In person" else null),
-            row("Confidence", "${Math.round(c.confidence * 100)}%"),
-            row("Sources", c.sources.joinToString(", ") { sourceName(it) }),
-            row("Coordinates", Format.coords(c.lat, c.lon)),
+            row(stringResource(R.string.cameras_field_operator), c.operator), row(stringResource(R.string.cameras_field_model), c.model),
+            row(stringResource(R.string.cameras_field_facing), c.directions.takeIf { it.isNotEmpty() }?.joinToString(", ") { Format.direction(it) } ?: stringResource(R.string.cameras_facing_unknown_all)),
+            row(stringResource(R.string.cameras_field_zone), c.zone), row(stringResource(R.string.cameras_field_mount), c.mount), row(stringResource(R.string.cameras_field_reference), c.ref), row(stringResource(R.string.cameras_field_since), c.startDate),
+            row(stringResource(R.string.cameras_field_last_seen), c.lastSeen), row(stringResource(R.string.cameras_field_verified), if (c.verified) stringResource(R.string.cameras_verified_in_person) else null),
+            row(stringResource(R.string.cameras_field_confidence), "${Math.round(c.confidence * 100)}%"),
+            row(stringResource(R.string.cameras_field_sources), sourceNames.joinToString(", ")),
+            row(coordsLabel, Format.coords(c.lat, c.lon)),
         )
         rows.forEach { (k, v) ->
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 Label(k, Modifier.width(110.dp))
-                Text(v, style = if (k == "Coordinates") Type.num(14.sp, androidx.compose.ui.text.font.FontWeight.Normal) else Type.body, color = Tokens.bone)
+                Text(v, style = if (k == coordsLabel) Type.num(14.sp, androidx.compose.ui.text.font.FontWeight.Normal) else Type.body, color = Tokens.bone)
             }
             Rule()
         }
         Spacer(Modifier.height(16.dp))
-        BsButton("Navigate here", onNavigateTo, Modifier.fillMaxWidth(), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.Directions)
+        BsButton(stringResource(R.string.cameras_navigate_here), onNavigateTo, Modifier.fillMaxWidth(), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.Directions)
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BsButton("Copy", {
-                ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Coordinates", Format.coords(c.lat, c.lon)))
+            BsButton(stringResource(R.string.cameras_copy), {
+                ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(coordsLabel, Format.coords(c.lat, c.lon)))
             }, Modifier.weight(1f), kind = ButtonKind.GHOST, icon = Icons.Outlined.ContentCopy)
-            BsButton("Share", { Share.camera(ctx, c) }, Modifier.weight(1f), kind = ButtonKind.GHOST, icon = Icons.Outlined.Share)
+            BsButton(stringResource(R.string.common_share), { Share.camera(ctx, c) }, Modifier.weight(1f), kind = ButtonKind.GHOST, icon = Icons.Outlined.Share)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (osmId != null) BsButton("View on OSM", {
+            if (osmId != null) BsButton(stringResource(R.string.cameras_view_osm), {
                 ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.openstreetmap.org/$osmId")))
             }, Modifier.weight(1f), kind = ButtonKind.GHOST, icon = Icons.Outlined.OpenInNew)
-            BsButton(if (osmId != null) "Fix on OSM" else "Submit to OSM", onEdit, Modifier.weight(1f), kind = ButtonKind.GHOST, icon = Icons.Outlined.Edit)
+            BsButton(if (osmId != null) stringResource(R.string.cameras_fix_osm) else stringResource(R.string.cameras_submit_osm), onEdit, Modifier.weight(1f), kind = ButtonKind.GHOST, icon = Icons.Outlined.Edit)
         }
         Spacer(Modifier.height(16.dp))
     }
@@ -99,42 +104,43 @@ fun MarkCameraPanel(mark: Pair<LatLon, Double?>, brands: List<String>, onDirecti
     val dir = mark.second
     Column(Modifier.padding(horizontal = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Mark a camera", style = Type.h2, color = Tokens.bone, modifier = Modifier.weight(1f))
-            BsIconButton(Icons.Outlined.Close, "Cancel", onCancel, filled = false)
+            Text(stringResource(R.string.cameras_mark_title), style = Type.h2, color = Tokens.bone, modifier = Modifier.weight(1f))
+            BsIconButton(Icons.Outlined.Close, stringResource(R.string.common_cancel), onCancel, filled = false)
         }
-        Text("Tap the map to move it. Drag the dial to the way the camera faces.", style = Type.small, color = Tokens.paper)
+        Text(stringResource(R.string.cameras_mark_hint), style = Type.small, color = Tokens.paper)
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             DirectionDial(dir, onDirection, Modifier.size(148.dp))
             Spacer(Modifier.width(16.dp))
             Column {
-                Label("Facing")
-                Text(dir?.let { Format.direction(it) } ?: "Unknown", style = Type.num(22.sp), color = Tokens.bone)
+                Label(stringResource(R.string.cameras_field_facing))
+                Text(dir?.let { Format.direction(it) } ?: stringResource(R.string.cameras_unknown), style = Type.num(22.sp), color = Tokens.bone)
                 Spacer(Modifier.height(8.dp))
-                if (dir != null) BsButton("Unknown", { onDirection(null) }, kind = ButtonKind.GHOST)
+                if (dir != null) BsButton(stringResource(R.string.cameras_unknown), { onDirection(null) }, kind = ButtonKind.GHOST)
             }
         }
         Spacer(Modifier.height(12.dp))
-        BsTextField(brand, { brand = it }, label = "Brand", placeholder = "Flock Safety")
+        BsTextField(brand, { brand = it }, label = stringResource(R.string.cameras_brand), placeholder = "Flock Safety")
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             (listOf("Flock Safety", "Motorola Solutions") + brands).distinct().take(3).forEach { b -> Chip(b, onClick = { brand = b }) }
         }
         Spacer(Modifier.height(16.dp))
-        BsButton("Save mark", { onSave(dir, brand) }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Check)
-        Text("Marks stay on this phone. You can submit them to OpenStreetMap from Cameras → My marks.", style = Type.small, color = Tokens.label, modifier = Modifier.padding(vertical = 12.dp))
+        BsButton(stringResource(R.string.cameras_save_mark), { onSave(dir, brand) }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Check)
+        Text(stringResource(R.string.cameras_mark_note), style = Type.small, color = Tokens.label, modifier = Modifier.padding(vertical = 12.dp))
     }
 }
 
 /** A compass dial; drag or tap to set a bearing. TalkBack can adjust it in 15° steps. */
 @Composable
 fun DirectionDial(value: Double?, onChange: (Double) -> Unit, modifier: Modifier = Modifier) {
+    val dialLabel = stringResource(R.string.cameras_direction_dial)
     fun bearingAt(o: Offset, w: Float, h: Float) = Geo.norm360(Math.toDegrees(atan2((o.x - w / 2).toDouble(), -(o.y - h / 2).toDouble())))
     Canvas(
         modifier.border(1.dp, Tokens.lineStrong)
             .pointerInput(Unit) { detectTapGestures { onChange(Math.round(bearingAt(it, size.width.toFloat(), size.height.toFloat()) / 5) * 5.0) } }
             .pointerInput(Unit) { detectDragGestures { ch, _ -> onChange(Math.round(bearingAt(ch.position, size.width.toFloat(), size.height.toFloat()) / 5) * 5.0) } }
             .semantics {
-                contentDescription = "Direction dial"
+                contentDescription = dialLabel
                 progressBarRangeInfo = ProgressBarRangeInfo((value ?: 0.0).toFloat(), 0f..360f)
                 setProgress { v -> onChange(Geo.norm360(Math.round(v / 15f) * 15.0)); true }
             },

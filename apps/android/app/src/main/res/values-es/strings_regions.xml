@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="regions_title">Regiones</string>
+    <string name="regions_server_unreachable">No se pudo conectar con el servidor de paquetes.</string>
+    <string name="regions_intro">Cada estado es una sola descarga: calles para las rutas, el mapa, la búsqueda y las cámaras. Después todo funciona sin conexión.</string>
+    <string name="regions_used">En uso en este teléfono: %1$s MB</string>
+    <string name="regions_offline">Sin conexión: las regiones instaladas siguen funcionando. Las descargas empiezan cuando vuelvas a tener conexión.</string>
+    <string name="regions_mixed_builds">Las regiones son de versiones distintas. Actualízalas todas para que las rutas crucen de un estado a otro.</string>
+    <string name="regions_update_all">Actualizar todas</string>
+    <string name="regions_installed">Instaladas</string>
+    <string name="regions_all_states">Todos los estados</string>
+    <string name="regions_filter">Filtrar estados</string>
+    <string name="regions_downloading_cd">Descargando, %1$d por ciento</string>
+    <string name="regions_waiting_connection">Esperando conexión</string>
+    <string name="regions_progress_mb">%1$s de %2$s MB</string>
+    <string name="regions_starting">Iniciando</string>
+    <string name="regions_suggested">Sugerida</string>
+    <string name="regions_not_published">Aún no publicada</string>
+    <string name="regions_size_mb">%1$s MB</string>
+    <plurals name="regions_cameras">
+        <item quantity="one">%1$d cámara</item>
+        <item quantity="many">%1$d cámaras</item>
+        <item quantity="other">%1$d cámaras</item>
+    </plurals>
+    <string name="regions_build">versión %1$s</string>
+    <string name="regions_size_when_online">El tamaño se muestra con conexión</string>
+    <string name="regions_pause">Pausar</string>
+    <string name="regions_cameras_refreshed">Cámaras actualizadas: %1$s</string>
+    <string name="regions_update_available">Actualización disponible (versión %1$s)</string>
+    <string name="regions_delete_cd">Eliminar %1$s</string>
+    <string name="regions_delete_confirm">¿Eliminar %1$s?</string>
+    <string name="regions_keep">Conservar</string>
+</resources>

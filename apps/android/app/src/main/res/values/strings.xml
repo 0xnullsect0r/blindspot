@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Blindspot</string>
+    <string name="app_name" translatable="false">Blindspot</string>
     <string name="search_hint">Search places, ZIP or coordinates</string>
     <string name="offline_chip">Offline: everything still works</string>
     <string name="free_drive">Free drive</string>

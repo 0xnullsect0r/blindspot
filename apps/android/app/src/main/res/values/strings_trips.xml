@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Trips & exposure screen -->
+    <string name="trips_title">Trips &amp; exposure</string>
+    <string name="trips_log_off">The trip log is off. Turn it on in Settings to see your exposure here.</string>
+    <plurals name="trips_retention">
+        <item quantity="one">Encrypted on this phone, deleted after %1$d day. Never uploaded.</item>
+        <item quantity="other">Encrypted on this phone, deleted after %1$d days. Never uploaded.</item>
+    </plurals>
+    <string name="trips_readout_trips">Trips</string>
+    <string name="trips_readout_passed">Cameras passed</string>
+    <string name="trips_readout_distinct">Distinct</string>
+    <string name="trips_most_often">Most often</string>
+    <string name="trips_camera">Camera</string>
+    <plurals name="trips_times_last">
+        <item quantity="one">%1$d time · last %2$s</item>
+        <item quantity="other">%1$d times · last %2$s</item>
+    </plurals>
+    <string name="trips_by_hour">By hour of day</string>
+    <string name="trips_empty_title">No trips yet</string>
+    <string name="trips_empty_body">Drives you navigate or free-drive with Blindspot appear here, with every camera whose view you passed through.</string>
+    <string name="trips_section">Trips</string>
+    <string name="trips_navigation">Navigation</string>
+    <plurals name="trips_cameras">
+        <item quantity="one">%1$d camera</item>
+        <item quantity="other">%1$d cameras</item>
+    </plurals>
+    <string name="trips_export">Export (GeoJSON)</string>
+    <string name="trips_delete_everything">Delete everything</string>
+    <string name="trips_delete_all">Delete all trips</string>
+    <string name="trips_trip">Trip</string>
+    <string name="trips_readout_distance">Distance</string>
+    <string name="trips_readout_cameras">Cameras</string>
+    <string name="trips_timeline">Timeline</string>
+    <string name="trips_no_camera">No camera recorded you on this trip.</string>
+    <string name="trips_export_chooser">Export exposure log</string>
+</resources>

@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Cameras screen -->
+    <string name="cameras_title">Cameras</string>
+    <plurals name="cameras_imported">
+        <item quantity="one">Imported %1$d camera.</item>
+        <item quantity="other">Imported %1$d cameras.</item>
+    </plurals>
+    <string name="cameras_import_failed">That file isn\'t a camera feed: %1$s</string>
+    <string name="cameras_tab_layers">Layers</string>
+    <string name="cameras_tab_mine">My marks</string>
+    <string name="cameras_tab_watch">Watch</string>
+    <string name="cameras_tab_zip">ZIP</string>
+    <plurals name="cameras_on_phone">
+        <item quantity="one">%1$d camera on this phone</item>
+        <item quantity="other">%1$d cameras on this phone</item>
+    </plurals>
+    <string name="cameras_map_layers">Map layers</string>
+    <string name="cameras_layer_cameras">Cameras</string>
+    <string name="cameras_layer_cones">Camera cones</string>
+    <string name="cameras_layer_cones_sub">What each camera can see, from zoom 12</string>
+    <string name="cameras_layer_route">Route</string>
+    <string name="cameras_sources">Sources</string>
+    <string name="cameras_import_feed">Import a feed file</string>
+    <string name="cameras_import_note">Feeds in the Blindspot camera format (Ghost Kit publishes one) are merged with OSM: cameras within 20 m facing the same way count once.</string>
+    <string name="cameras_brands">Brands</string>
+    <string name="cameras_operators">Operators</string>
+    <string name="cameras_filters_note">Filters change what the map shows. Routing always avoids every camera.</string>
+    <string name="cameras_no_marks_title">No marks yet</string>
+    <string name="cameras_no_marks_body">Long-press the map, then Mark camera, to add one you\'ve seen. Marks stay on this phone until you submit them to OpenStreetMap.</string>
+    <string name="cameras_camera">Camera</string>
+    <string name="cameras_mark_queued">waiting to upload</string>
+    <string name="cameras_mark_submitted">on OpenStreetMap</string>
+    <string name="cameras_mark_local">on this phone</string>
+    <string name="cameras_delete_mark">Delete mark</string>
+    <string name="cameras_export_marks">Export my marks</string>
+    <string name="cameras_export_marks_chooser">Export marks</string>
+    <string name="cameras_osm_edits">OpenStreetMap edits</string>
+    <string name="cameras_edit_add">Add camera</string>
+    <string name="cameras_edit_fix">Fix camera</string>
+    <string name="cameras_edit_delete">Delete camera</string>
+    <string name="cameras_edit_state_queued">queued</string>
+    <string name="cameras_edit_state_uploading">uploading</string>
+    <string name="cameras_edit_state_done">done</string>
+    <string name="cameras_edit_state_failed">failed</string>
+    <!-- Watch tab -->
+    <string name="cameras_watch_intro">Get a notification when a camera is added or removed near a place. Checked on the phone after each camera refresh.</string>
+    <string name="cameras_watch_no_places">Save a place (Home, Work or a pin) first, then watch it here.</string>
+    <string name="cameras_watch_within">Watch within %1$s</string>
+    <string name="cameras_watching">Watching</string>
+    <plurals name="cameras_watch_count">
+        <item quantity="one">%1$d camera within %2$s</item>
+        <item quantity="other">%1$d cameras within %2$s</item>
+    </plurals>
+    <string name="cameras_stop_watching">Stop watching %1$s</string>
+    <string name="cameras_change_log">Change log</string>
+    <string name="cameras_no_changes">No changes yet.</string>
+    <string name="cameras_change_added">Added: %1$s</string>
+    <string name="cameras_change_removed">Removed: %1$s</string>
+    <string name="cameras_camera_lower">camera</string>
+    <!-- ZIP tab -->
+    <string name="cameras_zip_label">ZIP code</string>
+    <string name="cameras_zip_unknown">Unknown ZIP, or no region installed yet.</string>
+    <plurals name="cameras_zip_count">
+        <item quantity="one">%1$d camera within 10 miles of %2$s</item>
+        <item quantity="other">%1$d cameras within 10 miles of %2$s</item>
+    </plurals>
+    <string name="cameras_unknown">Unknown</string>
+    <string name="cameras_nearest">Nearest</string>
+    <!-- Camera detail and mark panel -->
+    <string name="cameras_source_user">Your marks</string>
+    <string name="cameras_alpr_camera">ALPR camera</string>
+    <string name="cameras_unknown_brand">Unknown brand</string>
+    <string name="cameras_away">%1$s away</string>
+    <string name="cameras_field_operator">Operator</string>
+    <string name="cameras_field_model">Model</string>
+    <string name="cameras_field_facing">Facing</string>
+    <string name="cameras_facing_unknown_all">Unknown (all directions)</string>
+    <string name="cameras_field_zone">Zone</string>
+    <string name="cameras_field_mount">Mount</string>
+    <string name="cameras_field_reference">Reference</string>
+    <string name="cameras_field_since">Since</string>
+    <string name="cameras_field_last_seen">Last seen</string>
+    <string name="cameras_field_verified">Verified</string>
+    <string name="cameras_verified_in_person">In person</string>
+    <string name="cameras_field_confidence">Confidence</string>
+    <string name="cameras_field_sources">Sources</string>
+    <string name="cameras_field_coordinates">Coordinates</string>
+    <string name="cameras_navigate_here">Navigate here</string>
+    <string name="cameras_copy">Copy</string>
+    <string name="cameras_view_osm">View on OSM</string>
+    <string name="cameras_fix_osm">Fix on OSM</string>
+    <string name="cameras_submit_osm">Submit to OSM</string>
+    <string name="cameras_mark_title">Mark a camera</string>
+    <string name="cameras_mark_hint">Tap the map to move it. Drag the dial to the way the camera faces.</string>
+    <string name="cameras_brand">Brand</string>
+    <string name="cameras_save_mark">Save mark</string>
+    <string name="cameras_mark_note">Marks stay on this phone. You can submit them to OpenStreetMap from Cameras → My marks.</string>
+    <string name="cameras_direction_dial">Direction dial</string>
+</resources>

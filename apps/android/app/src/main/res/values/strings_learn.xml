@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Learn screen: offline explainers. Source link titles stay as the linked pages' own titles. -->
+    <string name="learn_title">Learn</string>
+    <string name="learn_alpr_title">What an ALPR is</string>
+    <string name="learn_alpr_body">An automated license plate reader is a camera, usually on a pole, that photographs every passing car, reads its plate and stores the plate, the time and the place. Newer systems also record the car\'s make, colour and features. Reads are kept in a searchable database, often for weeks, and many agencies share them across a national network, so one search can show where a car has been.</string>
+    <string name="learn_matters_title">Why it matters</string>
+    <string name="learn_matters_body">A record of where every car goes is a record of where people go: doctors, clinics, places of worship, protests, homes of friends. Reads are collected about everyone, not only suspects, and access is often loosely controlled. Misreads have led to innocent drivers being stopped at gunpoint, and investigations have found officers searching the networks for personal reasons.</string>
+    <string name="learn_works_title">Does it work?</string>
+    <string name="learn_works_body">Vendors publish success stories; independent, peer-reviewed evidence that ALPR networks reduce crime is limited and mixed. When you read a claim, ask who measured it and against what.</string>
+    <string name="learn_action_title">What you can do</string>
+    <string name="learn_action_body">Map cameras you see (Blindspot can submit them to OpenStreetMap, which DeFlock uses). Ask your city council what is installed, who can search it, how long reads are kept and who it is shared with. Public records requests work. Some cities have paused or cancelled their contracts after residents asked those questions.</string>
+    <string name="learn_plans_title">How Blindspot plans</string>
+    <string name="learn_plans_body">Each camera becomes a zone: a wedge the way it faces (your camera distance, 70°) plus a small circle around the pole, or a full circle if its direction is unknown. Blindspot asks the routing engine on your phone for the fastest route, finds the zones it crosses, excludes them and asks again, until the route is clean or no way round exists. A detour budget stops absurd detours; Balanced trades a minute or two for each camera avoided. None of this leaves your phone.</string>
+    <string name="learn_data_title">Where the data comes from</string>
+    <string name="learn_data_body">Cameras: OpenStreetMap via DeFlock (refreshed hourly on the pack server), Ghost Kit contributors\' verified sightings, and your own marks. Map and roads: OpenStreetMap contributors (ODbL), Protomaps basemap, Valhalla routing. Cameras can be missing or out of date; treat the map as a guide.</string>
+    <string name="learn_links_note">Links open in your browser and need a connection; everything else here works offline.</string>
+</resources>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trips_title">Viajes y exposición</string>
+    <string name="trips_log_off">El registro de viajes está desactivado. Actívalo en Ajustes para ver tu exposición aquí.</string>
+    <plurals name="trips_retention">
+        <item quantity="one">Cifrado en este teléfono, se borra después de %1$d día. Nunca se sube.</item>
+        <item quantity="many">Cifrado en este teléfono, se borra después de %1$d días. Nunca se sube.</item>
+        <item quantity="other">Cifrado en este teléfono, se borra después de %1$d días. Nunca se sube.</item>
+    </plurals>
+    <string name="trips_readout_trips">Viajes</string>
+    <string name="trips_readout_passed">Cámaras pasadas</string>
+    <string name="trips_readout_distinct">Distintas</string>
+    <string name="trips_most_often">Más frecuentes</string>
+    <string name="trips_camera">Cámara</string>
+    <plurals name="trips_times_last">
+        <item quantity="one">%1$d vez · última: %2$s</item>
+        <item quantity="many">%1$d veces · última: %2$s</item>
+        <item quantity="other">%1$d veces · última: %2$s</item>
+    </plurals>
+    <string name="trips_by_hour">Por hora del día</string>
+    <string name="trips_empty_title">Aún no hay viajes</string>
+    <string name="trips_empty_body">Aquí aparecen los trayectos que hagas con navegación o conducción libre en Blindspot, con cada cámara por cuyo campo de visión pasaste.</string>
+    <string name="trips_section">Viajes</string>
+    <string name="trips_navigation">Navegación</string>
+    <plurals name="trips_cameras">
+        <item quantity="one">%1$d cámara</item>
+        <item quantity="many">%1$d cámaras</item>
+        <item quantity="other">%1$d cámaras</item>
+    </plurals>
+    <string name="trips_export">Exportar (GeoJSON)</string>
+    <string name="trips_delete_everything">Eliminar todo</string>
+    <string name="trips_delete_all">Eliminar todos los viajes</string>
+    <string name="trips_trip">Viaje</string>
+    <string name="trips_readout_distance">Distancia</string>
+    <string name="trips_readout_cameras">Cámaras</string>
+    <string name="trips_timeline">Cronología</string>
+    <string name="trips_no_camera">Ninguna cámara te registró en este viaje.</string>
+    <string name="trips_export_chooser">Exportar registro de exposición</string>
+</resources>

@@ -65,7 +65,7 @@ object Updater {
     }
 
     /** Looks for a newer release. Quiet on failure when [quiet] (the launch check). */
-    suspend fun check(quiet: Boolean = false) {
+    suspend fun check(ctx: Context, quiet: Boolean = false) {
         val s = _state.value
         if (s is State.Downloading || s is State.Installing || s is State.Checking) return
         _state.value = State.Checking
@@ -74,7 +74,7 @@ object Updater {
             if (r != null && AppUpdate.isNewer(r.tag, BuildConfig.VERSION_CODE)) State.Available(r) else if (quiet) State.Idle else State.UpToDate
         } catch (e: Exception) {
             Log.w(TAG, "update check failed", e)
-            if (quiet) State.Idle else State.Failed("Couldn't check for updates: ${e.message ?: e.javaClass.simpleName}")
+            if (quiet) State.Idle else State.Failed(ctx.getString(R.string.update_check_failed, e.message ?: e.javaClass.simpleName))
         }
     }
 
@@ -143,7 +143,7 @@ object Updater {
                 installer.openSession(sessionId).use { session ->
                     val md = MessageDigest.getInstance("SHA-256")
                     http.newCall(get(r.apkUrl)).execute().use { resp ->
-                        if (!resp.isSuccessful) throw IOException("Download failed (${resp.code})")
+                        if (!resp.isSuccessful) throw IOException(app.getString(R.string.update_download_failed, resp.code))
                         val body = resp.body!!
                         val total = body.contentLength().takeIf { it > 0 } ?: r.size
                         session.openWrite(r.apkName, 0, if (total > 0) total else -1).use { out ->
@@ -170,7 +170,7 @@ object Updater {
                         }
                     }
                     val hex = md.digest().joinToString("") { "%02x".format(it) }
-                    if (want != null && want != hex) throw IOException("The download is damaged (checksum mismatch). Try again.")
+                    if (want != null && want != hex) throw IOException(app.getString(R.string.update_checksum_mismatch))
                     _state.value = State.Installing(r)
                     val pi = PendingIntent.getBroadcast(
                         app, sessionId,
@@ -205,11 +205,11 @@ object Updater {
             else -> {
                 val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
                 val text = when (status) {
-                    PackageInstaller.STATUS_FAILURE_ABORTED -> "Update cancelled."
+                    PackageInstaller.STATUS_FAILURE_ABORTED -> ctx.getString(R.string.update_cancelled)
                     PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ->
-                        "This update is signed differently from the installed app, so Android refused it." + (msg?.let { " ($it)" } ?: "")
-                    PackageInstaller.STATUS_FAILURE_STORAGE -> "Not enough storage to install the update."
-                    else -> "Install failed" + (msg?.let { ": $it" } ?: ".")
+                        ctx.getString(R.string.update_signed_differently) + (msg?.let { " ($it)" } ?: "")
+                    PackageInstaller.STATUS_FAILURE_STORAGE -> ctx.getString(R.string.update_no_storage)
+                    else -> msg?.let { ctx.getString(R.string.update_install_failed_detail, it) } ?: ctx.getString(R.string.update_install_failed)
                 }
                 _state.value = State.Failed(text, pending)
             }

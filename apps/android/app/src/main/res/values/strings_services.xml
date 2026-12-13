@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Camera alerts (ui/Format.kt): the notification line and what the voice says. -->
+    <string name="alert_camera">Camera</string>
+    <string name="alert_brand_camera">%1$s camera</string>
+    <string name="alert_unavoidable">unavoidable</string>
+    <string name="alert_speech_near">%1$s ahead.</string>
+    <string name="alert_speech_in">%1$s in %2$s.</string>
+    <plurals name="spoken_feet">
+        <item quantity="one">%d foot</item>
+        <item quantity="other">%d feet</item>
+    </plurals>
+    <string name="spoken_quarter_mile">a quarter mile</string>
+    <string name="spoken_half_mile">half a mile</string>
+    <string name="spoken_three_quarters_mile">three quarters of a mile</string>
+    <plurals name="spoken_miles">
+        <item quantity="one">%d mile</item>
+        <item quantity="other">%d miles</item>
+    </plurals>
+    <plurals name="spoken_metres">
+        <item quantity="one">%d metre</item>
+        <item quantity="other">%d metres</item>
+    </plurals>
+    <string name="spoken_kilometres">%1$s kilometres</string>
+
+    <!-- Navigation service and car Bluetooth auto start (nav/). -->
+    <string name="channel_navigation">Navigation and camera alerts</string>
+    <string name="channel_car_connected">Car connected</string>
+    <string name="nav_notif_starting">Starting</string>
+    <string name="trip_title_to">To %1$s</string>
+    <string name="bt_your_car">Your car</string>
+    <string name="bt_connected_title">%1$s connected</string>
+    <string name="bt_connected_text">Start free drive for camera alerts?</string>
+
+    <!-- Watched areas (cameras/WatchedAreas.kt). -->
+    <string name="channel_watched_areas">Watched areas</string>
+    <plurals name="watched_new_cameras">
+        <item quantity="one">%d new camera</item>
+        <item quantity="other">%d new cameras</item>
+    </plurals>
+    <plurals name="watched_removed">
+        <item quantity="one">%d removed</item>
+        <item quantity="other">%d removed</item>
+    </plurals>
+    <string name="cameras_import_empty">No cameras in this file</string>
+
+    <!-- Region downloads (packs/PackWorker.kt). -->
+    <string name="channel_downloads">Region downloads</string>
+    <string name="packs_checking">Checking</string>
+    <string name="packs_downloading">Downloading</string>
+    <string name="packs_verifying">Verifying %1$s</string>
+    <string name="packs_unpacking">Unpacking roads</string>
+    <string name="packs_progress_mb">%1$s of %2$s MB</string>
+    <string name="packs_pause">Pause</string>
+    <string name="packs_bad_signature">The pack\'s signature doesn\'t match. It was not installed.</string>
+    <string name="packs_wrong_region">The server sent the wrong region.</string>
+    <string name="packs_integrity_failed">%1$s failed its integrity check. It was deleted; try again.</string>
+    <string name="packs_download_failed">Download failed: %1$s</string>
+
+    <!-- Routing (routing/RoutingService.kt). -->
+    <string name="routing_need_region">Download a region to plan routes</string>
+    <string name="routing_need_region_named">Download %1$s to plan this route</string>
+    <string name="routing_this_area">this area</string>
+
+    <!-- App shell (MainActivity, AppIcons). -->
+    <string name="crash_title">Blindspot closed unexpectedly</string>
+    <string name="crash_body">Sorry about that. Nothing was lost. A crash log was saved on this phone only; you can share it from Settings → About if you want to report it.</string>
+    <string name="shared_place">Shared place</string>
+    <string name="gpx_start">GPX start</string>
+    <string name="gpx_end">GPX end</string>
+    <string name="app_icon_line">Line (Arcticons style)</string>
+
+    <!-- App updates (GitHub flavour). -->
+    <string name="update_available">Update available</string>
+    <string name="update_available_body">Blindspot %1$s is out (you have %2$s).</string>
+    <string name="update_downloading">Downloading</string>
+    <string name="update_installing">Installing…</string>
+    <string name="update_up_to_date">Up to date</string>
+    <string name="update_up_to_date_body">You have the latest version, %1$s.</string>
+    <string name="update_failed">Update failed</string>
+    <string name="update_needs_permission">Android needs your permission for Blindspot to install updates.</string>
+    <string name="update_allow">Allow</string>
+    <string name="update_later">Later</string>
+    <string name="update_check_failed">Couldn\'t check for updates: %1$s</string>
+    <string name="update_download_failed">Download failed (%1$d)</string>
+    <string name="update_checksum_mismatch">The download is damaged (checksum mismatch). Try again.</string>
+    <string name="update_cancelled">Update cancelled.</string>
+    <string name="update_signed_differently">This update is signed differently from the installed app, so Android refused it.</string>
+    <string name="update_no_storage">Not enough storage to install the update.</string>
+    <string name="update_install_failed">Install failed.</string>
+    <string name="update_install_failed_detail">Install failed: %1$s</string>
+</resources>

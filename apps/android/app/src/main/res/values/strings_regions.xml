@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Regions screen -->
+    <string name="regions_title">Regions</string>
+    <string name="regions_server_unreachable">Couldn\'t reach the pack server.</string>
+    <string name="regions_intro">Each state is one download: roads for routing, the map, search and cameras. Everything then works offline.</string>
+    <string name="regions_used">Used on this phone: %1$s MB</string>
+    <string name="regions_offline">Offline: installed regions still work. Downloads start when you\'re back online.</string>
+    <string name="regions_mixed_builds">Regions are from different builds. Update all so routes cross state lines.</string>
+    <string name="regions_update_all">Update all</string>
+    <string name="regions_installed">Installed</string>
+    <string name="regions_all_states">All states</string>
+    <string name="regions_filter">Filter states</string>
+    <string name="regions_downloading_cd">Downloading, %1$d percent</string>
+    <string name="regions_waiting_connection">Waiting for a connection</string>
+    <string name="regions_progress_mb">%1$s of %2$s MB</string>
+    <string name="regions_starting">Starting</string>
+    <string name="regions_suggested">Suggested</string>
+    <string name="regions_not_published">Not published yet</string>
+    <string name="regions_size_mb">%1$s MB</string>
+    <plurals name="regions_cameras">
+        <item quantity="one">%1$d camera</item>
+        <item quantity="other">%1$d cameras</item>
+    </plurals>
+    <string name="regions_build">build %1$s</string>
+    <string name="regions_size_when_online">Size shown when online</string>
+    <string name="regions_pause">Pause</string>
+    <string name="regions_cameras_refreshed">Cameras refreshed %1$s</string>
+    <string name="regions_update_available">Update available (build %1$s)</string>
+    <string name="regions_delete_cd">Delete %1$s</string>
+    <string name="regions_delete_confirm">Delete %1$s?</string>
+    <string name="regions_keep">Keep</string>
+</resources>

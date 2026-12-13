@@ -66,7 +66,7 @@ class NavService : LifecycleService() {
 
     private fun startGuidance(free: Boolean) {
         ensureChannels(this)
-        ServiceCompat.startForeground(this, NOTIF, buildNotification("Starting", null), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+        ServiceCompat.startForeground(this, NOTIF, buildNotification(getString(R.string.nav_notif_starting), null), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
         val st = g.nav
         val opt = st.option.value
         if (!free && opt == null) { stopAll(); return }
@@ -84,7 +84,7 @@ class NavService : LifecycleService() {
             st.mode.value = Mode.NAVIGATING
             opt.route.steps.firstOrNull()?.voice?.firstOrNull()?.let { say(it.text) }
         }
-        trip = TripLog(g, if (free) "freedrive" else "navigate", if (free) null else st.destName.value?.let { "To $it" }).also { t -> lifecycleScope.launch { t.start() } }
+        trip = TripLog(g, if (free) "freedrive" else "navigate", if (free) null else st.destName.value?.let { getString(R.string.trip_title_to, it) }).also { t -> lifecycleScope.launch { t.start() } }
         st.gpsWaiting.value = true
         loc.start({ onFix(it) }, { st.satellites.value = it })
     }
@@ -122,7 +122,7 @@ class NavService : LifecycleService() {
         voice.haptic(strong = a.level == AlertLevel.NEAR)
         if (!quiet && !g.nav.muted.value) {
             voice.chime(s.alertSound)
-            if (s.voiceOn) say(Format.alertSpeech(a, s.units), urgent = a.level == AlertLevel.NEAR)
+            if (s.voiceOn) say(Format.alertSpeech(this, a, s.units), urgent = a.level == AlertLevel.NEAR)
         }
         lifecycleScope.launch { delay(8000); if (g.nav.alert.value === a) g.nav.alert.value = null }
     }
@@ -163,7 +163,7 @@ class NavService : LifecycleService() {
         val title: String; val text: String?
         if (st.mode.value == Mode.FREEDRIVE) {
             title = getString(R.string.free_drive)
-            text = st.alert.value?.let { Format.alertLine(it, s.units) } ?: getString(R.string.watching_cameras)
+            text = st.alert.value?.let { Format.alertLine(this, it, s.units) } ?: getString(R.string.watching_cameras)
         } else if (p != null) {
             title = Format.distance(p.toManeuverM, s.units) + " · " + (p.next?.instruction ?: p.step.instruction)
             text = listOfNotNull(
@@ -217,7 +217,7 @@ class NavService : LifecycleService() {
 
         fun ensureChannels(ctx: Context) {
             val nm = ctx.getSystemService(NotificationManager::class.java)
-            if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(NotificationChannel(CHANNEL, "Navigation and camera alerts", NotificationManager.IMPORTANCE_LOW).apply { lockscreenVisibility = Notification.VISIBILITY_PUBLIC })
+            if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(NotificationChannel(CHANNEL, ctx.getString(R.string.channel_navigation), NotificationManager.IMPORTANCE_LOW).apply { lockscreenVisibility = Notification.VISIBILITY_PUBLIC })
         }
 
         fun send(ctx: Context, action: String) = ContextCompat.startForegroundService(ctx, Intent(ctx, NavService::class.java).setAction(action))

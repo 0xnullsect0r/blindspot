@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_menu">Menú</string>
+    <string name="home_menu_regions">Regiones</string>
+    <string name="home_menu_cameras">Cámaras</string>
+    <string name="home_menu_trips">Viajes y exposición</string>
+    <string name="home_menu_learn">Aprende</string>
+    <string name="home_in_view">%1$d a la vista · %2$d</string>
+    <plurals name="home_in_view_cd">
+        <item quantity="one">%1$d cámara a la vista, %2$d en total</item>
+        <item quantity="many">%1$d cámaras a la vista, %2$d en total</item>
+        <item quantity="other">%1$d cámaras a la vista, %2$d en total</item>
+    </plurals>
+    <string name="home_mixed_builds">Tus regiones vienen de versiones distintas; las rutas entre estados podrían fallar.</string>
+    <string name="home_update_all">Actualizar todas</string>
+    <string name="home_location_off">La ubicación está desactivada. Planea buscando o tocando el mapa.</string>
+    <string name="home_tap_to_set">Toca el mapa para fijar: %1$s</string>
+    <string name="home_set_here">Fijar aquí</string>
+    <string name="home_zoom_in">Acercar</string>
+    <string name="home_zoom_out">Alejar</string>
+    <string name="home_point_north">Orientar al norte</string>
+    <string name="home_my_location">Mi ubicación</string>
+    <string name="home_waiting_gps">Esperando señal GPS</string>
+    <string name="home_camera">Cámara</string>
+
+    <string name="home_plan_route">Planear una ruta</string>
+    <string name="home_place_home">Casa</string>
+    <string name="home_place_work">Trabajo</string>
+    <string name="home_saved">Guardados</string>
+    <string name="home_recent">Recientes</string>
+    <string name="home_recents_empty">Los lugares que busques aparecerán aquí. Se quedan en este teléfono.</string>
+    <string name="home_place_cd">%1$s: %2$s. Cómo llegar.</string>
+    <string name="home_place_unset_cd">%1$s sin definir. Coloca un pin y elige %1$s para definirlo.</string>
+    <string name="home_not_set">Sin definir</string>
+    <string name="home_remove_place">Quitar %1$s</string>
+    <string name="home_saved_as_home">Guardado como Casa</string>
+    <string name="home_saved_as_work">Guardado como Trabajo</string>
+    <string name="home_saved_toast">Guardado</string>
+
+    <string name="search_no_pack">Descarga una región para buscar sin conexión. Las coordenadas y los plus codes funcionan en cualquier lugar.</string>
+    <string name="search_no_matches">No hay resultados para “%1$s”. Prueba con una calle, una ciudad, un código postal o coordenadas.</string>
+
+    <string name="pin_dropped">Pin colocado</string>
+    <string name="pin_away">a %1$s</string>
+    <string name="pin_directions">Cómo llegar</string>
+    <string name="pin_mark_camera">Marcar cámara</string>
+
+    <string name="nopack_your_state">tu estado</string>
+    <string name="nopack_title">Todavía no hay mapa aquí</string>
+    <string name="nopack_body">Blindspot funciona sin conexión: descarga %1$s una sola vez y la búsqueda, la planificación y la navegación funcionarán en tu teléfono. Nada sobre tu ubicación se envía a ningún lado.</string>
+    <string name="nopack_download">Descargar %1$s</string>
+    <string name="nopack_download_size">Descargar %1$s · %2$s MB</string>
+    <string name="nopack_choose_another">Elegir otra región</string>
+
+    <string name="plan_title">Planear</string>
+    <string name="plan_route_options">Opciones de ruta</string>
+    <string name="plan_start_over">Empezar de nuevo</string>
+    <string name="plan_option_fastest">Más rápida</string>
+    <string name="plan_option_fewest">Menos cámaras</string>
+    <string name="plan_option_balanced">Equilibrada</string>
+    <string name="plan_stage_finding_fastest">Buscando la más rápida</string>
+    <plurals name="plan_stage_avoiding">
+        <item quantity="one">Evitando %d cámara</item>
+        <item quantity="many">Evitando %d cámaras</item>
+        <item quantity="other">Evitando %d cámaras</item>
+    </plurals>
+    <string name="plan_stage_nudging">Buscando un rodeo (%1$d de %2$d)</string>
+    <string name="plan_stage_checking_detour">Revisando el desvío</string>
+    <string name="plan_stage_leg">Tramo %1$d de %2$d</string>
+    <plurals name="plan_cameras_count">
+        <item quantity="one">%d cámara</item>
+        <item quantity="many">%d cámaras</item>
+        <item quantity="other">%d cámaras</item>
+    </plurals>
+    <plurals name="plan_speech_minutes">
+        <item quantity="one">%d minuto</item>
+        <item quantity="many">%d minutos</item>
+        <item quantity="other">%d minutos</item>
+    </plurals>
+    <plurals name="plan_speech_longer">
+        <item quantity="one">%d minuto más</item>
+        <item quantity="many">%d minutos más</item>
+        <item quantity="other">%d minutos más</item>
+    </plurals>
+    <string name="plan_speech_exposure">exposición %1$s</string>
+    <string name="plan_exposure_low">Baja</string>
+    <string name="plan_exposure_medium">Media</string>
+    <string name="plan_exposure_high">Alta</string>
+    <string name="plan_exposure_extreme">Extrema</string>
+    <string name="plan_stop_cd">%1$s: %2$s. Toca para cambiar.</string>
+    <string name="plan_stop_not_set">sin definir</string>
+    <string name="plan_label_from">Desde</string>
+    <string name="plan_label_to">Hasta</string>
+    <string name="plan_label_via">Parada %1$d</string>
+    <string name="plan_choose_start">Elige el inicio</string>
+    <string name="plan_choose_destination">Elige el destino</string>
+    <string name="plan_use_my_location">Usar mi ubicación</string>
+    <string name="plan_remove_stop">Quitar parada %1$d</string>
+    <string name="plan_swap">Intercambiar inicio y destino</string>
+    <string name="plan_add_stop">Agregar parada</string>
+    <string name="plan_optimise_order">Optimizar orden</string>
+    <string name="plan_clear_all">Quitar todas</string>
+    <string name="plan_long_press_hint">Mantén presionado el mapa para agregar una parada ahí; mantén presionada una parada para quitarla.</string>
+    <string name="plan_idle">Elige a dónde vas.</string>
+    <string name="plan_headline_none">Ninguna cámara escaneará tus placas</string>
+    <plurals name="plan_headline_cameras">
+        <item quantity="one">%d cámara escaneará tus placas</item>
+        <item quantity="many">%d cámaras escanearán tus placas</item>
+        <item quantity="other">%d cámaras escanearán tus placas</item>
+    </plurals>
+    <string name="plan_fewer_pct">%1$d%% menos cámaras que la ruta más rápida</string>
+    <string name="plan_fewest_adds">Menos cámaras agrega %1$s; se muestra %2$s.</string>
+    <string name="plan_show_it">Mostrarla</string>
+    <string name="plan_start">Iniciar</string>
+    <string name="plan_cameras_on_route">Cámaras en esta ruta</string>
+    <string name="plan_hit_in">a %1$s</string>
+    <string name="plan_unavoidable_at_start">inevitable: en tu punto de partida</string>
+    <string name="plan_unavoidable_at_destination">inevitable: en tu destino</string>
+    <string name="plan_unavoidable_no_way_around">inevitable: no hay forma de rodearla</string>
+    <string name="plan_avoidable_with_fewest">evitable con Menos cámaras</string>
+    <string name="plan_planned_on_phone">Planeada en este teléfono en %1$s s. No se envió nada a ningún lado.</string>
+    <string name="plan_selected">Seleccionada</string>
+    <string name="plan_not_selected">No seleccionada</string>
+    <string name="plan_over_budget">EXCEDE EL LÍMITE</string>
+    <string name="plan_readout_cameras">Cámaras</string>
+    <string name="plan_readout_time">Tiempo</string>
+    <string name="plan_readout_distance">Distancia</string>
+    <string name="plan_readout_extra">Extra</string>
+    <string name="plan_exposure_line">Exposición %1$s · puntuación %2$d</string>
+    <string name="plan_camera_distance">Distancia a las cámaras</string>
+    <string name="plan_directional_zones">Zonas direccionales</string>
+    <string name="plan_directional_on">Una cámara cubre hacia donde apunta</string>
+    <string name="plan_directional_off">Cada cámara es un círculo completo</string>
+    <string name="plan_detour_budget">Límite de desvío</string>
+    <string name="plan_no_limit">Sin límite</string>
+    <string name="plan_budget_none">Menos cámaras, sin importar cuánto tarde.</string>
+    <string name="plan_budget_line">Como máximo +%1$d%% y +%2$d min más que la ruta más rápida.</string>
+    <string name="plan_avoid_minor_roads">Evitar caminos de servicio y brechas</string>
+    <string name="plan_no_detour_limit">Sin límite de desvío</string>
+    <string name="plan_stop_start">Inicio</string>
+    <string name="plan_stop_destination">Destino</string>
+    <string name="plan_stop_n">Parada %1$d</string>
+    <string name="plan_via">Parada</string>
+    <string name="plan_max_stops">Hasta 10 paradas</string>
+    <string name="plan_optimise_failed">No se pudo optimizar</string>
+    <string name="plan_no_route">No hay ruta</string>
+    <string name="plan_routing_failed">Falló el cálculo de la ruta: %1$s</string>
+    <string name="plan_camera_marked">Cámara marcada. Solo está en tu teléfono hasta que la envíes.</string>
+
+    <string name="sheet_cd">Panel, %1$s</string>
+    <string name="sheet_state_min">mínimo</string>
+    <string name="sheet_state_peek">parcial</string>
+    <string name="sheet_state_full">completo</string>
+    <string name="sheet_expand">Expandir</string>
+    <string name="sheet_collapse">Contraer</string>
+</resources>

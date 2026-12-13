@@ -11,6 +11,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -19,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import dev.nullsect0r.blindspot.App
+import dev.nullsect0r.blindspot.R
 import dev.nullsect0r.blindspot.packs.Manifest
 import dev.nullsect0r.blindspot.packs.PackWorker
 import dev.nullsect0r.blindspot.packs.RegionInfo
@@ -34,6 +37,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun RegionsScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
+    val res = androidx.compose.ui.platform.LocalResources.current
     val g = (ctx.applicationContext as App).graph
     val installed by g.packs.installed.collectAsStateWithLifecycle()
     val work by WorkManager.getInstance(ctx).getWorkInfosByTagFlow("pack").collectAsStateWithLifecycle(emptyList())
@@ -47,7 +51,7 @@ fun RegionsScreen(onBack: () -> Unit) {
         remoteError = null
         remote = withContext(Dispatchers.IO) {
             runCatching { g.packs.json.decodeFromString<RegionList>(g.http.get(settings.packServer.trimEnd('/') + "/index.json").decodeToString()) }
-                .onFailure { remoteError = "Couldn't reach the pack server." }.getOrNull()
+                .onFailure { remoteError = res.getString(R.string.regions_server_unreachable) }.getOrNull()
         }
     }
     val published = remote?.regions?.associateBy { it.id } ?: emptyMap()
@@ -57,20 +61,20 @@ fun RegionsScreen(onBack: () -> Unit) {
     fun runningFor(id: String) = work.firstOrNull { PackWorker.tag(id) in it.tags && !it.state.isFinished }
     fun failedFor(id: String) = work.filter { PackWorker.tag(id) in it.tags && it.state == WorkInfo.State.FAILED }.maxByOrNull { it.outputData.keyValueMap.size }
 
-    Screen("Regions", onBack) {
+    Screen(stringResource(R.string.regions_title), onBack) {
         LazyColumn(Modifier.fillMaxSize()) {
             item {
                 Column(Modifier.padding(16.dp)) {
-                    Text("Each state is one download: roads for routing, the map, search and cameras. Everything then works offline.", style = Type.body, color = Tokens.paper)
+                    Text(stringResource(R.string.regions_intro), style = Type.body, color = Tokens.paper)
                     Spacer(Modifier.height(8.dp))
-                    Text("Used on this phone: ${PackWorker.mb(g.packs.usedBytes())} MB", style = Type.num(14.sp), color = Tokens.label)
-                    if (!online) { Spacer(Modifier.height(8.dp)); Banner("Offline: installed regions still work. Downloads start when you're back online.", Icons.Outlined.CloudOff) }
+                    Text(stringResource(R.string.regions_used, PackWorker.mb(g.packs.usedBytes())), style = Type.num(14.sp), color = Tokens.label)
+                    if (!online) { Spacer(Modifier.height(8.dp)); Banner(stringResource(R.string.regions_offline), Icons.Outlined.CloudOff) }
                     remoteError?.let { Spacer(Modifier.height(8.dp)); Banner(it, Icons.Outlined.ErrorOutline, tone = Tokens.danger) }
-                    if (g.packs.mixedBuilds()) { Spacer(Modifier.height(8.dp)); Banner("Regions are from different builds. Update all so routes cross state lines.", Icons.Outlined.Warning, action = "Update all", onAction = { installed.forEach { PackWorker.start(ctx, it.region) } }) }
+                    if (g.packs.mixedBuilds()) { Spacer(Modifier.height(8.dp)); Banner(stringResource(R.string.regions_mixed_builds), Icons.Outlined.Warning, action = stringResource(R.string.regions_update_all), onAction = { installed.forEach { PackWorker.start(ctx, it.region) } }) }
                 }
             }
             if (installed.isNotEmpty()) {
-                item { LabelRule("Installed", Modifier.padding(horizontal = 16.dp)) }
+                item { LabelRule(stringResource(R.string.regions_installed), Modifier.padding(horizontal = 16.dp)) }
                 items(installed, key = { "i" + it.region }) { m ->
                     val pub = published[m.region]
                     InstalledRow(m, pub, runningFor(m.region), g.packs.status(m.region)?.cameras_updated,
@@ -78,8 +82,8 @@ fun RegionsScreen(onBack: () -> Unit) {
                 }
             }
             item {
-                LabelRule("All states", Modifier.padding(horizontal = 16.dp))
-                BsTextField(filter, { filter = it }, Modifier.padding(horizontal = 16.dp), placeholder = "Filter states", leading = Icons.Outlined.FilterList)
+                LabelRule(stringResource(R.string.regions_all_states), Modifier.padding(horizontal = 16.dp))
+                BsTextField(filter, { filter = it }, Modifier.padding(horizontal = 16.dp), placeholder = stringResource(R.string.regions_filter), leading = Icons.Outlined.FilterList)
                 Spacer(Modifier.height(8.dp))
             }
             val list = all.filter { r -> installed.none { it.region == r.id } && (filter.isBlank() || r.name.contains(filter, true)) }
@@ -99,13 +103,14 @@ private fun Progress(w: WorkInfo) {
     val done = w.progress.getLong(PackWorker.KEY_DONE, 0); val total = w.progress.getLong(PackWorker.KEY_TOTAL, 0)
     val file = w.progress.getString(PackWorker.KEY_FILE)
     val frac = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
-    Column(Modifier.semantics { contentDescription = "Downloading, ${(frac * 100).toInt()} percent" }) {
+    val cd = stringResource(R.string.regions_downloading_cd, (frac * 100).toInt())
+    Column(Modifier.semantics { contentDescription = cd }) {
         Box(Modifier.fillMaxWidth().height(4.dp).background(Tokens.line)) { Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(Tokens.accent)) }
         Spacer(Modifier.height(4.dp))
         Text(
             when (w.state) {
-                WorkInfo.State.ENQUEUED -> "Waiting for a connection"
-                else -> if (total > 0) "${PackWorker.mb(done)} of ${PackWorker.mb(total)} MB" + (file?.let { " · $it" } ?: "") else "Starting"
+                WorkInfo.State.ENQUEUED -> stringResource(R.string.regions_waiting_connection)
+                else -> if (total > 0) stringResource(R.string.regions_progress_mb, PackWorker.mb(done), PackWorker.mb(total)) + (file?.let { " · $it" } ?: "") else stringResource(R.string.regions_starting)
             },
             style = Type.num(13.sp, androidx.compose.ui.text.font.FontWeight.Normal), color = Tokens.paper,
         )
@@ -114,21 +119,22 @@ private fun Progress(w: WorkInfo) {
 
 @Composable
 private fun RegionRow(r: RegionInfo, available: Boolean, suggested: Boolean, running: WorkInfo?, failed: String?, onDownload: () -> Unit, onPause: () -> Unit) {
+    val sizeWhenOnline = stringResource(R.string.regions_size_when_online)
     Column(Modifier.padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(r.name, style = Type.bodyStrong, color = if (available) Tokens.bone else Tokens.label)
-                    if (suggested) { Spacer(Modifier.width(8.dp)); Chip("Suggested") }
+                    if (suggested) { Spacer(Modifier.width(8.dp)); Chip(stringResource(R.string.regions_suggested)) }
                 }
                 Text(
-                    if (!available) "Not published yet" else listOfNotNull(r.size?.let { "${PackWorker.mb(it)} MB" }, r.cameras?.let { "$it cameras" }, r.build?.let { "build $it" }).joinToString(" · ").ifBlank { "Size shown when online" },
+                    if (!available) stringResource(R.string.regions_not_published) else listOfNotNull(r.size?.let { stringResource(R.string.regions_size_mb, PackWorker.mb(it)) }, r.cameras?.let { pluralStringResource(R.plurals.regions_cameras, it, it) }, r.build?.let { stringResource(R.string.regions_build, it) }).joinToString(" · ").ifBlank { sizeWhenOnline },
                     style = Type.small, color = Tokens.label,
                 )
             }
             when {
-                running != null -> BsButton("Pause", onPause, kind = ButtonKind.SECONDARY)
-                available -> BsButton(if (failed != null) "Retry" else "Download", onDownload, kind = ButtonKind.GHOST, icon = Icons.Outlined.Download)
+                running != null -> BsButton(stringResource(R.string.regions_pause), onPause, kind = ButtonKind.SECONDARY)
+                available -> BsButton(if (failed != null) stringResource(R.string.common_retry) else stringResource(R.string.common_download), onDownload, kind = ButtonKind.GHOST, icon = Icons.Outlined.Download)
             }
         }
         if (running != null) Progress(running)
@@ -145,20 +151,20 @@ private fun InstalledRow(m: Manifest, pub: RegionInfo?, running: WorkInfo?, came
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(m.name, style = Type.bodyStrong, color = Tokens.bone)
-                Text("${PackWorker.mb(m.totalSize)} MB · ${m.cameras ?: 0} cameras · build ${m.build}", style = Type.small, color = Tokens.paper)
-                camerasUpdated?.let { Text("Cameras refreshed $it", style = Type.small, color = Tokens.label) }
-                if (outdated) Text("Update available (build ${pub!!.build})", style = Type.small, color = Tokens.accentBright)
+                Text(stringResource(R.string.regions_size_mb, PackWorker.mb(m.totalSize)) + " · " + pluralStringResource(R.plurals.regions_cameras, m.cameras ?: 0, m.cameras ?: 0) + " · " + stringResource(R.string.regions_build, m.build), style = Type.small, color = Tokens.paper)
+                camerasUpdated?.let { Text(stringResource(R.string.regions_cameras_refreshed, it), style = Type.small, color = Tokens.label) }
+                if (outdated) Text(stringResource(R.string.regions_update_available, pub!!.build!!), style = Type.small, color = Tokens.accentBright)
             }
             if (running == null) {
-                if (outdated) BsButton("Update", onUpdate, kind = ButtonKind.SECONDARY)
-                BsIconButton(Icons.Outlined.DeleteOutline, "Delete ${m.name}", { confirm = true }, filled = false, tint = Tokens.paper)
+                if (outdated) BsButton(stringResource(R.string.common_update), onUpdate, kind = ButtonKind.SECONDARY)
+                BsIconButton(Icons.Outlined.DeleteOutline, stringResource(R.string.regions_delete_cd, m.name), { confirm = true }, filled = false, tint = Tokens.paper)
             }
         }
         if (running != null) Progress(running)
         if (confirm) Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Delete ${m.name}?", style = Type.small, color = Tokens.bone, modifier = Modifier.weight(1f))
-            BsButton("Delete", { confirm = false; onDelete() }, kind = ButtonKind.DANGER)
-            BsButton("Keep", { confirm = false }, kind = ButtonKind.GHOST)
+            Text(stringResource(R.string.regions_delete_confirm, m.name), style = Type.small, color = Tokens.bone, modifier = Modifier.weight(1f))
+            BsButton(stringResource(R.string.common_delete), { confirm = false; onDelete() }, kind = ButtonKind.DANGER)
+            BsButton(stringResource(R.string.regions_keep), { confirm = false }, kind = ButtonKind.GHOST)
         }
         Rule()
     }
