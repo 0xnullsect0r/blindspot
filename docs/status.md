@@ -55,7 +55,7 @@ no Google packages), **L** = verified live. Open items are listed at the end.
 | 29 | Exposure rating + proximity score | Done | T |
 | 30 | Custom route editing, undo ×20, 300 ms re-plan | Done | E |
 | 31 | Multi-stop | Up to 10, optimise order | T |
-| 32 | Long routes | No cap (cross-state needs packs of one build) | T (planner); only Oregon published |
+| 32 | Long routes | No cap (cross-state needs packs of one build) | T (planner); E: Portland → Seattle across OR+WA packs in airplane mode, 1.0 s, fastest 2 cameras → fewest 0 (+14 min) |
 | 33 | Route lines, markers, fit | Done | E |
 | 34 | Headline, cards, % fewer | Done | E |
 | 35 | Cameras on route highlighted + listed | Done | E |
