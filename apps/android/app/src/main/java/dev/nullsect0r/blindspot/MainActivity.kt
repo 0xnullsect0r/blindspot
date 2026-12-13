@@ -1,5 +1,7 @@
 package dev.nullsect0r.blindspot
 
+import androidx.navigation.compose.currentBackStackEntryAsState
+import kotlinx.coroutines.flow.first
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -73,7 +75,6 @@ class MainActivity : ComponentActivity() {
                 var showCrash by remember { mutableStateOf(crashed) }
                 val nav = rememberNavController()
                 val mode by g.nav.mode.collectAsStateWithLifecycle()
-                LaunchedEffect(Unit) { for (r in routeTo) nav.navigate(r) { launchSingleTop = true } }
                 if (!s.onboarded) { Onboarding {}; return@BlindspotTheme }
                 if (showCrash) {
                     CrashScreen { showCrash = false }
@@ -97,7 +98,17 @@ class MainActivity : ComponentActivity() {
                 }
                 QrDialog()
                 StoreUpdates.Host(visible = mode != Mode.NAVIGATING && mode != Mode.FREEDRIVE)
-                LaunchedEffect(mode) { if ((mode == Mode.NAVIGATING || mode == Mode.FREEDRIVE) && nav.currentDestination?.route != Routes.NAVIGATE) nav.navigate(Routes.NAVIGATE) { launchSingleTop = true } }
+                // Only once the NavHost has set its graph (a cold start into free drive from the tile or a shortcut
+                // used to navigate first and crash), and never from onboarding or the crash screen (no graph there).
+                LaunchedEffect(nav) {
+                    nav.currentBackStackEntryFlow.first()
+                    for (r in routeTo) nav.navigate(r) { launchSingleTop = true }
+                }
+                val entry by nav.currentBackStackEntryAsState()
+                LaunchedEffect(mode, entry != null) {
+                    if (entry == null) return@LaunchedEffect
+                    if ((mode == Mode.NAVIGATING || mode == Mode.FREEDRIVE) && nav.currentDestination?.route != Routes.NAVIGATE) nav.navigate(Routes.NAVIGATE) { launchSingleTop = true }
+                }
             }
         }
         if (savedInstanceState == null) handle(intent)

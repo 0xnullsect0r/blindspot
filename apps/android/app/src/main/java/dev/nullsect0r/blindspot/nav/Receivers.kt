@@ -38,8 +38,10 @@ class BtReceiver : BroadcastReceiver() {
         fun offerFreeDrive(ctx: Context, what: String) {
             val nm = ctx.getSystemService(NotificationManager::class.java)
             if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(NotificationChannel(CHANNEL, ctx.getString(R.string.channel_car_connected), NotificationManager.IMPORTANCE_HIGH))
-            val start = PendingIntent.getForegroundService(ctx, 9, Intent(ctx, NavService::class.java).setAction(NavService.ACTION_FREE_DRIVE), PendingIntent.FLAG_IMMUTABLE)
-            val open = PendingIntent.getActivity(ctx, 10, Intent(ctx, MainActivity::class.java).setAction(MainActivity.ACTION_FREE_DRIVE), PendingIntent.FLAG_IMMUTABLE)
+            // Through the app, not straight to the service: Android 14+ refuses a location foreground service
+            // started from the background (the service crashed), and the app in front is allowed.
+            val start = PendingIntent.getActivity(ctx, 10, Intent(ctx, MainActivity::class.java).setAction(MainActivity.ACTION_FREE_DRIVE), PendingIntent.FLAG_IMMUTABLE)
+            val open = start
             runCatching {
                 nm.notify(12, NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(R.drawable.ic_notification)
                     .setContentTitle(ctx.getString(R.string.bt_connected_title, what)).setContentText(ctx.getString(R.string.bt_connected_text))
@@ -74,12 +76,11 @@ class FreeDriveTile : TileService() {
     override fun onClick() {
         if (g.nav.mode.value == Mode.FREEDRIVE) NavService.stop(this)
         else {
-            val ok = runCatching { NavService.send(this, NavService.ACTION_FREE_DRIVE) }.isSuccess
-            if (!ok) {
-                val i = Intent(this, MainActivity::class.java).setAction(MainActivity.ACTION_FREE_DRIVE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                if (Build.VERSION.SDK_INT >= 34) startActivityAndCollapse(PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_IMMUTABLE))
-                else @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated") startActivityAndCollapse(i)
-            }
+            // Opens the app into free drive: a tile is background to Android, which refuses to start a location
+            // foreground service from there (Android 14+), so the service would crash.
+            val i = Intent(this, MainActivity::class.java).setAction(MainActivity.ACTION_FREE_DRIVE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (Build.VERSION.SDK_INT >= 34) startActivityAndCollapse(PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_IMMUTABLE))
+            else @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated") startActivityAndCollapse(i)
         }
         onStartListening()
     }

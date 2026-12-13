@@ -66,7 +66,12 @@ class NavService : LifecycleService() {
 
     private fun startGuidance(free: Boolean) {
         ensureChannels(this)
-        ServiceCompat.startForeground(this, NOTIF, buildNotification(getString(R.string.nav_notif_starting), null), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+        try {
+            ServiceCompat.startForeground(this, NOTIF, buildNotification(getString(R.string.nav_notif_starting), null), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+        } catch (e: SecurityException) {
+            // Started while the app wasn't in front (Android refuses location there): stop quietly, never crash.
+            android.util.Log.w("NavService", "foreground start refused", e); stopSelf(); return
+        }
         val st = g.nav
         val opt = st.option.value
         if (!free && opt == null) { stopAll(); return }

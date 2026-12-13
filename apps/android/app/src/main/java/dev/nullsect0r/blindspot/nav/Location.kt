@@ -44,31 +44,34 @@ class LocationSource(private val ctx: Context) {
             onFix(f)
         }
         listener = l
-        lm.requestLocationUpdates(provider, 1000L, 0f, l, Looper.getMainLooper())
-        if (provider != LocationManager.GPS_PROVIDER && lm.allProviders.contains(LocationManager.GPS_PROVIDER)) {
-            // Keep the GNSS engine warm for satellite counts.
-            runCatching { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, l, Looper.getMainLooper()) }
-        }
-        if (onSatellites != null && Build.VERSION.SDK_INT >= 30) {
-            val cb = object : GnssStatus.Callback() {
-                override fun onSatelliteStatusChanged(status: GnssStatus) {
-                    onSatellites((0 until status.satelliteCount).count { status.usedInFix(it) })
-                }
+        val cb = if (onSatellites != null && Build.VERSION.SDK_INT >= 30) object : GnssStatus.Callback() {
+            override fun onSatelliteStatusChanged(status: GnssStatus) {
+                onSatellites((0 until status.satelliteCount).count { status.usedInFix(it) })
             }
-            gnss = cb
-            runCatching { lm.registerGnssStatusCallback(ctx.mainExecutor, cb) }
+        } else null
+        gnss = cb
+        // Registering is a binder call too, and the GNSS one blocked the main thread for 5 s on an emulator (an ANR
+        // when free drive started): same single thread as stop(), so the two stay in order. Callbacks still arrive
+        // on the main thread.
+        WORKER.execute {
+            runCatching { lm.requestLocationUpdates(provider, 1000L, 0f, l, Looper.getMainLooper()) }
+            if (provider != LocationManager.GPS_PROVIDER && lm.allProviders.contains(LocationManager.GPS_PROVIDER)) {
+                // Keep the GNSS engine warm for satellite counts.
+                runCatching { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, l, Looper.getMainLooper()) }
+            }
+            if (cb != null && Build.VERSION.SDK_INT >= 30) runCatching { lm.registerGnssStatusCallback(ctx.mainExecutor, cb) }
         }
     }
 
-    /** Unregistering is a binder call into the system; never block the UI thread on it. */
+    /** Unregistering is a binder call into the system; never block the UI thread on it (see start). */
     fun stop() {
         val l = listener; val g = gnss
         listener = null; gnss = null
         if (l == null && g == null) return
-        STOPPER.execute { runCatching { l?.let { lm.removeUpdates(it) } }; runCatching { g?.let { lm.unregisterGnssStatusCallback(it) } } }
+        WORKER.execute { runCatching { l?.let { lm.removeUpdates(it) } }; runCatching { g?.let { lm.unregisterGnssStatusCallback(it) } } }
     }
 
-    private companion object { val STOPPER: java.util.concurrent.Executor = java.util.concurrent.Executors.newSingleThreadExecutor() }
+    private companion object { val WORKER: java.util.concurrent.Executor = java.util.concurrent.Executors.newSingleThreadExecutor() }
 
     @SuppressLint("MissingPermission")
     fun lastKnown(): Fix? = runCatching {
