@@ -23,7 +23,7 @@ class LocationSource(private val ctx: Context) {
     val provider: String get() = if (Build.VERSION.SDK_INT >= 31 && lm.allProviders.contains(LocationManager.FUSED_PROVIDER)) LocationManager.FUSED_PROVIDER else LocationManager.GPS_PROVIDER
 
     @SuppressLint("MissingPermission")
-    fun start(onFix: (Fix) -> Unit, onSatellites: (Int) -> Unit = {}) {
+    fun start(onFix: (Fix) -> Unit, onSatellites: ((Int) -> Unit)? = null) {
         stop()
         var last: Fix? = null
         val l = LocationListener { loc ->
@@ -52,20 +52,26 @@ class LocationSource(private val ctx: Context) {
             // Keep the GNSS engine warm for satellite counts.
             runCatching { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, l, Looper.getMainLooper()) }
         }
-        val cb = object : GnssStatus.Callback() {
-            override fun onSatelliteStatusChanged(status: GnssStatus) {
-                onSatellites((0 until status.satelliteCount).count { status.usedInFix(it) })
+        if (onSatellites != null) {
+            val cb = object : GnssStatus.Callback() {
+                override fun onSatelliteStatusChanged(status: GnssStatus) {
+                    onSatellites((0 until status.satelliteCount).count { status.usedInFix(it) })
+                }
             }
+            gnss = cb
+            runCatching { lm.registerGnssStatusCallback(ctx.mainExecutor, cb) }
         }
-        gnss = cb
-        runCatching { lm.registerGnssStatusCallback(ctx.mainExecutor, cb) }
     }
 
+    /** Unregistering is a binder call into the system; never block the UI thread on it. */
     fun stop() {
-        listener?.let { lm.removeUpdates(it) }
-        gnss?.let { lm.unregisterGnssStatusCallback(it) }
+        val l = listener; val g = gnss
         listener = null; gnss = null
+        if (l == null && g == null) return
+        STOPPER.execute { runCatching { l?.let { lm.removeUpdates(it) } }; runCatching { g?.let { lm.unregisterGnssStatusCallback(it) } } }
     }
+
+    private companion object { val STOPPER: java.util.concurrent.Executor = java.util.concurrent.Executors.newSingleThreadExecutor() }
 
     @SuppressLint("MissingPermission")
     fun lastKnown(): Fix? = runCatching {

@@ -47,7 +47,7 @@ fun SettingsScreen(onBack: () -> Unit, go: (String) -> Unit) {
     val s by g.settings.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     fun set(f: (dev.nullsect0r.blindspot.data.AppSettings) -> dev.nullsect0r.blindspot.data.AppSettings) { scope.launch { g.settings.update(f) } }
-    var icon by remember { mutableStateOf(AppIcon.current(ctx)) }
+    var icon by remember { mutableStateOf(AppIcon.chosen(ctx)) }
     var advanced by remember { mutableStateOf(false) }
     var taps by remember { mutableIntStateOf(0) }
 
@@ -66,11 +66,11 @@ fun SettingsScreen(onBack: () -> Unit, go: (String) -> Unit) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Label("App icon"); Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    IconChoice(AppIcon.DEFAULT, false, icon == AppIcon.DEFAULT, Modifier.weight(1f)) { AppIcon.set(ctx, it); icon = it }
-                    IconChoice(AppIcon.LINE, true, icon == AppIcon.LINE, Modifier.weight(1f)) { AppIcon.set(ctx, it); icon = it }
+                    IconChoice(AppIcon.DEFAULT, false, icon == AppIcon.DEFAULT, Modifier.weight(1f)) { AppIcon.request(ctx, it); icon = it }
+                    IconChoice(AppIcon.LINE, true, icon == AppIcon.LINE, Modifier.weight(1f)) { AppIcon.request(ctx, it); icon = it }
                 }
                 Spacer(Modifier.height(6.dp))
-                Text("The home screen can take a few seconds to update. Both icons support themed icons on Android 13+.", style = Type.small, color = Tokens.label)
+                Text(if (icon != AppIcon.current(ctx)) "Your home screen switches to it when you leave Blindspot." else "Both icons support themed icons on Android 13+.", style = Type.small, color = Tokens.label)
             }
 
             Section("Alerts")

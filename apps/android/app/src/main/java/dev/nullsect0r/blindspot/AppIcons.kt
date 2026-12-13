@@ -16,6 +16,25 @@ enum class AppIcon(val alias: String, val label: String) {
         /** LINE is disabled in the manifest, so it is on only when explicitly enabled. */
         fun current(ctx: Context): AppIcon = if (state(ctx, LINE) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) LINE else DEFAULT
 
+        private fun prefs(ctx: Context) = ctx.getSharedPreferences("icon", Context.MODE_PRIVATE)
+
+        /** What the user picked (applied when the app leaves the screen). */
+        fun chosen(ctx: Context): AppIcon = prefs(ctx).getString("pending", null)?.let { n -> entries.firstOrNull { it.name == n } } ?: current(ctx)
+
+        /**
+         * Disabling the alias the app was launched from makes Android close the task, so the switch
+         * waits until Blindspot is in the background ([applyPending], from App's process observer).
+         */
+        fun request(ctx: Context, icon: AppIcon) {
+            if (icon == current(ctx)) prefs(ctx).edit().remove("pending").apply() else prefs(ctx).edit().putString("pending", icon.name).apply()
+        }
+
+        fun applyPending(ctx: Context) {
+            val n = prefs(ctx).getString("pending", null) ?: return
+            entries.firstOrNull { it.name == n }?.let { set(ctx, it) }
+            prefs(ctx).edit().remove("pending").apply()
+        }
+
         private fun state(ctx: Context, i: AppIcon) = ctx.packageManager.getComponentEnabledSetting(ComponentName(ctx.packageName, ctx.packageName + i.alias))
 
         fun set(ctx: Context, icon: AppIcon) {

@@ -65,5 +65,8 @@ class App : Application() {
         graph = Graph(this)
         graph.start()
         if (graph.packs.installed.value.isNotEmpty()) DeltaWorker.runNow(this)
+        androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
+            override fun onStop(owner: androidx.lifecycle.LifecycleOwner) = AppIcon.applyPending(this@App)
+        })
     }
 }
