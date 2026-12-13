@@ -49,7 +49,7 @@ POI_SKIP = {("railway", "rail"), ("railway", "abandoned"), ("natural", "tree"), 
             ("building", "house"), ("building", "residential"), ("building", "garage"),
             ("building", "shed"), ("natural", "scrub"), ("natural", "wetland"),
             ("natural", "grassland")}
-STREET_SAMPLE_M = 120.0
+STREET_SAMPLE_M = 250.0
 
 
 def _rank(kind, tags=None) -> int:
@@ -112,7 +112,7 @@ class _Collector:
             return
         hn = tags.get("addr:housenumber")
         street = tags.get("addr:street") or tags.get("addr:place")
-        if hn and street:
+        if hn and street and hn.strip() not in ("0", ""):
             self.addresses.append((hn, street, tags.get("addr:city"), tags.get("addr:postcode"), lat, lon))
         if name and _is_poi(tags):
             self.pois.append((name, lat, lon, tags.get("addr:street"), tags.get("addr:housenumber"),
@@ -236,7 +236,12 @@ def build(pbf_path: str, out_path: str, region: str, build_id: str, osm_timestam
         city = city or cities.lookup(lon, lat)
         rows.append((f"{hn} {street}", "address", lat, lon, BASE_RANK["address"], city, street, hn, pc))
         addr_rows.append((lat, lon, f"{hn} {street}, {city}" if city else f"{hn} {street}"))
+    seen_poi = set()
     for name, lat, lon, street, hn, city, pc in c.pois:
+        k = (name, round(lat, 3), round(lon, 3))  # same name within ~100 m: one row
+        if k in seen_poi:
+            continue
+        seen_poi.add(k)
         if keep(lat, lon):
             rows.append((name, "poi", lat, lon, BASE_RANK["poi"], city or cities.lookup(lon, lat),
                          street, hn, pc))
@@ -249,7 +254,6 @@ def build(pbf_path: str, out_path: str, region: str, build_id: str, osm_timestam
     db.executemany("INSERT INTO addr(lat,lon,label) VALUES (?,?,?)",
                    [(round(a, 6), round(b, 6), l) for a, b, l in addr_rows])
     db.execute(ADDR_INDEX)
-    db.execute("CREATE INDEX place_kind ON place(kind)")
     ts = osm_timestamp or (c.max_ts.strftime("%Y-%m-%dT%H:%M:%SZ") if c.max_ts else None)
     counts = {}
     for (k, n) in db.execute("SELECT kind, count(*) FROM place GROUP BY kind"):

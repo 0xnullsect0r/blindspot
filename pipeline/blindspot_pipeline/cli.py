@@ -100,18 +100,21 @@ def cmd_valhalla(a):
             subprocess.run(["valhalla_build_timezones"], check=True, stdout=fh, cwd=work)
         os.replace(tz + ".part", tz)
     stats["timezones_s"] = round(time.time() - t0)
-    run(["valhalla_build_admins", "-c", cfg, *pbfs], cwd=work)
+    admins = os.path.join(work, "admins.sqlite")
+    if a.admin_db:
+        shutil.copyfile(a.admin_db, admins)
+    else:
+        # State extracts carry incomplete boundary relations (no polygons), so build the admin
+        # DB from a PBF that has them whole (the merged US PBF) when given --admin-pbf.
+        run(["valhalla_build_admins", "-c", cfg, *([os.path.abspath(x) for x in a.admin_pbf] or pbfs)],
+            cwd=work)
+    stats["admins"] = admin_summary(admins)
     stats["admins_s"] = round(time.time() - t0)
+    if not stats["admins"]["countries"]:
+        log("WARNING: admins.sqlite has no country polygons; country/state data will be missing")
     if os.path.exists(tile_dir):
         shutil.rmtree(tile_dir)
     run(["valhalla_build_tiles", "-c", cfg, *pbfs], cwd=work)
-    for junk in ("ways.bin", "way_nodes.bin", "nodes.bin", "edges.bin", "access.bin",
-                 "bike.bin", "cr_from.bin", "cr_to.bin", "new_to_old.bin", "old_to_new.bin",
-                 "complex_from_restrictions.bin", "complex_to_restrictions.bin",
-                 "linguistics_node.bin", "pronunciation.bin"):
-        p = os.path.join(work, junk)
-        if os.path.exists(p):
-            os.remove(p)
     stats["total_s"] = round(time.time() - t0)
     stats["peak_rss_mb"] = round(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024)
     stats["tiles_bytes"] = sum(os.path.getsize(os.path.join(r, f))
@@ -122,6 +125,18 @@ def cmd_valhalla(a):
     log(f"tileset done: {json.dumps(stats)}")
 
 
+def admin_summary(path):
+    import sqlite3
+    try:
+        db = sqlite3.connect(path)
+        rows = db.execute("SELECT admin_level, name FROM admins").fetchall()
+        db.close()
+    except Exception:  # noqa: BLE001
+        rows = []
+    return {"countries": sorted({n for lvl, n in rows if lvl == 2}),
+            "states": len([1 for lvl, _ in rows if lvl == 4])}
+
+
 def cut_valhalla(tileset_work, bbox, out_tar):
     """Cut every tile intersecting bbox into an uncompressed tar with valhalla_build_extract
     (tile dir layout plus Valhalla's index.bin, so the app can mmap it as mjolnir.tile_extract)."""
@@ -129,9 +144,14 @@ def cut_valhalla(tileset_work, bbox, out_tar):
     with open(cfg) as fh:
         conf = json.load(fh)
     conf["mjolnir"]["tile_extract"] = os.path.abspath(out_tar)
-    inline = json.dumps(conf)
+    cut_cfg = os.path.abspath(out_tar) + ".json"
+    with open(cut_cfg, "w") as fh:
+        json.dump(conf, fh)
     bb = ",".join(f"{x:.6f}" for x in bbox)
-    run(["valhalla_build_extract", "-i", inline, "-b", bb, "-O", "-v"])
+    try:
+        run(["valhalla_build_extract", "-c", cut_cfg, "-b", bb, "-O", "-v"])
+    finally:
+        os.remove(cut_cfg)
     with tarfile.open(out_tar) as tf:
         names = [m.name for m in tf.getmembers()]
     tiles = [n for n in names if n.endswith(".gph")]
@@ -229,7 +249,8 @@ def cmd_region(a):
     if not tileset:
         tileset = os.path.join(work, "valhalla")
         cmd_valhalla(argparse.Namespace(work=tileset, pbf=[pbf], concurrency=a.concurrency,
-                                        build_id=f"{build_id}-{a.region}"))
+                                        build_id=f"{build_id}-{a.region}", admin_pbf=[],
+                                        admin_db=a.admin_db))
     if not valhalla_build:
         with open(os.path.join(tileset, "tileset.json")) as fh:
             valhalla_build = json.load(fh)["valhalla_build"]
@@ -314,6 +335,9 @@ def main(argv=None):
     v.add_argument("--pbf", action="append", required=True)
     v.add_argument("--concurrency", type=int)
     v.add_argument("--build-id", help="valhalla_build id (default: today)")
+    v.add_argument("--admin-pbf", action="append", default=[],
+                   help="PBF(s) with complete admin boundaries (default: the input PBFs)")
+    v.add_argument("--admin-db", help="reuse an existing admins.sqlite")
     v.set_defaults(fn=cmd_valhalla)
 
     r = sub.add_parser("region", help="build one region pack")
@@ -334,6 +358,8 @@ def main(argv=None):
     r.add_argument("--out", default="/build/out/packs")
     r.add_argument("--key", default=os.environ.get("BLINDSPOT_SIGNING_KEY", "/keys/pack-signing.key"))
     r.add_argument("--concurrency", type=int)
+    r.add_argument("--admin-db", help="admins.sqlite for a standalone Valhalla build "
+                                      "(e.g. from the US tileset); default: built from --pbf")
     r.set_defaults(fn=cmd_region)
 
     i = sub.add_parser("index", help="write index.json from published manifests")

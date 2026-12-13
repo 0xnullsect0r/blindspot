@@ -55,10 +55,35 @@ CREATE TABLE addr(lat REAL, lon REAL, label TEXT);   -- reverse geocode, with an
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
 ```
 
+- `rank`: higher is more important. state 100, city 80, town 60, village 40, suburb 30, hamlet 20
+  (places add up to 19 for population), street 15, poi 10, address 5.
+- `name`: for `address` rows it is `<housenumber> <street>`; `street` and `housenumber` are also set.
+  Streets are one row per name per city. `city` is `addr:city` or the nearest settlement.
+- `addr` holds addresses (`611 NE Third Street, McMinnville`) and points every 250 m along named
+  streets (`NE Third Street, McMinnville`). The grid cell is 0.01°, indexed by expression:
+  `CREATE INDEX addr_cell ON addr(CAST(lat * 100 AS INTEGER), CAST(lon * 100 AS INTEGER))`.
+  Query the 3×3 cells around a point with the same expressions so SQLite uses the index:
+  `WHERE CAST(lat * 100 AS INTEGER) BETWEEN :cy - 1 AND :cy + 1 AND CAST(lon * 100 AS INTEGER)
+  BETWEEN :cx - 1 AND :cx + 1` with `cy = (int)(lat * 100)`, `cx = (int)(lon * 100)` (truncation
+  toward zero, as SQLite's CAST does), then order by distance.
+- `meta`: `schema` (`blindspot-search/1`), `region`, `build`, `osm_timestamp`, `addr_cell_deg`,
+  `count_<kind>`.
+
 ## us/zip.sqlite
 
 `CREATE TABLE zip(zip TEXT PRIMARY KEY, lat REAL, lon REAL, state TEXT)`: Census ZCTA
-gazetteer centroids (public domain).
+gazetteer centroids (public domain). `state` is the USPS code (`OR`) of the state holding most of
+the ZCTA's land (Census 2020 ZCTA-to-county relationship file).
+
+## valhalla.tar
+
+Built with Valhalla **3.9.2**, the version Rallista valhalla-mobile 0.6.6 bundles, with admin and
+timezone data. The tar is written by `valhalla_build_extract`: an uncompressed tar with
+`index.bin` first and the tiles in tile-dir layout (`0/…`, `1/…`, `2/…/….gph`), so it can be used
+in place as `mjolnir.tile_extract` (memory-mapped) or unpacked as `mjolnir.tile_dir`.
+`valhalla_build` is the US build id (a date) when the pack was cut from the US-wide build. A
+pack built from its own state data instead has `valhalla_build` = `<build>-<region>`
+(`2026-12-13-oregon`), which never equals another pack's, so the app treats it as uncombinable.
 
 ## Builds
 
@@ -66,4 +91,7 @@ One US-wide Valhalla build per month (tile ids are only consistent within a buil
 `valhalla.tar` is the set of level 0/1/2 tiles intersecting the state's bbox + 10 km. The
 hourly camera job only writes `<region>/cameras-<region>.delta.json.gz` and `<region>/status.json`
 (`{"cameras": n, "cameras_updated": "...", "build": "..."}`); it never touches signed files.
-Retention: the latest build plus one previous.
+Cameras in a pack (and its deltas) are those inside the state bbox + 10 km, like the tiles.
+Retention: the latest build plus one previous. The previous build is kept under
+`<region>/previous/` with the same layout (manifest, signature and files) for rollback; the app
+never reads it.

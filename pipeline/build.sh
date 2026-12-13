@@ -4,7 +4,9 @@
 #
 #   image                         build the builder and camera-job images
 #   test                          run the pytest suite in the builder image
-#   us-tiles [BUILD_ID]           download the US OSM data and build the US-wide Valhalla tileset
+#   us-pbf                        download the US OSM data (merged into src/us/us.osm.pbf)
+#   admins                        build the Valhalla admin DB from the US PBF (needs us-pbf)
+#   us-tiles [BUILD_ID]           build the US-wide Valhalla tileset (runs us-pbf first)
 #   region <slug> [args...]       build one state pack (args go to `python -m blindspot_pipeline region`)
 #   zip                           build us/zip.sqlite
 #   index                         write index.json for every pack under out/packs
@@ -50,30 +52,45 @@ case "$cmd" in
   test)
     run --entrypoint python3 "$IMAGE" -m pytest -q /pipeline/tests -p no:cacheprovider
     ;;
-  us-tiles)
-    id="${1:-$(date -u +%Y-%m-%d)}"
+  us-pbf)
+    # Fetch the US OSM data and merge it into src/us/us.osm.pbf.
     mkdir -p "$BUILD_ROOT/src/us"
-    pbfs=()
+    out="$BUILD_ROOT/src/us/us.osm.pbf"
+    [[ -f "$out" ]] && { echo "have $out"; exit 0; }
     if [[ "$US_PBF_SOURCE" == geofabrik ]]; then
-      f="$BUILD_ROOT/src/us/us-latest.osm.pbf"
-      [[ -f "$f" ]] || { curl -fSL -C - -o "$f.part" https://download.geofabrik.de/north-america/us-latest.osm.pbf && mv "$f.part" "$f"; }
-      pbfs=(--pbf "/build/src/us/us-latest.osm.pbf")
+      curl -fSL -C - -o "$out.part" https://download.geofabrik.de/north-america/us-latest.osm.pbf && mv "$out.part" "$out"
     else
+      parts=()
       for r in us-west us-midwest us-northeast us-south; do
         f="$BUILD_ROOT/src/us/$r.osm.pbf"
         [[ -f "$f" ]] || { curl -fSL -C - -o "$f.part" "https://download.openstreetmap.fr/extracts/north-america/$r-latest.osm.pbf" && mv "$f.part" "$f"; } &
-        pbfs+=(--pbf "/build/src/us/$r.osm.pbf")
+        parts+=("/build/src/us/$r.osm.pbf")
       done
       wait
+      run --entrypoint osmium "$IMAGE" merge -o /build/src/us/us.osm.pbf.part.pbf "${parts[@]}"
+      mv "$out.part.pbf" "$out"
     fi
-    # /usr/bin/time gives wall time and peak RSS of the whole build.
+    ;;
+  admins)
+    # Valhalla admin DB (countries + states) from the whole-US PBF; state extracts can't make it.
+    mkdir -p "$BUILD_ROOT/work/admins"
+    run --entrypoint bash "$IMAGE" -c 'valhalla_build_config --mjolnir-admin /build/work/admins/admins.sqlite > /build/work/admins/valhalla.json && valhalla_build_admins -c /build/work/admins/valhalla.json /build/src/us/us.osm.pbf'
+    sqlite3 "$BUILD_ROOT/work/admins/admins.sqlite" "SELECT admin_level, count(*) FROM admins GROUP BY 1"
+    ;;
+  us-tiles)
+    id="${1:-$(date -u +%Y-%m-%d)}"
+    "$0" us-pbf
+    admin=(); [[ -f "$BUILD_ROOT/work/admins/admins.sqlite" ]] && admin=(--admin-db /build/work/admins/admins.sqlite)
+    # /usr/bin/time -v reports wall time and peak RSS of the whole build.
     run --entrypoint /usr/bin/time "$IMAGE" -v python3 -m blindspot_pipeline valhalla \
-      --work "/build/work/us-$id" --build-id "$id" "${pbfs[@]}" 2>&1 | tee "$BUILD_ROOT/logs/us-tiles-$id.log"
+      --work "/build/work/us-$id" --build-id "$id" --pbf /build/src/us/us.osm.pbf "${admin[@]}" \
+      2>&1 | tee "$BUILD_ROOT/logs/us-tiles-$id.log"
     ln -sfn "us-$id" "$BUILD_ROOT/work/us-latest"
     ;;
   region)
     slug="$1"; shift
-    run "$IMAGE" region "$slug" --work /build/work --out /build/out/packs "$@" \
+    admin=(); [[ -f "$BUILD_ROOT/work/admins/admins.sqlite" ]] && admin=(--admin-db /build/work/admins/admins.sqlite)
+    run "$IMAGE" region "$slug" --work /build/work --out /build/out/packs "${admin[@]}" "$@" \
       2>&1 | tee "$BUILD_ROOT/logs/region-$slug-$(date -u +%Y%m%dT%H%M).log"
     ;;
   zip)
@@ -83,13 +100,14 @@ case "$cmd" in
     run "$IMAGE" index --packs /build/out/packs
     ;;
   fixture)
-    # McMinnville, Oregon: ~15 km box, own small Valhalla build, basemap capped at z14.
+    # McMinnville, Oregon: ~15 km box, own small Valhalla build (from a clip of Oregon).
     pbf="$BUILD_ROOT/src/oregon-latest.osm.pbf"
     [[ -f "$pbf" ]] || { curl -fSL -o "$pbf.part" https://download.geofabrik.de/north-america/us/oregon-latest.osm.pbf && mv "$pbf.part" "$pbf"; }
     rm -rf "$BUILD_ROOT/work/mcminnville" "$BUILD_ROOT/out/fixture"
-    run "$IMAGE" region mcminnville --name "McMinnville (fixture)" \
+    admin=(); [[ -f "$BUILD_ROOT/work/admins/admins.sqlite" ]] && admin=(--admin-db /build/work/admins/admins.sqlite)
+    run "$IMAGE" region mcminnville "${admin[@]}" --name "McMinnville (fixture)" \
       --bbox=-123.30,45.14,-123.11,45.28 --margin-km 2 --clip --pbf /build/src/oregon-latest.osm.pbf \
-      --maxzoom "${FIXTURE_MAXZOOM:-14}" --work /build/work --out /build/out/fixture "$@"
+      --maxzoom "${FIXTURE_MAXZOOM:-15}" --work /build/work --out /build/out/fixture "$@"
     rm -rf "$HERE/fixtures/mcminnville"
     mkdir -p "$HERE/fixtures"
     cp -r "$BUILD_ROOT/out/fixture/mcminnville" "$HERE/fixtures/mcminnville"
@@ -140,5 +158,5 @@ REMOTE
     ssh "$WEB_HOST" "chown $JOB_UID:$JOB_UID '$WEB_DEST' && chmod 755 '$WEB_DEST' && chmod -R go+rX '$WEB_DEST' && ls -la '$WEB_DEST'"
     ;;
   *)
-    sed -n '2,15p' "$0"; exit 2 ;;
+    sed -n '2,17p' "$0"; exit 2 ;;
 esac
