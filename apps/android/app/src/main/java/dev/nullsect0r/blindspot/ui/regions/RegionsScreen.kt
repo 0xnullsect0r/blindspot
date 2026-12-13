@@ -152,7 +152,7 @@ private fun InstalledRow(m: Manifest, pub: RegionInfo?, running: WorkInfo?, came
             Column(Modifier.weight(1f)) {
                 Text(m.name, style = Type.bodyStrong, color = Tokens.bone)
                 Text(stringResource(R.string.regions_size_mb, PackWorker.mb(m.totalSize)) + " · " + pluralStringResource(R.plurals.regions_cameras, m.cameras ?: 0, m.cameras ?: 0) + " · " + stringResource(R.string.regions_build, m.build), style = Type.small, color = Tokens.paper)
-                camerasUpdated?.let { Text(stringResource(R.string.regions_cameras_refreshed, it), style = Type.small, color = Tokens.label) }
+                camerasUpdated?.let { Text(stringResource(R.string.regions_cameras_refreshed, relativeTime(it)), style = Type.small, color = Tokens.label) }
                 if (outdated) Text(stringResource(R.string.regions_update_available, pub!!.build!!), style = Type.small, color = Tokens.accentBright)
             }
             if (running == null) {
@@ -169,3 +169,10 @@ private fun InstalledRow(m: Manifest, pub: RegionInfo?, running: WorkInfo?, came
         Rule()
     }
 }
+
+/** "5 minutes ago" for an ISO-8601 instant; the raw text if it doesn't parse. */
+private fun relativeTime(iso: String): String = runCatching {
+    android.text.format.DateUtils.getRelativeTimeSpanString(
+        java.time.Instant.parse(iso).toEpochMilli(), System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS,
+    ).toString().replaceFirstChar { it.lowercase() }
+}.getOrDefault(iso)
