@@ -106,7 +106,21 @@ fun SettingsScreen(onBack: () -> Unit, go: (String) -> Unit) {
             ToggleRow("Refresh on mobile data", s.refreshOnMobile, { v -> set { it.copy(refreshOnMobile = v) } }, subtitle = "Updates are a few kilobytes")
 
             Section("Car display")
-            ToggleRow("Car display", s.carDisplayOn, { v -> set { it.copy(carDisplayOn = v) } }, subtitle = "Send navigation to a paired tablet or head unit on your Wi-Fi (docs: car-display)")
+            ToggleRow("Car display", s.carDisplayOn, { v -> set { it.copy(carDisplayOn = v) } }, subtitle = "Show navigation on a tablet or head unit on the same Wi-Fi or your hotspot")
+            if (s.carDisplayOn) {
+                val code by dev.nullsect0r.blindspot.car.CarDisplay.code.collectAsStateWithLifecycle()
+                val addr by dev.nullsect0r.blindspot.car.CarDisplay.address.collectAsStateWithLifecycle()
+                val n by dev.nullsect0r.blindspot.car.CarDisplay.clients.collectAsStateWithLifecycle()
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    if (addr == null) Text("Connect to Wi-Fi or turn on your hotspot to pair a display.", style = Type.small, color = Tokens.paper)
+                    else {
+                        Label("Open on the display"); Text("http://$addr:${dev.nullsect0r.blindspot.car.CarDisplay.PORT}", style = Type.num(16.sp), color = Tokens.bone)
+                        Spacer(Modifier.height(8.dp)); Label("Pairing code"); Text(code, style = Type.num(28.sp), color = Tokens.bone)
+                        Text(if (n == 0) "No display connected" else "$n display" + (if (n == 1) "" else "s") + " connected", style = Type.small, color = Tokens.label)
+                        BsButton("New code", { dev.nullsect0r.blindspot.car.CarDisplay.code.value = dev.nullsect0r.blindspot.car.CarDisplay.newCode() }, kind = ButtonKind.GHOST)
+                    }
+                }
+            }
 
             Section("About")
             ListRow("Blindspot ${BuildConfig.VERSION_NAME}", subtitle = if (BuildConfig.STORE == "play") "Google Play" else "GitHub", icon = Icons.Outlined.Info,

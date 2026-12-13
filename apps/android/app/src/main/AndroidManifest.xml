@@ -17,6 +17,8 @@
     <!-- Car Bluetooth auto start: only to recognise the car the user picked. -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <!-- Only apps signed with Blindspot's key may bind the car-display service. -->
+    <permission android:name="dev.nullsect0r.blindspot.permission.CAR_DISPLAY" android:protectionLevel="signature" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
 
@@ -117,6 +119,13 @@
             android:name=".nav.NavService"
             android:exported="false"
             android:foregroundServiceType="location" />
+
+        <service
+            android:name=".car.BoundCarService"
+            android:exported="true"
+            android:permission="dev.nullsect0r.blindspot.permission.CAR_DISPLAY">
+            <intent-filter><action android:name="dev.nullsect0r.blindspot.CAR_DISPLAY" /></intent-filter>
+        </service>
 
         <service
             android:name=".nav.FreeDriveTile"

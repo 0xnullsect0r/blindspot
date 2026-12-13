@@ -53,6 +53,11 @@ class Graph(val app: App) {
         scope.launch { settings.state.map { it.refreshHours to it.refreshOnMobile }.distinctUntilChanged().collect { (h, m) -> DeltaWorker.schedule(app, h, m) } }
         cameras.reload()
         scope.launch { dev.nullsect0r.blindspot.trips.TripLog.prune(this@Graph) }
+        scope.launch {
+            settings.state.map { it.carDisplayOn }.distinctUntilChanged().collect { on ->
+                if (on) dev.nullsect0r.blindspot.car.CarDisplay.start(app) else dev.nullsect0r.blindspot.car.CarDisplay.stop()
+            }
+        }
     }
 }
 

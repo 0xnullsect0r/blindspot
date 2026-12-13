@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blindspot · car display (debug viewer)</title>
+<style>
+/* House style: tokens from packages/brand (ink, bone, paper, label, line, accent green, danger). */
+:root{--ink:#070907;--ink2:#0d100d;--bone:#e2dac2;--paper:#b2ac94;--label:#8c8972;--line:#262a22;--accent:#2fb36a;--accent-bright:#6bd69a;--danger:#e5705c}
+[hidden]{display:none!important}html{background:var(--ink)}*{box-sizing:border-box;border-radius:0}body{min-height:100vh;margin:0;background:var(--ink);color:var(--bone);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}header{display:flex;gap:16px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--bone)}
+.label{font:500 12px "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--label)}
+main{padding:16px;display:grid;gap:16px}.panel{border:1px solid var(--line);background:var(--ink2);padding:16px}
+.big{font:700 56px/1 "IBM Plex Mono",monospace}.alert{border:2px solid var(--danger);padding:16px}.alert.near{background:var(--danger);color:var(--ink)}
+button{font:500 14px "IBM Plex Mono",monospace;letter-spacing:.04em;text-transform:uppercase;min-height:48px;padding:0 20px;border:1px solid var(--bone);background:transparent;color:var(--bone);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--ink)}button:focus-visible,input:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+input{font:600 24px "IBM Plex Mono",monospace;background:var(--ink2);color:var(--bone);border:1px solid var(--bone);padding:8px;width:8ch}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}pre{white-space:pre-wrap;color:var(--paper);font-size:12px}
+</style></head><body>
+<header><span class="mono" style="font-weight:700;letter-spacing:.14em">BLINDSPOT</span><span class="label">Car display · debug viewer · contract 1</span><span id="status" class="label" style="margin-left:auto">Not connected</span></header>
+<main>
+<div class="panel row" id="pair"><label class="label" for="code">Pairing code</label><input id="code" inputmode="numeric" maxlength="6" autocomplete="off"><button class="primary" id="go">Connect</button><span class="label">From Blindspot → Settings → Car display</span></div>
+<div class="panel"><div class="label" id="mode">—</div><div class="big" id="dist">—</div><div id="instr" style="font-size:22px">Waiting for navigation</div><div class="label" id="then"></div></div>
+<div id="alert" class="alert" hidden></div>
+<div class="panel row"><div><div class="label">Speed</div><div class="mono" id="speed" style="font-size:32px">—</div></div><div><div class="label">Limit</div><div class="mono" id="limit" style="font-size:32px">—</div></div><div><div class="label">Left</div><div class="mono" id="left" style="font-size:32px">—</div></div><div><div class="label">Arrive</div><div class="mono" id="eta" style="font-size:32px">—</div></div></div>
+<div class="panel row"><button id="mute">Mute</button><button id="next">Next option</button><button id="nav" class="primary">Start</button><button id="free">Free drive</button><button id="cancel" style="border-color:var(--danger);color:var(--danger)">End</button></div>
+<details class="panel"><summary class="label">Raw state</summary><pre id="raw"></pre></details>
+</main>
+<script>
+let ws, st={}, imperial=true;
+const $=id=>document.getElementById(id);
+const dist=m=>m==null?"—":imperial?(m<300?Math.round(m/0.3048/50)*50+" ft":(m/1609.344).toFixed(1)+" mi"):(m<1000?Math.round(m/10)*10+" m":(m/1000).toFixed(1)+" km");
+function connect(){const c=$("code").value.trim();ws=new WebSocket(`ws://${location.host}/ws?code=${c}`);
+ ws.onopen=()=>{$("status").textContent="Connected";$("pair").hidden=true};
+ ws.onclose=()=>{$("status").textContent="Not connected";$("pair").hidden=false};
+ ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==="state"){st=m.state;render()}else if(m.type==="hello"){$("status").textContent="Connected to "+m.app+" "+m.version}}}
+function render(){imperial=st.units!=="metric";$("mode").textContent=st.mode;$("dist").textContent=st.next?dist(st.next.distanceM):"—";
+ $("instr").textContent=st.next?(st.next.instruction||st.next.street||st.next.type):(st.mode==="freedrive"?"Free drive: alerts for cameras ahead":"Waiting for navigation");
+ $("then").textContent=st.then?"Then "+(st.then.street||st.then.type):"";$("speed").textContent=st.speedMps==null?"—":Math.round(st.speedMps*(imperial?2.237:3.6));
+ $("limit").textContent=st.speedLimitKmh==null?"—":Math.round(imperial?st.speedLimitKmh/1.609:st.speedLimitKmh);$("left").textContent=dist(st.remainingM);
+ $("eta").textContent=st.eta?new Date(st.eta).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}):"—";$("mute").textContent=st.muted?"Unmute":"Mute";
+ const a=(st.cameras||[])[0];$("alert").hidden=!a;if(a){$("alert").className="alert"+(a.distanceM<130?" near":"");$("alert").textContent=(a.brand||"Camera")+(a.unavoidable?" · unavoidable":"")+" · "+dist(a.distanceM)}
+ $("raw").textContent=JSON.stringify(st,null,1)}
+const cmd=c=>ws&&ws.readyState===1&&ws.send(JSON.stringify({type:"command",command:c,contract:1}));
+$("go").onclick=connect;$("code").onkeydown=e=>{if(e.key==="Enter")connect()};
+$("mute").onclick=()=>cmd(st.muted?"unmute":"mute");$("next").onclick=()=>cmd("nextOption");$("nav").onclick=()=>cmd("startNavigation");$("free").onclick=()=>cmd("startFreeDrive");$("cancel").onclick=()=>cmd("cancelRoute");
+</script></body></html>
