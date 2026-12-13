@@ -117,7 +117,7 @@ Commit the result after a rebuild.
 `build.sh publish` uses `WEB_HOST` (default `root@10.83.6.10`, the web host; `ssh web` is not
 an alias on AriPC) and `WEB_DEST` (default `/srv/downloads/blindspot/packs`). It uploads with
 `rsync --partial` into `.incoming/<slug>/`, swaps on the server, rewrites `index.json` from the
-local `out/packs/*/manifest.json`, and chowns the tree to uid 10001 so the camera job can write
+local `out/packs/*/manifest.json`, and chowns each `<region>/` dir to uid 10001 so the camera job can write
 its two files. Public URL: `https://blindspot.aricummings.com/downloads/blindspot/packs/`.
 
 ## Hourly camera job: `blindspot-cameras`

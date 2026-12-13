@@ -89,7 +89,9 @@ def cmd_valhalla(a):
     if len(pbfs) > 1:
         merged = os.path.join(work, "merged.osm.pbf")
         if not os.path.exists(merged):
-            run(["osmium", "merge", "--overwrite", "-o", merged, *pbfs])
+            # Keep only the newest version of objects present in several inputs.
+            run(["bash", "-c", 'osmium merge -H -f pbf -o - "${@:2}" | osmium time-filter -F pbf - '
+                 '--overwrite -o "$1"', "_", merged, *pbfs])
         pbfs = [merged]
     cfg = valhalla_config(work, tile_dir, concurrency=a.concurrency)
     t0 = time.time()

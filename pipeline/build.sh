@@ -67,7 +67,9 @@ case "$cmd" in
         parts+=("/build/src/us/$r.osm.pbf")
       done
       wait
-      run --entrypoint osmium "$IMAGE" merge -o /build/src/us/us.osm.pbf.part.pbf "${parts[@]}"
+      # The regions are cut at different times, so objects on their borders can appear in two
+      # versions; time-filter (no time = now) keeps only the newest version of each object.
+      run --entrypoint bash "$IMAGE" -c 'osmium merge -H -f pbf -o - "$@" | osmium time-filter -F pbf - -o /build/src/us/us.osm.pbf.part.pbf --overwrite' _ "${parts[@]}"
       mv "$out.part.pbf" "$out"
     fi
     ;;
@@ -155,7 +157,9 @@ REMOTE
       rsync -a --partial "$BUILD_ROOT/out/packs/us/zip.sqlite" "$WEB_HOST:$WEB_DEST/us/zip.sqlite"
     fi
     rsync -a --partial "$BUILD_ROOT/out/packs/index.json" "$WEB_HOST:$WEB_DEST/index.json"
-    ssh "$WEB_HOST" "chown $JOB_UID:$JOB_UID '$WEB_DEST' && chmod 755 '$WEB_DEST' && chmod -R go+rX '$WEB_DEST' && ls -la '$WEB_DEST'"
+    # Only <region>/ dirs belong to the job uid (it writes its delta/status there); the packs
+    # root keeps its owner.
+    ssh "$WEB_HOST" "chmod -R go+rX '$WEB_DEST' && rmdir '$WEB_DEST/.incoming' 2>/dev/null; ls -la '$WEB_DEST'"
     ;;
   *)
     sed -n '2,17p' "$0"; exit 2 ;;
