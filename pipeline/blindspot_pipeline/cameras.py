@@ -150,6 +150,28 @@ def in_bbox(lon, lat, bbox) -> bool:
 # Normalisation
 
 
+
+# Brand spellings in OSM that name the same maker, and values that name none ("Unknown", stray letters).
+_BRANDS = {
+    "flock": "Flock Safety", "flock safety": "Flock Safety", "flocksafety": "Flock Safety", "flock safety inc": "Flock Safety",
+    "live view technologies": "LiveView Technologies", "liveview": "LiveView Technologies", "lvt": "LiveView Technologies",
+    "neology": "Neology", "neology, inc.": "Neology", "neology inc": "Neology",
+    "motorola": "Motorola Solutions", "vigilant": "Motorola Solutions", "vigilant solutions": "Motorola Solutions",
+    "axis": "Axis Communications", "genetec inc": "Genetec", "kapsch trafficcom": "Kapsch",
+}
+_NO_BRAND = {"unknown", "unk", "n/a", "na", "none", "yes", "no", "?"}
+
+
+def canonical_brand(v):
+    """One name per maker: "Flock" and "flock safety" -> "Flock Safety"; None for values that name no maker."""
+    if v is None:
+        return None
+    t = " ".join(str(v).split())
+    k = t.lower().rstrip(".")
+    if len(k) < 2 or k in _NO_BRAND:
+        return None
+    return _BRANDS.get(k, _BRANDS.get(k + ".", t))
+
 def _feature(lon, lat, props) -> dict:
     return {"type": "Feature",
             "geometry": {"type": "Point", "coordinates": [round(lon, 7), round(lat, 7)]},
@@ -186,6 +208,8 @@ def from_osm(osm_type: str, osm_id: int, tags: dict, lon: float, lat: float, tim
         ("start_date", ("start_date",)),
     ):
         v = _first(tags, *tag_keys)
+        if key == "brand":
+            v = canonical_brand(v)
         if v:
             props[key] = v
     if timestamp:
@@ -213,6 +237,8 @@ def from_deflock(f: dict):
                      ("zone", "surveillanceZone"), ("mount", "mountType"), ("ref", "ref"),
                      ("start_date", "startDate")):
         v = p.get(src)
+        if key == "brand":
+            v = canonical_brand(v)
         if v not in (None, ""):
             props[key] = str(v)
     if p.get("osmTimestamp"):
@@ -241,6 +267,10 @@ def normalise_feed_feature(f: dict):
         else:
             return None
     p["source"] = src
+    if "brand" in p:
+        p["brand"] = canonical_brand(p["brand"])
+        if not p["brand"]:
+            del p["brand"]
     if "directions" in p:
         p["directions"] = parse_directions(p["directions"])
         if not p["directions"]:
