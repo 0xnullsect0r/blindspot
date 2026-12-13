@@ -15,7 +15,7 @@ no Google packages), **L** = verified live. Open items are listed at the end.
 | M5 search, sharing | Done (T/E): FTS5, ZIP, coordinates/plus codes, reverse geocode, recents/saved, GPX in/out, links, QR, shortcuts, QS tile |
 | M6 navigate | Done (T/E): own navigator (docs/spec/navigation.md), re-route caught within 150 m on real roads, TTS (any engine), speed limits, alerts, free drive, location FGS + lock-screen notification, BT offer, trips & exposure |
 | M7 car display | Done (E): contract 1 module, WebSocket + pairing code + debug viewer, in-process sink, signature-guarded bound service |
-| M8 polish, contribute | Mostly: states, motion, a11y semantics, OSM editing (PKCE client registered), watched areas, alternate app icon. Spanish, all strings in resources, lint clean in CI. Screenshot tests not yet |
+| M8 polish, contribute | Mostly: states, motion, a11y semantics, OSM editing (PKCE client registered), watched areas, alternate app icon. Spanish, all strings in resources, lint clean in CI. Screenshot tests for the §9 states that aren't the map |
 | M9 release | In progress: Play app, `blindspot-testers` group, closed alpha track, own signing key in Play (same as GitHub), listing + declarations submitted for review; CI upload access. v0.1.2 released (arm64 33 MB); GitHub self-updater verified 0.1.1 → 0.1.2 on the emulator (E). 12 testers × 14 days not started |
 | M10 site | Live (L): tenant pages, admin, pack status, testers, downloads |
 | M11 retire OsmAnd-DeFlock | Waiting for the closed test and Ari's go-ahead |
@@ -86,7 +86,8 @@ no Google packages), **L** = verified live. Open items are listed at the end.
 
 ## Open
 
-- Strings in resources and Spanish (in progress), Compose screenshot tests for every §9 state, a TalkBack walk-through.
+- Strings in resources and Spanish (in progress), a TalkBack walk-through.
+- Screenshot tests (Roborazzi on Robolectric, `app/src/test/.../StatesScreenshotTest.kt`, PNGs in `app/src/test/screenshots`, verified in CI): onboarding's three steps, no pack (en, es), offline chip + mixed builds + location denied banners, planning, no route, missing region, over budget (en, es), unavoidable cameras, waiting for GPS + no TTS with the maneuver banner (en, es, 200% font), arrived, downloading / waiting / failed / offline / mixed builds on Regions, crash, empty recents, trips and marks; each also asserts its copy and 48 dp actions. Not covered: anything drawn by MapLibre (the map itself, the no-pack region outline, unavoidable cameras on the map, the route lines), which doesn't render under Robolectric; whole screens that open the SQLCipher database or WorkManager (Trips, Cameras, Regions, Home) are covered through their state composables, not end to end. Found by them: the EXTRA readout clips "+200%" to "+200" on a long Fewest detour; the no-road reason comes from :core in English (shown in Spanish too); Home's no-pack button never shows the size, since the bundled regions.json has none.
 - OSM edit round trip against the dev server (needs a dev-server OAuth client).
 - More states: Alaska, Hawaii, Puerto Rico need a Geofabrik download (the build IP was throttled); others are a pipeline run each (about 40 minutes to publish per state at current upload speed).
 - Ghost Kit's feed: its repository is private; the camera job takes `BLINDSPOT_GHOSTKIT_FEED`/`_TOKEN`.

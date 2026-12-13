@@ -195,7 +195,7 @@ fun maneuverIcon(s: Step?): ImageVector = when {
 // The banner slides when the maneuver changes (the key); its content reads live distance, not the key.
 @android.annotation.SuppressLint("UnusedContentLambdaTargetStateParameter")
 @Composable
-private fun ManeuverBanner(step: Step?, distM: Double?, after: Step?, units: dev.nullsect0r.blindspot.data.Units, arrived: Boolean) {
+internal fun ManeuverBanner(step: Step?, distM: Double?, after: Step?, units: dev.nullsect0r.blindspot.data.Units, arrived: Boolean) {
     val m = LocalMotion.current
     AnimatedContent(step?.shapeIndex to arrived, transitionSpec = {
         (slideInHorizontally(tween(m.medium)) { it / 3 } + fadeIn(tween(m.medium))) togetherWith (slideOutHorizontally(tween(m.medium)) { -it / 3 } + fadeOut(tween(m.small)))

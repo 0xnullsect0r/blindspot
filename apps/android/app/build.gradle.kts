@@ -4,6 +4,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.devtools.ksp")
+    id("io.github.takahirom.roborazzi")
 }
 
 // Set by CI from the release tag (v1.2.3 -> 1.2.3, code 10203).
@@ -110,6 +111,10 @@ android {
     }
 }
 
+// Screenshot tests of the designed states (PLAN §9), JVM-only (Robolectric). Recorded PNGs are committed here:
+//   record: ./gradlew :app:recordRoborazziGithubDebug    verify: ./gradlew :app:verifyRoborazziGithubDebug
+roborazzi { outputDir.set(layout.projectDirectory.dir("src/test/screenshots")) }
+
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
@@ -154,6 +159,9 @@ dependencies {
     testImplementation("androidx.test:core-ktx:1.7.0")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     testImplementation("androidx.compose.ui:ui-test-junit4")
+    val roborazzi = "1.82.0"
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:$roborazzi")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:$roborazzi")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     androidTestImplementation(bom)
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
