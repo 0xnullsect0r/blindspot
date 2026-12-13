@@ -107,13 +107,18 @@ fun HomeScreen(vm: HomeVm, go: (String) -> Unit, onNavigate: () -> Unit) {
         }
         onDispose { src.stop() }
     }
+    // First view: your position at street level. Packs usually load before the first fix, so the state's
+    // outline shows meanwhile; a fix in the first 10 s still takes over (later, you may be panning).
     var centeredOnce by remember { mutableStateOf(false) }
+    var fittedPack by remember { mutableStateOf(false) }
+    val shownAt = remember { android.os.SystemClock.elapsedRealtime() }
     LaunchedEffect(fix, packs) {
         val f = fix ?: return@LaunchedEffect
-        if (!centeredOnce && stops.isEmpty()) { centeredOnce = true; vm.move.value = MapMove.To(f.pos, 14.0) }
+        val early = !fittedPack || android.os.SystemClock.elapsedRealtime() - shownAt < 10_000
+        if (!centeredOnce && stops.isEmpty() && early) { centeredOnce = true; vm.move.value = MapMove.To(f.pos, 14.0) }
     }
     LaunchedEffect(packs) {
-        if (!centeredOnce && fix == null && packs.isNotEmpty()) { centeredOnce = true; vm.move.value = MapMove.Fit(packs.first().box, bottomDp = 200) }
+        if (!centeredOnce && !fittedPack && fix == null && packs.isNotEmpty()) { fittedPack = true; vm.move.value = MapMove.Fit(packs.first().box, bottomDp = 200) }
     }
 
     LaunchedEffect(Unit) {

@@ -119,6 +119,7 @@ class MainActivity : ComponentActivity() {
             i.action == ACTION_HOME || i.action == ACTION_WORK -> lifecycleScope.launch {
                 val p = g.db.places().byKind(if (i.action == ACTION_HOME) PlaceKind.HOME else PlaceKind.WORK)
                 if (p != null) vm.directionsTo(LatLon(p.lat, p.lon), p.name)
+                else { val which = getString(if (i.action == ACTION_HOME) R.string.home_place_home else R.string.home_place_work); vm.toast(getString(R.string.home_place_unset_cd, which)) }
             }
             data?.scheme == "blindspot" && data.host == "osm-callback" -> lifecycleScope.launch(Dispatchers.IO) { runCatching { Osm.onRedirect(this@MainActivity, data) } }
             data != null && RouteLink.parse(data.toString()) != null -> {

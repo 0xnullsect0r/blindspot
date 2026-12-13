@@ -72,6 +72,7 @@ class HomeVm(app: Application) : AndroidViewModel(app) {
     val marking = MutableStateFlow<Pair<LatLon, Double?>?>(null)
 
     private val events = Channel<HomeEvent>(Channel.BUFFERED)
+    fun toast(text: String) { events.trySend(HomeEvent.Toast(text)) }
     val eventFlow = events.receiveAsFlow()
 
     private fun str(id: Int, vararg args: Any): String = getApplication<Application>().getString(id, *args)

@@ -248,9 +248,13 @@ fun BsMap(
         s.getSourceAs<GeoJsonSource>(SRC_MARK)?.setGeoJson(FeatureCollection.fromFeatures(feats))
     }
 
-    // Camera moves.
-    LaunchedEffect(map, move) {
+    // Camera moves. Each once, after the style is in: setStyle() cancels a running camera animation, so a
+    // move made while the style was loading (the first view at launch) used to be lost.
+    var appliedMove by remember { mutableStateOf<MapMove?>(null) }
+    LaunchedEffect(map, move, style != null) {
         val m = map ?: return@LaunchedEffect
+        if (style == null || move == null || move === appliedMove) return@LaunchedEffect
+        appliedMove = move
         when (val mv = move) {
             is MapMove.To -> m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(mv.p.lat, mv.p.lon), mv.zoom), 300)
             is MapMove.Fit -> {
