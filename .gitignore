@@ -1,0 +1,15 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+.kotlin/
+captures/
+*.keystore
+*.jks
+pipeline/work/
+pipeline/out/
+__pycache__/
+.venv/
+*.key
+!docs/**/*.key
