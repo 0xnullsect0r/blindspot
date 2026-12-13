@@ -86,7 +86,7 @@ android {
     // GitHub releases: one APK per ABI plus a universal one; Play gets an AAB and splits by itself.
     splits {
         abi {
-            isEnable = gradle.startParameter.taskNames.any { it.contains("Github", true) && it.contains("Release", true) }
+            isEnable = gradle.startParameter.taskNames.let { t -> t.any { it.contains("Github", true) && it.contains("Release", true) } && t.none { it.contains("bundle", true) } }
             reset()
             include("arm64-v8a", "armeabi-v7a", "x86_64")
             isUniversalApk = true

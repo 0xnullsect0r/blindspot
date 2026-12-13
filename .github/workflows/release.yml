@@ -1,0 +1,161 @@
+# Push a v* tag -> test, build the
+# signed Android APK (github flavour, self-updating) and Play bundle (play flavour), upload the
+# bundle to Google Play's closed "alpha" track (docs/spec/play.md), and cut a GitHub Release with
+# the APKs, the bundle and the R8 mapping files.
+# A plain tag (v1.2.3) also moves :latest, which the server's updater follows.
+# A pre-release tag (v1.2.3-rc.1) is published under its version only.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/check-style.sh
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew --no-daemon --console=plain :core:test :car-contract:test
+        working-directory: apps/android
+
+
+  apk:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build signed APK and Play bundle
+        working-directory: apps/android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          base="${v%%-*}"
+          IFS=. read -r ma mi pa <<<"$base"
+          export BLINDSPOT_VERSION="$v"
+          export BLINDSPOT_VERSION_CODE=$((ma * 10000 + mi * 100 + pa))
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          else
+            echo "::warning::No release key in secrets; the APK is debug-signed and can't update an installed release."
+          fi
+          ./gradlew --no-daemon --console=plain :app:assembleGithubRelease && ./gradlew --no-daemon --console=plain :app:bundlePlayRelease
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          # The self-updater looks for exactly Lapboard-<version>.apk (docs/spec/updates.md): keep the name.
+          cp app/build/outputs/apk/github/release/app-github-universal-release.apk "$GITHUB_WORKSPACE/dist/Blindspot-$v.apk"
+          for abi in arm64-v8a armeabi-v7a x86_64; do cp app/build/outputs/apk/github/release/app-github-$abi-release.apk "$GITHUB_WORKSPACE/dist/Blindspot-$v-$abi.apk"; done
+          "$GITHUB_WORKSPACE/scripts/check-no-gms.sh" "$GITHUB_WORKSPACE"/dist/*.apk app/build/outputs/bundle/playRelease/app-play-release.aab
+          cp app/build/outputs/bundle/playRelease/app-play-release.aab "$GITHUB_WORKSPACE/dist/Blindspot-$v-play.aab"
+          # R8 mapping files (retrace crash stack traces), one per flavour, zipped for the release.
+          (cd app/build/outputs/mapping && zip -q -r "$GITHUB_WORKSPACE/dist/Blindspot-$v-mapping.zip" playRelease/mapping.txt githubRelease/mapping.txt)
+          # For the Play upload (not release assets): the play mapping and the native debug symbols.
+          # The bundled .so files are prebuilt and already stripped, so AGP's
+          # native-debug-symbols.zip is usually absent; then send the .so files themselves
+          # (their dynamic symbol tables), which Play accepts and which clears its warning.
+          mkdir -p "$GITHUB_WORKSPACE/play"
+          cp app/build/outputs/mapping/playRelease/mapping.txt "$GITHUB_WORKSPACE/play/mapping.txt"
+          sym=app/build/outputs/native-debug-symbols/playRelease/native-debug-symbols.zip
+          if [ -f "$sym" ]; then
+            cp "$sym" "$GITHUB_WORKSPACE/play/native-debug-symbols.zip"
+          else
+            (cd app/build/intermediates/merged_native_libs/playRelease/mergePlayReleaseNativeLibs/out/lib && zip -q -r "$GITHUB_WORKSPACE/play/native-debug-symbols.zip" .)
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: |
+            dist/*.apk
+            dist/*.aab
+            dist/*-mapping.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: play-extras
+          path: play/
+          if-no-files-found: error
+
+  # Upload the Play bundle to Google Play (closed track "alpha", rolled out to its testers).
+  # versionCode comes from the tag, so each plain tag uploads exactly once; Play refuses a
+  # versionCode it has already seen (a re-run of this job fails, which is harmless).
+  # Pre-release tags (v1.2.3-rc.1) share v1.2.3's versionCode, so they are not uploaded.
+  # Without the PLAY_SERVICE_ACCOUNT_JSON secret (forks, before it's set up) the job only
+  # leaves a notice.
+  play:
+    needs: apk
+    runs-on: ubuntu-latest
+    env:
+      PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+    steps:
+      - name: Check whether to upload
+        id: gate
+        run: |
+          if [ -z "$PLAY_JSON" ]; then
+            echo "::notice title=Google Play upload skipped::Repository secret PLAY_SERVICE_ACCOUNT_JSON isn't set (docs/spec/play.md)."
+            echo "upload=false" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            echo "::notice title=Google Play upload skipped::$GITHUB_REF_NAME is a pre-release tag; it would use up the versionCode of the plain release."
+            echo "upload=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "upload=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.upload == 'true'
+        with: { fetch-depth: 0 }
+      - name: What's new (commit subjects since the previous release)
+        if: steps.gate.outputs.upload == 'true'
+        run: python3 scripts/play-whatsnew.py "$GITHUB_REF_NAME" distribution/whatsnew
+      - uses: actions/download-artifact@v4
+        if: steps.gate.outputs.upload == 'true'
+        with: { name: apk, path: dist }
+      - uses: actions/download-artifact@v4
+        if: steps.gate.outputs.upload == 'true'
+        with: { name: play-extras, path: play }
+      - name: Upload to Google Play (alpha)
+        if: steps.gate.outputs.upload == 'true'
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: dev.nullsect0r.blindspot
+          releaseFiles: dist/Blindspot-*-play.aab
+          releaseName: ${{ github.ref_name }}
+          track: alpha
+          status: completed
+          whatsNewDirectory: distribution/whatsnew
+          mappingFile: play/mapping.txt
+          debugSymbols: play/native-debug-symbols.zip
+
+  release:
+    needs: apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: dist }
+      - name: Compose file and checksums
+        run: |
+          (cd dist && sha256sum -- * > SHA256SUMS)
+          ls -la dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+

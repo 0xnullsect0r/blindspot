@@ -1,0 +1,40 @@
+# Every push and pull request: core tests, guards, both flavours built and checked for Google libraries.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/android } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Style guard (colours, fonts, radii only in ui/theme; tokens match the brand)
+        run: scripts/check-style.sh
+        working-directory: .
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew --no-daemon --console=plain :core:test :car-contract:test :app:testGithubDebugUnitTest
+      - run: ./gradlew --no-daemon --console=plain :app:assembleGithubRelease && ./gradlew --no-daemon --console=plain :app:bundlePlayRelease
+      - name: No-GMS guard (both flavours)
+        working-directory: .
+        run: scripts/check-no-gms.sh apps/android/app/build/outputs/apk/github/release/*.apk apps/android/app/build/outputs/bundle/playRelease/*.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: apps/android/**/build/reports/tests/
+          if-no-files-found: ignore
+
+  pipeline:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: pipeline } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: if [ -f requirements-dev.txt ]; then pip install -r requirements-dev.txt; elif [ -f requirements.txt ]; then pip install -r requirements.txt pytest; else pip install pytest; fi
+      - run: python -m pytest -q
