@@ -9,6 +9,7 @@
     <string name="share_operated_by">(operated by %1$s)</string>
     <string name="share_camera_chooser">Share camera</string>
     <string name="share_open_in">Open in</string>
+    <string name="share_open_in_none">No app here opens GPX. Install OsmAnd or Organic Maps.</string>
     <string name="share_gpx_chooser">Share GPX</string>
     <string name="share_qr_label">Scan to open this route</string>
     <string name="share_qr_cd">QR code for the route link</string>

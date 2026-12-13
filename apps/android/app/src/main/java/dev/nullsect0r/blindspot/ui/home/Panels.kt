@@ -116,7 +116,7 @@ fun PlanPanel(vm: HomeVm, s: AppSettings) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Label(when (i) { 0 -> stringResource(R.string.plan_label_from); stops.lastIndex -> stringResource(R.string.plan_label_to); else -> stringResource(R.string.plan_label_via, i) }, Modifier.width(56.dp))
-                        Text(st.name.ifBlank { if (i == 0) stringResource(R.string.plan_choose_start) else stringResource(R.string.plan_choose_destination) }, style = Type.body, color = if (st.pos == null) Tokens.label else Tokens.bone, maxLines = 1, modifier = Modifier.weight(1f))
+                        Text(st.name.ifBlank { st.pos?.let { Format.coords(it.lat, it.lon) } ?: if (i == 0) stringResource(R.string.plan_choose_start) else stringResource(R.string.plan_choose_destination) }, style = Type.body, color = if (st.pos == null) Tokens.label else Tokens.bone, maxLines = 1, modifier = Modifier.weight(1f))
                         if (i == 0 && st.name != myLocation) BsIconButton(Icons.Outlined.MyLocation, stringResource(R.string.plan_use_my_location), { vm.useMyLocation(0) }, filled = false, tint = Tokens.paper)
                         if (i in 1 until stops.lastIndex) BsIconButton(Icons.Outlined.Close, stringResource(R.string.plan_remove_stop, i), { vm.removeStop(i) }, filled = false, tint = Tokens.paper)
                     }

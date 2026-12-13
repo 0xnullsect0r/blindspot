@@ -81,7 +81,15 @@ object Share {
         else Intent(Intent.ACTION_SEND).setType("application/gpx+xml").putExtra(Intent.EXTRA_STREAM, uri)
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         i.clipData = ClipData.newRawUri(f.name, uri)
-        ctx.startActivity(Intent.createChooser(i, ctx.getString(if (openIn) R.string.share_open_in else R.string.share_gpx_chooser)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        // Blindspot opens GPX itself (import): never offer it as where to open its own export.
+        if (openIn && ctx.packageManager.queryIntentActivities(i, 0).none { it.activityInfo.packageName != ctx.packageName }) {
+            // No map app takes GPX: say which ones do, rather than an empty chooser (which showed nothing at all).
+            android.widget.Toast.makeText(ctx, ctx.getString(R.string.share_open_in_none), android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        val chooser = Intent.createChooser(i, ctx.getString(if (openIn) R.string.share_open_in else R.string.share_gpx_chooser)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (openIn) chooser.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(android.content.ComponentName(ctx, dev.nullsect0r.blindspot.MainActivity::class.java)))
+        ctx.startActivity(chooser)
     }
 
     fun qr(text: String, size: Int = 720): Bitmap {

@@ -8,6 +8,7 @@
     <string name="share_operated_by">(operada por %1$s)</string>
     <string name="share_camera_chooser">Compartir cámara</string>
     <string name="share_open_in">Abrir en</string>
+    <string name="share_open_in_none">Ninguna app abre GPX. Instala OsmAnd u Organic Maps.</string>
     <string name="share_gpx_chooser">Compartir GPX</string>
     <string name="share_qr_label">Escanea para abrir esta ruta</string>
     <string name="share_qr_cd">Código QR del enlace de la ruta</string>
