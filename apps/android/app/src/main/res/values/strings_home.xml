@@ -109,6 +109,10 @@
         <item quantity="other">%d cameras will scan your plates</item>
     </plurals>
     <string name="plan_fewer_pct">%1$d%% fewer cameras than the fastest route</string>
+    <plurals name="plan_avoids_all">
+        <item quantity="one">Avoids the camera on the fastest route</item>
+        <item quantity="other">Avoids all %d cameras on the fastest route</item>
+    </plurals>
     <string name="plan_fewest_adds">Fewest cameras adds %1$s; showing %2$s.</string>
     <string name="plan_show_it">Show it</string>
     <string name="plan_start">Start</string>

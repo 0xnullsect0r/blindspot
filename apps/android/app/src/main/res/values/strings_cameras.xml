@@ -77,6 +77,12 @@
     <string name="cameras_field_facing">Facing</string>
     <string name="cameras_facing_unknown_all">Unknown (all directions)</string>
     <string name="cameras_field_zone">Zone</string>
+    <string name="cameras_zone_traffic">Traffic</string>
+    <string name="cameras_zone_parking">Parking</string>
+    <string name="cameras_zone_town">Town</string>
+    <string name="cameras_zone_shop">Shop</string>
+    <string name="cameras_zone_public">Public</string>
+    <string name="cameras_zone_building">Building</string>
     <string name="cameras_field_mount">Mount</string>
     <string name="cameras_field_reference">Reference</string>
     <string name="cameras_field_since">Since</string>

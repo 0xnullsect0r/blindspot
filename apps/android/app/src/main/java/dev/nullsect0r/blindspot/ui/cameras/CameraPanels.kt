@@ -65,7 +65,7 @@ fun CameraDetail(c: Camera, units: Units, me: LatLon?, onClose: () -> Unit, onNa
         val rows = listOfNotNull(
             row(stringResource(R.string.cameras_field_operator), c.operator), row(stringResource(R.string.cameras_field_model), c.model),
             row(stringResource(R.string.cameras_field_facing), c.directions.takeIf { it.isNotEmpty() }?.joinToString(", ") { Format.direction(it) } ?: stringResource(R.string.cameras_facing_unknown_all)),
-            row(stringResource(R.string.cameras_field_zone), c.zone), row(stringResource(R.string.cameras_field_mount), c.mount), row(stringResource(R.string.cameras_field_reference), c.ref), row(stringResource(R.string.cameras_field_since), c.startDate),
+            row(stringResource(R.string.cameras_field_zone), zoneName(c.zone)), row(stringResource(R.string.cameras_field_mount), c.mount?.let(::tagWords)), row(stringResource(R.string.cameras_field_reference), c.ref), row(stringResource(R.string.cameras_field_since), c.startDate),
             row(stringResource(R.string.cameras_field_last_seen), c.lastSeen), row(stringResource(R.string.cameras_field_verified), if (c.verified) stringResource(R.string.cameras_verified_in_person) else null),
             row(stringResource(R.string.cameras_field_confidence), "${Math.round(c.confidence * 100)}%"),
             row(stringResource(R.string.cameras_field_sources), sourceNames.joinToString(", ")),
@@ -169,3 +169,19 @@ fun DirectionDial(value: Double?, onChange: (Double) -> Unit, modifier: Modifier
     }
 }
 
+
+/** OSM's surveillance:zone in words ("traffic" -> "Traffic"); unknown values as written, tidied. */
+@Composable
+private fun zoneName(zone: String?): String? = when (zone?.trim()?.lowercase()) {
+    null, "" -> null
+    "traffic" -> stringResource(R.string.cameras_zone_traffic)
+    "parking" -> stringResource(R.string.cameras_zone_parking)
+    "town" -> stringResource(R.string.cameras_zone_town)
+    "shop" -> stringResource(R.string.cameras_zone_shop)
+    "public" -> stringResource(R.string.cameras_zone_public)
+    "building" -> stringResource(R.string.cameras_zone_building)
+    else -> tagWords(zone)
+}
+
+/** "street_lamp;pole" -> "Street lamp, pole". */
+private fun tagWords(v: String): String = v.split(';').joinToString(", ") { it.trim().replace('_', ' ') }.replaceFirstChar { it.uppercase() }

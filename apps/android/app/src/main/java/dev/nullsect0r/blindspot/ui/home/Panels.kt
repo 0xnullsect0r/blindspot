@@ -69,7 +69,8 @@ fun stageText(ctx: Context, s: PlanStage) = when (s) {
 fun optionSpeech(ctx: Context, o: RouteOption): String {
     val r = ctx.resources
     val min = Math.round(o.route.durationS / 60).toInt()
-    val extra = Math.round(o.extraS / 60).toInt()
+    // From the rounded times, so "5 minutes" is never followed by "1 minute longer" than another 5.
+    val extra = min - Math.round((o.route.durationS - o.extraS) / 60).toInt()
     return "${optionName(ctx, o.kind)}, ${r.getQuantityString(R.plurals.plan_cameras_count, o.cameras, o.cameras)}, ${r.getQuantityString(R.plurals.plan_speech_minutes, min, min)}" +
         (if (extra > 0) ", " + r.getQuantityString(R.plurals.plan_speech_longer, extra, extra) else "") + ", " + ctx.getString(R.string.plan_speech_exposure, exposureName(ctx, o.exposure))
 }
@@ -142,8 +143,9 @@ fun PlanPanel(vm: HomeVm, s: AppSettings) {
                     style = Type.h3, color = Tokens.bone, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
                 if (fastest.cameras > 0 && sel.cameras < fastest.cameras) {
-                    val pct = Math.round(100.0 * (fastest.cameras - sel.cameras) / fastest.cameras).toInt()
-                    Text(stringResource(R.string.plan_fewer_pct, pct), style = Type.small, color = Tokens.accentBright)
+                    val text = if (sel.cameras == 0) pluralStringResource(R.plurals.plan_avoids_all, fastest.cameras, fastest.cameras)
+                    else stringResource(R.string.plan_fewer_pct, Math.round(100.0 * (fastest.cameras - sel.cameras) / fastest.cameras).toInt())
+                    Text(text, style = Type.small, color = Tokens.accentBright)
                 }
                 plan.fewestOverBudgetS?.let { over ->
                     if (u.selected != OptionKind.FEWEST && plan.option(OptionKind.FEWEST) != null) {

@@ -109,6 +109,10 @@
         <item quantity="other">%d cámaras escanearán tus placas</item>
     </plurals>
     <string name="plan_fewer_pct">%1$d%% menos cámaras que la ruta más rápida</string>
+    <plurals name="plan_avoids_all">
+        <item quantity="one">Evita la cámara de la ruta más rápida</item>
+        <item quantity="other">Evita las %d cámaras de la ruta más rápida</item>
+    </plurals>
     <string name="plan_fewest_adds">Menos cámaras agrega %1$s; se muestra %2$s.</string>
     <string name="plan_show_it">Mostrarla</string>
     <string name="plan_start">Iniciar</string>
