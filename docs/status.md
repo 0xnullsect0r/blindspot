@@ -15,8 +15,8 @@ no Google packages), **L** = verified live. Open items are listed at the end.
 | M5 search, sharing | Done (T/E): FTS5, ZIP, coordinates/plus codes, reverse geocode, recents/saved, GPX in/out, links, QR, shortcuts, QS tile |
 | M6 navigate | Done (T/E): own navigator (docs/spec/navigation.md), re-route caught within 150 m on real roads, TTS (any engine), speed limits, alerts, free drive, location FGS + lock-screen notification, BT offer, trips & exposure |
 | M7 car display | Done (E): contract 1 module, WebSocket + pairing code + debug viewer, in-process sink, signature-guarded bound service |
-| M8 polish, contribute | Mostly: states, motion, a11y semantics, OSM editing (PKCE client registered), watched areas, alternate app icon. Spanish and string resources in progress. Screenshot tests not yet |
-| M9 release | In progress: Play app, `blindspot-testers` group, closed alpha track, own signing key in Play (same as GitHub), listing + declarations submitted for review; CI upload access. 12 testers × 14 days not started |
+| M8 polish, contribute | Mostly: states, motion, a11y semantics, OSM editing (PKCE client registered), watched areas, alternate app icon. Spanish, all strings in resources, lint clean in CI. Screenshot tests not yet |
+| M9 release | In progress: Play app, `blindspot-testers` group, closed alpha track, own signing key in Play (same as GitHub), listing + declarations submitted for review; CI upload access. v0.1.2 released (arm64 33 MB); GitHub self-updater verified 0.1.1 → 0.1.2 on the emulator (E). 12 testers × 14 days not started |
 | M10 site | Live (L): tenant pages, admin, pack status, testers, downloads |
 | M11 retire OsmAnd-DeFlock | Waiting for the closed test and Ari's go-ahead |
 
