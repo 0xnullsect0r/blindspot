@@ -1,0 +1,37 @@
+# The hourly camera job's image (pipeline/cameras_job), for the blindspot-cameras service in
+# aricummings.com's one compose. :latest follows main; the server's updater pulls it.
+name: cameras-image
+
+on:
+  push:
+    branches: [main]
+    paths: ["pipeline/cameras_job/**", "pipeline/blindspot_pipeline/**", ".github/workflows/cameras-image.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: pipeline
+          file: pipeline/cameras_job/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/0xnullsect0r/blindspot-cameras:latest
+            ghcr.io/0xnullsect0r/blindspot-cameras:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}

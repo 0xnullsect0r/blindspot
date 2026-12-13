@@ -109,11 +109,12 @@ class SearchRepo(private val packs: PackStore) {
     fun reverse(p: LatLon): String {
         val m = packs.installedAt(p) ?: return "%.5f, %.5f".format(p.lat, p.lon)
         val d = db(packs.file(m.region, "search.sqlite")) ?: return "%.5f, %.5f".format(p.lat, p.lon)
-        val dLat = 0.002; val dLon = 0.003
+        // The 3×3 grid cells around the point, written like the index (docs/spec/packs.md).
+        val cy = (p.lat * 100).toInt(); val cx = (p.lon * 100).toInt()
         return runCatching {
             d.rawQuery(
-                "SELECT label, lat, lon FROM addr WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?",
-                arrayOf((p.lat - dLat).toString(), (p.lat + dLat).toString(), (p.lon - dLon).toString(), (p.lon + dLon).toString()),
+                "SELECT label, lat, lon FROM addr WHERE CAST(lat * 100 AS INTEGER) BETWEEN ? AND ? AND CAST(lon * 100 AS INTEGER) BETWEEN ? AND ?",
+                arrayOf((cy - 1).toString(), (cy + 1).toString(), (cx - 1).toString(), (cx + 1).toString()),
             ).use { c ->
                 var best: String? = null; var bd = Double.MAX_VALUE
                 while (c.moveToNext()) { val dd = Geo.distance(p, LatLon(c.getDouble(1), c.getDouble(2))); if (dd < bd) { bd = dd; best = c.getString(0) } }
