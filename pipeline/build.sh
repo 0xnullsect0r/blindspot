@@ -74,17 +74,32 @@ case "$cmd" in
     fi
     ;;
   admins)
-    # Valhalla admin DB (countries + states) from the whole-US PBF; state extracts can't make it.
-    mkdir -p "$BUILD_ROOT/work/admins"
-    run --entrypoint bash "$IMAGE" -c 'valhalla_build_config --mjolnir-admin /build/work/admins/admins.sqlite > /build/work/admins/valhalla.json && valhalla_build_admins -c /build/work/admins/valhalla.json /build/src/us/us.osm.pbf'
-    sqlite3 "$BUILD_ROOT/work/admins/admins.sqlite" "SELECT admin_level, count(*) FROM admins GROUP BY 1"
+    # Valhalla admin DB (country + states). Region extracts never hold the whole US country
+    # relation (its offshore maritime ways fall outside every cut), so fetch it complete from
+    # the OSM API (relation 148838, ~30 MB) and add it to the boundaries in the US PBF.
+    mkdir -p "$BUILD_ROOT/work/admins" "$BUILD_ROOT/src/admin"
+    usa="$BUILD_ROOT/src/admin/usa-148838.osm"
+    [[ -s "$usa" ]] || curl -fsS -A blindspot-pipeline/1.0 -o "$usa" https://api.openstreetmap.org/api/0.6/relation/148838/full
+    run --entrypoint bash "$IMAGE" -c '
+      set -e; cd /build/work/admins
+      osmium tags-filter --overwrite -o boundaries.osm.pbf /build/src/us/us.osm.pbf r/boundary=administrative
+      osmium sort --overwrite -o usa.osm.pbf /build/src/admin/usa-148838.osm
+      osmium merge -H --overwrite -o admin-input.osm.pbf boundaries.osm.pbf usa.osm.pbf
+      valhalla_build_config --mjolnir-admin /build/work/admins/admins.sqlite.new > valhalla.json
+      valhalla_build_admins -c valhalla.json admin-input.osm.pbf 2>&1 | grep -v "NOT NULL constraint" | tail -3
+      mv admins.sqlite.new admins.sqlite; rm -f boundaries.osm.pbf usa.osm.pbf'
+    sqlite3 "$BUILD_ROOT/work/admins/admins.sqlite" "SELECT admin_level, count(*), group_concat(name, ', ') FROM admins WHERE admin_level = 2 OR admin_level = 4 GROUP BY 1" | cut -c1-200
     ;;
   us-tiles)
     id="${1:-$(date -u +%Y-%m-%d)}"
     "$0" us-pbf
     admin=(); [[ -f "$BUILD_ROOT/work/admins/admins.sqlite" ]] && admin=(--admin-db /build/work/admins/admins.sqlite)
     # /usr/bin/time -v reports wall time and peak RSS of the whole build.
-    run --entrypoint /usr/bin/time "$IMAGE" -v python3 -m blindspot_pipeline valhalla \
+    # Defaults keep a shared desktop usable: 16 threads x 256 MB tile cache, capped at 28 GB,
+    # niced. On an idle 64 GB host: US_THREADS=32 US_CACHE_MB=1024 US_MEM=56g.
+    run --memory "${US_MEM:-28g}" --entrypoint nice "$IMAGE" -n 10 ionice -c3 /usr/bin/time -v \
+      python3 -m blindspot_pipeline valhalla --concurrency "${US_THREADS:-16}" \
+      --max-cache-mb "${US_CACHE_MB:-256}" \
       --work "/build/work/us-$id" --build-id "$id" --pbf /build/src/us/us.osm.pbf "${admin[@]}" \
       2>&1 | tee "$BUILD_ROOT/logs/us-tiles-$id.log"
     ln -sfn "us-$id" "$BUILD_ROOT/work/us-latest"
@@ -132,8 +147,10 @@ case "$cmd" in
       "$0" verify "$src"
       # Upload to .incoming (resumable), then swap on the server: current -> previous/, new in
       # place, manifest + signature last so a reader never sees a manifest without its files.
-      rsync -a --partial --info=progress2 --exclude previous/ \
-        "$src/" "$WEB_HOST:$WEB_DEST/.incoming/$slug/"
+      # --link-dest + --checksum: files identical to the live pack (often the basemap or
+      # search index) are hard-linked on the server instead of re-uploaded.
+      rsync -a --partial --checksum --info=progress2 --exclude previous/ \
+        --link-dest="$WEB_DEST/$slug" "$src/" "$WEB_HOST:$WEB_DEST/.incoming/$slug/"
       ssh "$WEB_HOST" bash -s -- "$WEB_DEST" "$slug" "$JOB_UID" <<'REMOTE'
 set -euo pipefail
 dest="$1"; slug="$2"; uid="$3"; inc="$dest/.incoming/$slug"; cur="$dest/$slug"

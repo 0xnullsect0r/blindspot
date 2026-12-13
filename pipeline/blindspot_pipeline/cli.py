@@ -66,7 +66,7 @@ def parse_bbox(s):
 # Valhalla
 
 
-def valhalla_config(work, tile_dir, extract=None, concurrency=None):
+def valhalla_config(work, tile_dir, extract=None, concurrency=None, max_cache_mb=None):
     cfg_path = os.path.join(work, "valhalla.json")
     cmd = ["valhalla_build_config",
            "--mjolnir-tile-dir", tile_dir,
@@ -74,6 +74,9 @@ def valhalla_config(work, tile_dir, extract=None, concurrency=None):
            "--mjolnir-admin", os.path.join(work, "admins.sqlite"),
            "--mjolnir-timezone", os.path.join(work, "timezones.sqlite"),
            "--mjolnir-concurrency", str(concurrency or os.cpu_count())]
+    if max_cache_mb:
+        # Per-thread tile cache during the build (default 1 GB x threads).
+        cmd += ["--mjolnir-max-cache-size", str(max_cache_mb * 1024 * 1024)]
     out = subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
     with open(cfg_path, "w") as fh:
         fh.write(out)
@@ -93,7 +96,8 @@ def cmd_valhalla(a):
             run(["bash", "-c", 'osmium merge -H -f pbf -o - "${@:2}" | osmium time-filter -F pbf - '
                  '--overwrite -o "$1"', "_", merged, *pbfs])
         pbfs = [merged]
-    cfg = valhalla_config(work, tile_dir, concurrency=a.concurrency)
+    cfg = valhalla_config(work, tile_dir, concurrency=a.concurrency,
+                          max_cache_mb=getattr(a, "max_cache_mb", None))
     t0 = time.time()
     stats = {"pbf": pbfs, "started": cameras.now_iso()}
     tz = os.path.join(work, "timezones.sqlite")
@@ -340,6 +344,7 @@ def main(argv=None):
     v.add_argument("--admin-pbf", action="append", default=[],
                    help="PBF(s) with complete admin boundaries (default: the input PBFs)")
     v.add_argument("--admin-db", help="reuse an existing admins.sqlite")
+    v.add_argument("--max-cache-mb", type=int, help="per-thread tile cache (Valhalla default 1024)")
     v.set_defaults(fn=cmd_valhalla)
 
     r = sub.add_parser("region", help="build one region pack")
