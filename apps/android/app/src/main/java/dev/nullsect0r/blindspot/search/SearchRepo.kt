@@ -48,13 +48,13 @@ class SearchRepo(private val packs: PackStore) {
         Coordinates.parse(q, near)?.let { return listOf(SearchResult("%.5f, %.5f".format(it.lat, it.lon), "Coordinates", it, ResultKind.COORDINATE)) }
         if (Regex("""^\d{5}$""").matches(q)) zip(q)?.let { return listOf(it) }
         val out = ArrayList<SearchResult>()
-        val fts = ftsQuery(q) ?: return emptyList()
+        val fts = SearchQuery.ftsQuery(q) ?: return emptyList()
         for (m in packs.installed.value) {
             val d = db(packs.file(m.region, "search.sqlite")) ?: continue
             runCatching {
                 d.rawQuery(
                     "SELECT p.name, p.kind, p.lat, p.lon, p.city, p.street, p.housenumber, p.postcode, p.rank, bm25(place_fts) AS s " +
-                        "FROM place_fts JOIN place p ON p.id = place_fts.rowid WHERE place_fts MATCH ? ORDER BY s LIMIT 60",
+                        "FROM place_fts JOIN place p ON p.id = place_fts.rowid WHERE place_fts MATCH ? ORDER BY s * p.rank LIMIT 1000",
                     arrayOf(fts),
                 ).use { c ->
                     while (c.moveToNext()) {
@@ -81,20 +81,26 @@ class SearchRepo(private val packs: PackStore) {
             }
         }
         // Rank: exact-prefix names first, then by distance (big places count as close).
-        val lower = q.lowercase()
-        return out.distinctBy { it.name.lowercase() + it.kind + (it.pos.lat * 1000).toInt() + (it.pos.lon * 1000).toInt() }
-            .sortedWith(compareBy<SearchResult>({ !it.name.lowercase().startsWith(lower) }, { (it.distanceM ?: 0.0) / weight(it.kind) }))
+        // Punctuation aside, so "powells" counts as the start of "Powell's City of Books".
+        fun norm(t: String) = t.lowercase().filter { it.isLetterOrDigit() || it == ' ' }
+        val lower = norm(q)
+        // "ne sandy blvd" also as "northeast sandy boulevard", so the street itself comes first.
+        val spelled = lower.split(' ').joinToString(" ") { SearchQuery.ABBREV[it] ?: it }
+        fun leads(name: String) = norm(name).let { it.startsWith(lower) || it.startsWith(spelled) }
+        // The same place from two packs (Portland is inside Washington's 10 km margin) or as node and building: once.
+        return out.distinctBy { it.name.lowercase() + it.kind + Math.round(it.pos.lat * 300) + "," + Math.round(it.pos.lon * 300) }
+            .sortedBy {
+                // Nearness, with exact names counting 5× closer and names that start with the query 2×: an exact
+                // "Pike Place" 145 mi away beats "Pike Place NE" at 126, but Powell's City of Books at 0.2 mi
+                // beats a shop called just "Powell's" 121 mi away.
+                val n = norm(it.name)
+                val boost = if (n == lower || n == spelled) 0.2 else if (leads(it.name)) 0.5 else 1.0
+                ((it.distanceM ?: 0.0) + 1.0) / weight(it.kind) * boost
+            }
             .take(limit)
     }
 
     private fun weight(k: ResultKind) = when (k) { ResultKind.STATE -> 1000.0; ResultKind.CITY -> 50.0; ResultKind.PLACE -> 10.0; else -> 1.0 }
-
-    /** Every word as a prefix: "main st mcm" → `"main"* "st"* "mcm"*`. */
-    private fun ftsQuery(q: String): String? {
-        val words = q.lowercase().split(Regex("""[^\p{L}\p{N}]+""")).filter { it.isNotEmpty() }
-        if (words.isEmpty()) return null
-        return words.joinToString(" ") { "\"${it.replace("\"", "")}\"*" }
-    }
 
     fun zip(code: String): SearchResult? {
         val d = db(packs.zipDb) ?: return null
@@ -125,4 +131,33 @@ class SearchRepo(private val packs: PackStore) {
 
     /** Cameras within [radiusM] of a ZIP's centre (FlockHopper's ZIP lookup, 10 mi). */
     fun zipCentre(code: String): LatLon? = zip(code)?.pos
+}
+
+/** The search box's words as an FTS5 query, and the abbreviations it expands. */
+object SearchQuery {
+    /**
+     * Every word as a prefix, with the spellings people type for what OSM spells out: "1600 sw 4th" →
+     * `"1600"* AND ("sw"* OR "southwest"*) AND "4th"*`, and a trailing s also as the bare word ("powells" finds
+     * Powell's, which the index splits into "powell" and "s").
+     */
+    fun ftsQuery(q: String): String? {
+        val words = q.lowercase().replace("'", "").replace("’", "").split(Regex("""[^\p{L}\p{N}]+""")).filter { it.isNotEmpty() }
+        if (words.isEmpty()) return null
+        // Explicit AND: FTS5 refuses implicit AND next to a parenthesised OR group.
+        return words.joinToString(" AND ") { w ->
+            val alts = linkedSetOf(w)
+            ABBREV[w]?.let { alts += it }
+            if (w.length >= 4 && w.endsWith("s") && !w.endsWith("ss")) alts += w.dropLast(1)
+            if (alts.size == 1) "\"$w\"*" else alts.joinToString(" OR ", "(", ")") { "\"$it\"*" }
+        }
+    }
+
+    /** Street abbreviations whose prefix doesn't already match the full word ("st"* finds street, "sw"* not southwest). */
+    val ABBREV = mapOf(
+        "ne" to "northeast", "nw" to "northwest", "se" to "southeast", "sw" to "southwest",
+        "n" to "north", "s" to "south", "e" to "east", "w" to "west",
+        "blvd" to "boulevard", "rd" to "road", "dr" to "drive", "ln" to "lane", "ct" to "court", "hwy" to "highway",
+        "pkwy" to "parkway", "mt" to "mount", "ft" to "fort", "pl" to "place", "sq" to "square", "ter" to "terrace",
+        "cir" to "circle", "trl" to "trail", "fwy" to "freeway", "expy" to "expressway",
+    )
 }
