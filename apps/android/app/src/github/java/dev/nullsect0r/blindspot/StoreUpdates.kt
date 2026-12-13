@@ -28,6 +28,14 @@ object StoreUpdates {
         val ctx = LocalContext.current
         LaunchedEffect(Unit) { if (!Updater.launchChecked) { Updater.launchChecked = true; Updater.check(ctx, quiet = true) } }
         val st by Updater.state.collectAsState()
+        // Re-read the install permission each time the app comes back (e.g. from "Install unknown apps").
+        var canInstall by remember { mutableStateOf(Updater.canInstall(ctx)) }
+        val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+        DisposableEffect(owner) {
+            val obs = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) canInstall = Updater.canInstall(ctx) }
+            owner.lifecycle.addObserver(obs)
+            onDispose { owner.lifecycle.removeObserver(obs) }
+        }
         if (!visible) return
         val s = st
         val (title, body) = when (s) {
@@ -45,7 +53,7 @@ object StoreUpdates {
                 Spacer(Modifier.height(16.dp))
                 when (s) {
                     is Updater.State.Available -> {
-                        if (!Updater.canInstall(ctx)) {
+                        if (!canInstall) {
                             Text(stringResource(R.string.update_needs_permission), style = Type.small, color = Tokens.label)
                             Spacer(Modifier.height(8.dp))
                             BsButton(stringResource(R.string.update_allow), { Updater.openInstallPermission(ctx) }, Modifier.fillMaxWidth())
