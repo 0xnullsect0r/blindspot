@@ -7,6 +7,8 @@ import dev.nullsect0r.blindspot.core.avoid.Route
 import dev.nullsect0r.blindspot.core.avoid.RouteRequest
 import dev.nullsect0r.blindspot.core.avoid.RoutingEngine
 import dev.nullsect0r.blindspot.core.avoid.Step
+import dev.nullsect0r.blindspot.core.avoid.Voice
+import dev.nullsect0r.blindspot.core.avoid.Lane
 import dev.nullsect0r.blindspot.core.geo.Geo
 import dev.nullsect0r.blindspot.core.geo.LatLon
 import dev.nullsect0r.blindspot.core.geo.Polyline
@@ -121,6 +123,23 @@ class ValhallaEngine(
                         durationS = so.d("duration") ?: 0.0,
                         shapeIndex = cursor,
                         exit = m["exit"]?.jsonPrimitive?.intOrNull,
+                        voice = (so["voiceInstructions"] as? JsonArray)?.mapNotNull { v ->
+                            val vo = v as? JsonObject ?: return@mapNotNull null
+                            Voice(vo.d("distanceAlongGeometry") ?: 0.0, vo.s("announcement") ?: return@mapNotNull null)
+                        } ?: emptyList(),
+                        banner = (so["bannerInstructions"] as? JsonArray)?.firstOrNull()?.jsonObject
+                            ?.get("primary")?.jsonObject?.s("text"),
+                        lanes = (so["intersections"] as? JsonArray)?.firstOrNull()?.jsonObject?.get("lanes")?.let { ls ->
+                            (ls as? JsonArray)?.mapNotNull { l ->
+                                val lo2 = l as? JsonObject ?: return@mapNotNull null
+                                Lane(
+                                    (lo2["indications"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList(),
+                                    (lo2["valid"] as? JsonPrimitive)?.contentOrNull == "true",
+                                    (lo2["active"] as? JsonPrimitive)?.contentOrNull == "true",
+                                )
+                            }
+                        } ?: emptyList(),
+                        bearingAfter = m.d("bearing_after"),
                     )
                 }
                 (lo["annotation"] as? JsonObject)?.get("maxspeed")?.jsonArray?.forEach { ms ->

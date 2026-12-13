@@ -23,7 +23,18 @@ data class Step(
     /** First shape index of the step in its route's points. */
     val shapeIndex: Int,
     val exit: Int? = null,
+    /** Spoken prompts: speak [Voice.text] when [Voice.beforeEndM] metres remain to this step's end. */
+    val voice: List<Voice> = emptyList(),
+    /** Banner text for the maneuver that ends this step (the next instruction). */
+    val banner: String? = null,
+    val lanes: List<Lane> = emptyList(),
+    /** Bearing after the maneuver, degrees. */
+    val bearingAfter: Double? = null,
 )
+
+data class Voice(val beforeEndM: Double, val text: String)
+
+data class Lane(val indications: List<String>, val valid: Boolean, val active: Boolean = false)
 
 /** One route from the engine, already decoded. [raw] is the engine's own JSON for this route (for navigation). */
 data class Route(
