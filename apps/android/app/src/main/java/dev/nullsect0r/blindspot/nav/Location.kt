@@ -38,11 +38,8 @@ class LocationSource(private val ctx: Context) {
                 if ((f.speedMps == null || f.speedMps == 0.0) && moving) f = f.copy(speedMps = d / dt)
                 if ((f.bearingDeg == null || (f.bearingDeg == 0.0 && moving))) f = f.copy(bearingDeg = if (d > 3) dev.nullsect0r.blindspot.core.geo.Geo.bearing(prev.pos, f.pos) else prev.bearingDeg)
             }
-            // A duplicate of the last fix (fused and GPS both deliver it): keep the derived motion.
-            if (prev != null && dev.nullsect0r.blindspot.core.geo.Geo.distance(prev.pos, f.pos) < 1 && (f.timeMs - prev.timeMs) < 2000) {
-                f = f.copy(speedMps = f.speedMps?.takeIf { it > 0 } ?: prev.speedMps, bearingDeg = prev.bearingDeg ?: f.bearingDeg)
-                last = f; onFix(f); return@LocationListener
-            }
+            // The same fix twice (fused and GPS both deliver it): drop the copy.
+            if (prev != null && dev.nullsect0r.blindspot.core.geo.Geo.distance(prev.pos, f.pos) < 1 && (f.timeMs - prev.timeMs) < 900) return@LocationListener
             last = f
             onFix(f)
         }

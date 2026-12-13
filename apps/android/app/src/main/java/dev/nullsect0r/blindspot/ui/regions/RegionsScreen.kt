@@ -74,7 +74,7 @@ fun RegionsScreen(onBack: () -> Unit) {
                 items(installed, key = { "i" + it.region }) { m ->
                     val pub = published[m.region]
                     InstalledRow(m, pub, runningFor(m.region), g.packs.status(m.region)?.cameras_updated,
-                        onUpdate = { PackWorker.start(ctx, m.region) }, onDelete = { g.packs.delete(m.region); g.onPacksChanged() })
+                        onUpdate = { PackWorker.start(ctx, m.region, name = m.name) }, onDelete = { g.packs.delete(m.region); g.onPacksChanged() })
                 }
             }
             item {
@@ -87,7 +87,7 @@ fun RegionsScreen(onBack: () -> Unit) {
             items(list, key = { it.id }) { r ->
                 RegionRow(r, available = published.isEmpty() || published.containsKey(r.id), suggested = r.id == suggested, running = runningFor(r.id),
                     failed = failedFor(r.id)?.outputData?.getString(PackWorker.KEY_ERROR),
-                    onDownload = { PackWorker.start(ctx, r.id) }, onPause = { PackWorker.pause(ctx, r.id) })
+                    onDownload = { PackWorker.start(ctx, r.id, name = r.name) }, onPause = { PackWorker.pause(ctx, r.id) })
             }
             item { Spacer(Modifier.height(24.dp)) }
         }

@@ -115,7 +115,7 @@ class PackWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
 
     private fun notification(done: Long, total: Long, what: String): NotificationCompat.Builder {
         ensureChannel(applicationContext)
-        val name = app.graph.packs.bundledRegions.firstOrNull { it.id == region }?.name ?: region
+        val name = inputData.getString(KEY_NAME) ?: app.graph.packs.bundledRegions.firstOrNull { it.id == region }?.name ?: region
         val pct = if (total > 0) (done * 100 / total).toInt() else 0
         return NotificationCompat.Builder(applicationContext, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
@@ -133,6 +133,7 @@ class PackWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
 
     companion object {
         const val KEY_REGION = "region"
+        const val KEY_NAME = "name"
         const val KEY_DONE = "done"
         const val KEY_TOTAL = "total"
         const val KEY_FILE = "file"
@@ -149,9 +150,9 @@ class PackWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
 
         fun tag(region: String) = "pack:$region"
 
-        fun start(ctx: Context, region: String, wifiOnly: Boolean = false) {
+        fun start(ctx: Context, region: String, wifiOnly: Boolean = false, name: String? = null) {
             val req = OneTimeWorkRequestBuilder<PackWorker>()
-                .setInputData(workDataOf(KEY_REGION to region))
+                .setInputData(workDataOf(KEY_REGION to region, KEY_NAME to name))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED).setRequiresStorageNotLow(true).build())
                 .addTag(tag(region)).addTag("pack")
                 .build()

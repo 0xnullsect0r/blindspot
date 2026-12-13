@@ -31,7 +31,8 @@ android {
         buildConfigField("String", "SITE", "\"https://blindspot.aricummings.com\"")
         buildConfigField("String", "REPO", "\"0xnullsect0r/blindspot\"")
         // OpenStreetMap OAuth 2 app (public client, PKCE). Empty = editing shows "not configured".
-        buildConfigField("String", "OSM_CLIENT_ID", "\"${System.getenv("OSM_CLIENT_ID") ?: ""}\"")
+        // Public OAuth 2 client (PKCE, no secret) registered on openstreetmap.org for Blindspot.
+        buildConfigField("String", "OSM_CLIENT_ID", "\"${System.getenv("OSM_CLIENT_ID") ?: "1rxecZiTChN-xBNDt2fpYd2iNQXcCDRpj8J-6UEkWz0"}\"")
         buildConfigField("String", "OSM_API", "\"https://api.openstreetmap.org\"")
         buildConfigField("String", "OSM_WEB", "\"https://www.openstreetmap.org\"")
     }
