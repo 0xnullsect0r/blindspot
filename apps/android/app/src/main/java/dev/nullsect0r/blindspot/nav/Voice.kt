@@ -65,7 +65,8 @@ class Voice(private val ctx: Context) {
     }
 
     fun haptic(strong: Boolean = false) = runCatching {
-        val v = ctx.getSystemService(VibratorManager::class.java).defaultVibrator
+        val v = if (android.os.Build.VERSION.SDK_INT >= 31) ctx.getSystemService(VibratorManager::class.java).defaultVibrator
+        else @Suppress("DEPRECATION") ctx.getSystemService(android.os.Vibrator::class.java)
         v.vibrate(if (strong) VibrationEffect.createWaveform(longArrayOf(0, 80, 80, 80), -1) else VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK))
     }
 

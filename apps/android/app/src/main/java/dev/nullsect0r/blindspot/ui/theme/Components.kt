@@ -79,6 +79,8 @@ fun BsButton(
     kind: ButtonKind = ButtonKind.PRIMARY,
     icon: ImageVector? = null,
     enabled: Boolean = true,
+    /** Tighter sides for buttons sharing a row (long translations). */
+    dense: Boolean = false,
 ) {
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
@@ -96,13 +98,13 @@ fun BsButton(
             .border(1.dp, if (enabled) border else T.line)
             .focusRing(focused)
             .clickable(src, null, enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = if (dense) 8.dp else 20.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
             Icon(icon, null, Modifier.size(18.dp), tint = if (enabled) fg else T.muted)
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(if (dense) 6.dp else 8.dp))
         }
         Text(text.uppercase(), style = Type.control, color = if (enabled) fg else T.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

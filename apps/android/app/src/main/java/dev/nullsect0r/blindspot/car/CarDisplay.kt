@@ -214,10 +214,15 @@ object CarDisplay {
             var len = (b1 and 0x7f).toLong()
             if (len == 126L) len = ((i.read() shl 8) or i.read()).toLong() else if (len == 127L) { len = 0; repeat(8) { len = (len shl 8) or i.read().toLong() } }
             if (len > 65536) return null
-            val mask = if (b1 and 0x80 != 0) ByteArray(4).also { i.readNBytes(it, 0, 4) } else null
-            val data = ByteArray(len.toInt()); i.readNBytes(data, 0, data.size)
+            val mask = if (b1 and 0x80 != 0) ByteArray(4).also { readFully(i, it) } else null
+            val data = ByteArray(len.toInt()); readFully(i, data)
             if (mask != null) for (k in data.indices) data[k] = (data[k].toInt() xor mask[k % 4].toInt()).toByte()
             return when (op) { 0x8 -> null; 0x1 -> String(data); else -> "" }
+        }
+
+        private fun readFully(i: InputStream, b: ByteArray) {
+            var n = 0
+            while (n < b.size) { val r = i.read(b, n, b.size - n); if (r < 0) throw java.io.EOFException(); n += r }
         }
 
         fun close() { runCatching { ss.close() }; socks.forEach { runCatching { it.close() } }; socks.clear() }

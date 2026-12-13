@@ -157,9 +157,9 @@ fun PlanPanel(vm: HomeVm, s: AppSettings) {
                 BsButton(stringResource(R.string.plan_start), vm::start, Modifier.fillMaxWidth(), icon = Icons.Outlined.Navigation)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BsButton("GPX", { exportOpen = true }, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.FileDownload)
-                    BsButton(stringResource(R.string.common_share), { Share.route(ctx, stops, u.selected, s) }, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.Share)
-                    BsButton("QR", { Share.showQr.value = Share.routeLink(ctx, stops, u.selected, s) }, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.QrCode2)
+                    BsButton("GPX", { exportOpen = true }, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.FileDownload, dense = true)
+                    BsButton(stringResource(R.string.common_share), { Share.route(ctx, stops, u.selected, s) }, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.Share, dense = true)
+                    BsButton("QR", { Share.showQr.value = Share.routeLink(ctx, stops, u.selected, s) }, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.QrCode2, dense = true)
                 }
                 if (exportOpen) GpxDialog(stops.lastOrNull()?.name ?: "route", onDismiss = { exportOpen = false }) { name, openIn ->
                     exportOpen = false

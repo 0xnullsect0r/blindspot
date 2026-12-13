@@ -49,7 +49,7 @@ class LocationSource(private val ctx: Context) {
             // Keep the GNSS engine warm for satellite counts.
             runCatching { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, l, Looper.getMainLooper()) }
         }
-        if (onSatellites != null) {
+        if (onSatellites != null && Build.VERSION.SDK_INT >= 30) {
             val cb = object : GnssStatus.Callback() {
                 override fun onSatelliteStatusChanged(status: GnssStatus) {
                     onSatellites((0 until status.satelliteCount).count { status.usedInFix(it) })

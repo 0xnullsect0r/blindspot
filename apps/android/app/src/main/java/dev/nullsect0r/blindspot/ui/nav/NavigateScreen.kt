@@ -68,6 +68,7 @@ fun NavigateScreen(onExit: () -> Unit) {
     val s by g.settings.state.collectAsStateWithLifecycle()
     val packs by g.packs.installed.collectAsStateWithLifecycle()
     val cams by g.cameras.set.collectAsStateWithLifecycle()
+    val navStops by st.stops.collectAsStateWithLifecycle()
     var overview by remember { mutableStateOf(false) }
     var move by remember { mutableStateOf<MapMove?>(null) }
     val m = LocalMotion.current
@@ -82,7 +83,7 @@ fun NavigateScreen(onExit: () -> Unit) {
                 cameras = cams.cameras, zones = s.zones(), showCameras = s.showCameras, showCones = s.showCones,
                 routes = opt?.let { listOf(RouteLine(it.kind, it.route.points, true)) } ?: emptyList(),
                 routeCameraIds = opt?.hits?.map { it.camera.id }?.toSet() ?: emptySet(),
-                stops = st.stops.value.drop(1),
+                stops = navStops.drop(1),
                 me = fix, follow = !overview,
             ),
             move, Modifier.fillMaxSize(),
@@ -191,6 +192,8 @@ fun maneuverIcon(s: Step?): ImageVector = when {
 }
 
 /** The maneuver banner: ≥ 40 sp distance in Plex Mono, the action and road; shifts rather than jumps. */
+// The banner slides when the maneuver changes (the key); its content reads live distance, not the key.
+@android.annotation.SuppressLint("UnusedContentLambdaTargetStateParameter")
 @Composable
 private fun ManeuverBanner(step: Step?, distM: Double?, after: Step?, units: dev.nullsect0r.blindspot.data.Units, arrived: Boolean) {
     val m = LocalMotion.current

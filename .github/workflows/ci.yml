@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew --no-daemon --console=plain :core:test :car-contract:test :app:testGithubDebugUnitTest
+      - run: ./gradlew --no-daemon --console=plain :core:test :car-contract:test :app:testGithubDebugUnitTest :app:lintGithubDebug
       - run: ./gradlew --no-daemon --console=plain :app:assembleGithubRelease && ./gradlew --no-daemon --console=plain :app:bundlePlayRelease
       - name: No-GMS guard (both flavours)
         working-directory: .

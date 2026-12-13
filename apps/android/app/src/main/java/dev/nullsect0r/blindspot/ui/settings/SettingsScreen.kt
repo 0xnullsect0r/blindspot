@@ -87,7 +87,8 @@ fun SettingsScreen(onBack: () -> Unit, go: (String) -> Unit) {
                 Segmented(listOf("chime" to stringResource(R.string.settings_sound_chime), "beep" to stringResource(R.string.settings_sound_beep), "none" to stringResource(R.string.settings_sound_none)), s.alertSound, { v -> set { it.copy(alertSound = v) } })
             }
             QuietHours(s.quietStartMin, s.quietEndMin) { a, b -> set { it.copy(quietStartMin = a, quietEndMin = b) } }
-            val brands = g.cameras.set.value.brands.take(8)
+            val camSet by g.cameras.set.collectAsStateWithLifecycle()
+            val brands = camSet.brands.take(8)
             if (brands.isNotEmpty()) {
                 Text(stringResource(R.string.settings_brands), style = Type.bodyStrong, color = Tokens.bone, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                 brands.forEach { b -> ToggleRow(b, b !in s.mutedBrands, { on -> set { it.copy(mutedBrands = if (on) it.mutedBrands - b else it.mutedBrands + b) } }) }
