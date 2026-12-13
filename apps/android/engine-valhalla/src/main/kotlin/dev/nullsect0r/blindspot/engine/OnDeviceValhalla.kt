@@ -26,6 +26,7 @@ class OnDeviceValhalla(context: Context, tilesDir: File) : Closeable {
         val config = base.copy(
             serviceLimits = limits?.copy(
                 maxExcludePolygonsLength = 50_000_000,
+                maxExcludePolygonsVertices = 2_000_000,
                 auto = limits.auto?.copy(maxDistance = 6_000_000),
             ),
         )

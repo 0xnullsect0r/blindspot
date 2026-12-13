@@ -35,8 +35,8 @@ class Zone(val camera: Camera, val ring: List<LatLon>) {
  * zones off) becomes a disc of the camera distance. One wedge per direction.
  */
 object Zones {
-    private const val ARC_STEP = 10.0
-    private const val DISC_SIDES = 20
+    private const val ARC_STEP = 14.0
+    private const val DISC_SIDES = 12
 
     fun forCamera(cam: Camera, s: ZoneSettings): List<Zone> {
         if (!s.directional || !cam.hasDirection) return listOf(Zone(cam, disc(cam.pos, s.rangeM, DISC_SIDES)))
@@ -56,7 +56,7 @@ object Zones {
         for (i in 0..steps) out += Geo.destination(c, dir - half + fov * i / steps, r)
         // The pole disc the long way round, from dir + half back to dir - half.
         val rest = 360 - fov
-        val pSteps = maxOf(3, Math.ceil(rest / 30.0).toInt())
+        val pSteps = maxOf(3, Math.ceil(rest / 60.0).toInt())
         for (i in 0..pSteps) out += Geo.destination(c, dir + half + rest * i / pSteps, pole)
         return out
     }
