@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -253,12 +254,12 @@ fun ToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, subt
 /** Segmented control: square cells, the chosen one filled. */
 @Composable
 fun <T0> Segmented(options: List<Pair<T0, String>>, selected: T0, onSelect: (T0) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.border(1.dp, T.lineStrong)) {
+    Row(modifier.border(1.dp, T.lineStrong).selectableGroup()) {
         options.forEachIndexed { i, (v, label) ->
             val on = v == selected
             Box(
                 Modifier.weight(1f)
-                    .heightIn(min = 44.dp)
+                    .heightIn(min = 48.dp)
                     .background(if (on) T.accent else Color.Transparent)
                     .selectable(on, role = Role.RadioButton) { onSelect(v) }
                     .drawBehind { if (i > 0) drawLine(T.lineStrong, Offset(0f, 0f), Offset(0f, size.height), 1.dp.toPx()) },

@@ -10,6 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -67,7 +68,7 @@ fun LearnScreen(onBack: () -> Unit) {
                 Text(stringResource(t.body), style = Type.body, color = Tokens.paper, modifier = Modifier.padding(start = 36.dp, top = 4.dp, bottom = 8.dp))
                 t.sources.forEach { s ->
                     Text("→ " + s.title, style = Type.small, color = Tokens.accentBright,
-                        modifier = Modifier.padding(start = 36.dp).heightIn(min = 40.dp).clickable { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(s.url))) }.padding(vertical = 8.dp))
+                        modifier = Modifier.padding(start = 36.dp).heightIn(min = 48.dp).clickable(role = Role.Button) { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(s.url))) }.padding(vertical = 8.dp))
                 }
                 Spacer(Modifier.height(12.dp))
             }
