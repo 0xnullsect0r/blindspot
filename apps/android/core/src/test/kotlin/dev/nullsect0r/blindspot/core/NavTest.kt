@@ -92,6 +92,15 @@ class NavTest {
         assertTrue(beyond.last().offRoute)
     }
 
+    @Test fun parallelStreetABlockAwayIsOffRoute() {
+        val nav = Navigator(lRoute())
+        var t = 0L
+        nav.update(Fix(a, t++, accuracyM = 10.0))
+        // Driving east on a street 80 m north of the route.
+        val p = (1..8).map { nav.update(Fix(Geo.destination(Geo.destination(a, 0.0, 80.0), 90.0, it * 60.0), t++, accuracyM = 10.0, speedMps = 12.0, bearingDeg = 90.0)) }
+        assertTrue(p.last().offRoute)
+    }
+
     @Test fun routeCameraAlertsFireFarThenNearOnce() {
         val al = Alerter(AlertSettings(farM = 400.0, nearM = 120.0))
         val c = Camera("c", a, brand = "Flock Safety")

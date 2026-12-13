@@ -117,7 +117,7 @@ fun NavigateScreen(onExit: () -> Unit) {
         }
 
         // Speed and limit, bottom-left above the bar.
-        if (s.showSpeed) Row(Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 120.dp).navigationBarsPadding(), verticalAlignment = Alignment.Bottom) {
+        if (s.showSpeed) Row(Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 170.dp).navigationBarsPadding(), verticalAlignment = Alignment.Bottom) {
             Column(Modifier.background(Tokens.ink2).border(1.dp, Tokens.line).padding(10.dp).semantics { contentDescription = "Speed ${fix?.speedMps?.let { Format.speed(it, s.units) } ?: "unknown"} ${Format.speedUnit(s.units)}" }) {
                 Text(fix?.speedMps?.let { Format.speed(it, s.units) } ?: "–", style = Type.num(30.sp), color = Tokens.bone)
                 Label(Format.speedUnit(s.units))
@@ -133,31 +133,33 @@ fun NavigateScreen(onExit: () -> Unit) {
             }
         }
 
-        // Bottom bar.
-        Row(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Tokens.ink).border(1.dp, Tokens.line).navigationBarsPadding().padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        // Bottom bar: readouts on one row, actions on the next (fits 200% font scale).
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Tokens.ink).border(1.dp, Tokens.line).navigationBarsPadding().padding(12.dp)) {
             if (mode == Mode.NAVIGATING && p != null) {
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Readout("Arrive", eta(p!!.remainingS))
-                    Readout("Time", Format.duration(p!!.remainingS))
-                    Readout("Left", Format.distance(p!!.remainingM, s.units))
+                Row(Modifier.fillMaxWidth()) {
+                    Readout("Arrive", eta(p!!.remainingS), Modifier.weight(1f), size = 20.dp)
+                    Readout("Time", Format.duration(p!!.remainingS), Modifier.weight(1f), size = 20.dp)
+                    Readout("Left", Format.distance(p!!.remainingM, s.units), Modifier.weight(1f), size = 20.dp)
                 }
+                Spacer(Modifier.height(10.dp))
             } else if (mode == Mode.FREEDRIVE) {
                 val near = fix?.let { f -> cams.index.camerasNear(f.pos, 1609.0).size } ?: 0
-                Readout("Cameras within a mile", near.toString(), Modifier.weight(1f))
-            } else Spacer(Modifier.weight(1f))
-            BsIconButton(if (muted) Icons.AutoMirrored.Outlined.VolumeOff else Icons.AutoMirrored.Outlined.VolumeUp, if (muted) "Unmute" else "Mute", { NavService.send(ctx, NavService.ACTION_MUTE) }, active = muted)
-            Spacer(Modifier.width(8.dp))
-            if (mode == Mode.NAVIGATING) {
-                BsIconButton(if (overview) Icons.Outlined.Navigation else Icons.Outlined.ZoomOutMap, if (overview) "Follow" else "Overview", {
-                    overview = !overview
-                    if (overview) opt?.let { move = MapMove.Fit(BBox.of(it.route.points), bottomDp = 120) }
-                })
-                Spacer(Modifier.width(8.dp))
+                Readout("Cameras within a mile", near.toString(), size = 20.dp)
+                Spacer(Modifier.height(10.dp))
             }
-            BsButton("End", { NavService.stop(ctx); onExit() }, kind = ButtonKind.DANGER)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BsIconButton(if (muted) Icons.AutoMirrored.Outlined.VolumeOff else Icons.AutoMirrored.Outlined.VolumeUp, if (muted) "Unmute" else "Mute", { NavService.send(ctx, NavService.ACTION_MUTE) }, active = muted)
+                Spacer(Modifier.width(8.dp))
+                if (mode == Mode.NAVIGATING) {
+                    BsIconButton(if (overview) Icons.Outlined.Navigation else Icons.Outlined.ZoomOutMap, if (overview) "Follow" else "Overview", {
+                        overview = !overview
+                        if (overview) opt?.let { move = MapMove.Fit(BBox.of(it.route.points), bottomDp = 160) }
+                    })
+                    Spacer(Modifier.width(8.dp))
+                }
+                Spacer(Modifier.weight(1f))
+                BsButton("End", { NavService.stop(ctx); onExit() }, kind = ButtonKind.DANGER)
+            }
         }
     }
 }

@@ -25,7 +25,27 @@ class LocationSource(private val ctx: Context) {
     @SuppressLint("MissingPermission")
     fun start(onFix: (Fix) -> Unit, onSatellites: (Int) -> Unit = {}) {
         stop()
-        val l = LocationListener { loc -> onFix(loc.toFix()) }
+        var last: Fix? = null
+        val l = LocationListener { loc ->
+            // Some providers (and emulators) leave out speed and bearing: derive them from the last fix.
+            var f = loc.toFix()
+            val prev = last
+            if (prev != null && f.timeMs > prev.timeMs) {
+                val d = dev.nullsect0r.blindspot.core.geo.Geo.distance(prev.pos, f.pos)
+                val dt = (f.timeMs - prev.timeMs) / 1000.0
+                // Missing, or zero while clearly moving (emulators and some chipsets report 0).
+                val moving = d > 5 && dt in 0.2..10.0
+                if ((f.speedMps == null || f.speedMps == 0.0) && moving) f = f.copy(speedMps = d / dt)
+                if ((f.bearingDeg == null || (f.bearingDeg == 0.0 && moving))) f = f.copy(bearingDeg = if (d > 3) dev.nullsect0r.blindspot.core.geo.Geo.bearing(prev.pos, f.pos) else prev.bearingDeg)
+            }
+            // A duplicate of the last fix (fused and GPS both deliver it): keep the derived motion.
+            if (prev != null && dev.nullsect0r.blindspot.core.geo.Geo.distance(prev.pos, f.pos) < 1 && (f.timeMs - prev.timeMs) < 2000) {
+                f = f.copy(speedMps = f.speedMps?.takeIf { it > 0 } ?: prev.speedMps, bearingDeg = prev.bearingDeg ?: f.bearingDeg)
+                last = f; onFix(f); return@LocationListener
+            }
+            last = f
+            onFix(f)
+        }
         listener = l
         lm.requestLocationUpdates(provider, 1000L, 0f, l, Looper.getMainLooper())
         if (provider != LocationManager.GPS_PROVIDER && lm.allProviders.contains(LocationManager.GPS_PROVIDER)) {

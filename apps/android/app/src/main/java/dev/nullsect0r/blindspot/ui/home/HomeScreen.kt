@@ -98,7 +98,7 @@ fun HomeScreen(vm: HomeVm, go: (String) -> Unit, onNavigate: () -> Unit) {
         if (hasLoc) {
             src.lastKnown()?.let { if (g.nav.fix.value == null) g.nav.fix.value = it }
             if (g.nav.mode.value != dev.nullsect0r.blindspot.nav.Mode.NAVIGATING && g.nav.mode.value != dev.nullsect0r.blindspot.nav.Mode.FREEDRIVE)
-                runCatching { src.start({ g.nav.fix.value = it }) }
+                runCatching { src.start({ if (g.nav.mode.value != dev.nullsect0r.blindspot.nav.Mode.NAVIGATING && g.nav.mode.value != dev.nullsect0r.blindspot.nav.Mode.FREEDRIVE) g.nav.fix.value = it }) }
         }
         onDispose { src.stop() }
     }

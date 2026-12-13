@@ -47,7 +47,7 @@ data class NavProgress(
 class Navigator(
     val route: Route,
     private val cameraHits: List<CameraHit> = emptyList(),
-    private val offRouteM: Double = 50.0,
+    private val offRouteM: Double = 30.0,
     private val offRouteFixes: Int = 3,
     private val arriveM: Double = 25.0,
 ) {
@@ -77,7 +77,8 @@ class Navigator(
         }
         val dist = bestD
         val newAlong = cum[bestSeg] + bestT * (cum[bestSeg + 1] - cum[bestSeg])
-        val tolerance = offRouteM + fix.accuracyM.coerceAtMost(50.0)
+        // A parallel street one block away (~80 m) must count as off the route.
+        val tolerance = offRouteM + fix.accuracyM.coerceIn(0.0, 20.0)
         if (dist > tolerance) farCount++ else {
             farCount = 0
             seg = bestSeg

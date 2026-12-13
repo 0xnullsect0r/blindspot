@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -41,6 +42,9 @@ class CameraRepo(private val ctx: Context, private val packs: PackStore, private
     private val lock = Mutex()
     private var zones = ZoneSettings()
     val feedsDir = File(ctx.filesDir, "feeds").apply { mkdirs() }
+
+    /** The camera index once the first load has finished (planning must never see an empty set by accident). */
+    suspend fun loadedIndex(): CameraIndex = set.first { it.loadedAt > 0 }.index
 
     fun setZones(z: ZoneSettings) {
         if (z == zones) return

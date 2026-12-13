@@ -80,6 +80,7 @@ class NavService : LifecycleService() {
             st.progress.value = null
         } else {
             navigator = Navigator(opt!!.route, opt.hits)
+            android.util.Log.i("NavService", "navigating ${opt.kind}: ${opt.cameras} cameras, ${opt.route.points.size} points from ${opt.route.points.first()} to ${opt.route.points.last()}")
             st.mode.value = Mode.NAVIGATING
             opt.route.steps.firstOrNull()?.voice?.firstOrNull()?.let { say(it.text) }
         }
@@ -140,14 +141,15 @@ class NavService : LifecycleService() {
         rerouteJob = lifecycleScope.launch {
             try {
                 // Stops already passed are dropped: keep only those farther along than we are.
-                val plan = g.routing.plan(listOf(f.pos) + remaining, g.cameras.set.value.index, g.settings.now.plan(), f.bearingDeg)
+                val plan = g.routing.plan(listOf(f.pos) + remaining, g.cameras.loadedIndex(), g.settings.now.plan(), f.bearingDeg?.takeIf { (f.speedMps ?: 0.0) > 3 })
                 val kind = st.option.value?.kind ?: OptionKind.FEWEST
                 val opt = plan.option(kind) ?: plan.chosen
                 st.plan.value = plan; st.option.value = opt
                 navigator = Navigator(opt.route, opt.hits)
+                android.util.Log.i("NavService", "re-routed from ${f.pos} heading ${f.bearingDeg} speed ${f.speedMps} wanted $kind: " + plan.options.joinToString { "${it.kind}:${it.cameras}" } + " unavoidable " + plan.unavoidable.map { it.reason } + " -> ${opt.kind}")
                 say(getString(R.string.rerouted))
             } catch (e: Exception) {
-                // Try again after the cool-down.
+                android.util.Log.w("NavService", "re-route failed", e) // tries again after the cool-down
             } finally {
                 st.rerouting.value = false
             }

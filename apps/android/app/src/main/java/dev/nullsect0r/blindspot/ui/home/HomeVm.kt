@@ -210,7 +210,7 @@ class HomeVm(app: Application) : AndroidViewModel(app) {
         if (s.size <= 3 || s.any { it.pos == null }) return
         viewModelScope.launch {
             runCatching {
-                val order = g.routing.optimiseOrder(s.map { it.pos!! }, g.cameras.set.value.index)
+                val order = g.routing.optimiseOrder(s.map { it.pos!! }, g.cameras.loadedIndex())
                 pushUndo()
                 stops.value = order.map { p -> s.first { it.pos == p } }
                 replan()
@@ -237,7 +237,7 @@ class HomeVm(app: Application) : AndroidViewModel(app) {
             planUi.value = PlanUi.Working(PlanStage.FindingFastest)
             try {
                 val settings = g.settings.now
-                val plan = g.routing.plan(s.map { it.pos!! }, g.cameras.set.value.index, settings.plan()) { st -> planUi.value = PlanUi.Working(st) }
+                val plan = g.routing.plan(s.map { it.pos!! }, g.cameras.loadedIndex(), settings.plan()) { st -> planUi.value = PlanUi.Working(st) }
                 planUi.value = PlanUi.Ready(plan, plan.selected)
                 g.nav.plan.value = plan
                 g.nav.option.value = plan.chosen
