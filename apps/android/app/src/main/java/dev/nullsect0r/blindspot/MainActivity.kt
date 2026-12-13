@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.NavHost
@@ -67,9 +68,9 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(Unit) { for (r in routeTo) nav.navigate(r) { launchSingleTop = true } }
                 if (!s.onboarded) { Onboarding {}; return@BlindspotTheme }
                 if (showCrash) {
-                    StateView(androidx.compose.material.icons.Icons.Outlined.ErrorOutline, "Blindspot closed unexpectedly",
-                        "Sorry about that. Nothing was lost. A crash log was saved on this phone only; you can share it from Settings → About if you want to report it.",
-                        Modifier.fillMaxSize().background(Tokens.ink).statusBarsPadding(), action = "Continue", onAction = { showCrash = false })
+                    StateView(androidx.compose.material.icons.Icons.Outlined.ErrorOutline, stringResource(R.string.crash_title),
+                        stringResource(R.string.crash_body),
+                        Modifier.fillMaxSize().background(Tokens.ink).statusBarsPadding(), action = stringResource(R.string.common_continue), onAction = { showCrash = false })
                     return@BlindspotTheme
                 }
                 NavHost(nav, Routes.HOME, Modifier.fillMaxSize().background(Tokens.ink)) {
@@ -124,7 +125,7 @@ class MainActivity : ComponentActivity() {
             data?.scheme == "geo" -> {
                 val p = Coordinates.geo(data.toString())
                 val q = data.getQueryParameter("q") ?: data.schemeSpecificPart.substringAfter("q=", "").takeIf { it.isNotBlank() }
-                if (p != null) vm.directionsTo(p, q?.substringAfter('(')?.substringBefore(')')?.takeIf { it.isNotBlank() } ?: "Shared place")
+                if (p != null) vm.directionsTo(p, q?.substringAfter('(')?.substringBefore(')')?.takeIf { it.isNotBlank() } ?: getString(R.string.shared_place))
                 else if (q != null) vm.onQuery(Uri.decode(q))
             }
             i.action == Intent.ACTION_VIEW && data != null -> importGpx(data)
@@ -147,7 +148,7 @@ class MainActivity : ComponentActivity() {
                 runCatching { contentResolver.openInputStream(uri)!!.use { Gpx.parse(it.readBytes().decodeToString()) } }.getOrNull()
             } ?: return@launch
             val pts = Gpx.stops(stops)
-            if (pts.size >= 2) vm.planStops(pts.mapIndexed { idx, p -> p to if (idx == 0) "GPX start" else if (idx == pts.lastIndex) (stops.name ?: "GPX end") else null })
+            if (pts.size >= 2) vm.planStops(pts.mapIndexed { idx, p -> p to if (idx == 0) getString(R.string.gpx_start) else if (idx == pts.lastIndex) (stops.name ?: getString(R.string.gpx_end)) else null })
         }
     }
 

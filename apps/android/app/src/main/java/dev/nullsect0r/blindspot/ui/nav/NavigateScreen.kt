@@ -25,6 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -35,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.nullsect0r.blindspot.App
+import dev.nullsect0r.blindspot.R
 import dev.nullsect0r.blindspot.core.avoid.Step
 import dev.nullsect0r.blindspot.core.geo.BBox
 import dev.nullsect0r.blindspot.core.nav.AlertLevel
@@ -98,36 +101,38 @@ fun NavigateScreen(onExit: () -> Unit) {
                     Icon(Icons.Outlined.Videocam, null, Modifier.size(32.dp), tint = fg)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text((a.camera.brand ?: "Camera") + if (a.unavoidable) " · unavoidable" else "", style = Type.h3, color = fg)
-                        Text(if (a.level == AlertLevel.NEAR) "Ahead" else "In " + Format.distance(a.distanceM, s.units), style = Type.num(20.sp), color = fg)
+                        Text((a.camera.brand ?: stringResource(R.string.nav_camera)) + if (a.unavoidable) " · " + stringResource(R.string.nav_unavoidable) else "", style = Type.h3, color = fg)
+                        Text(if (a.level == AlertLevel.NEAR) stringResource(R.string.nav_alert_ahead) else stringResource(R.string.nav_alert_in, Format.distance(a.distanceM, s.units)), style = Type.num(20.sp), color = fg)
                     }
                 }
             }
             if (mode == Mode.NAVIGATING || mode == Mode.ARRIVED) ManeuverBanner(p?.next ?: p?.step, p?.toManeuverM, p?.afterNext, s.units, mode == Mode.ARRIVED)
             if (mode == Mode.FREEDRIVE) Row(Modifier.fillMaxWidth().background(Tokens.ink).border(1.dp, Tokens.line).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.DirectionsCar, null, Modifier.size(28.dp), tint = Tokens.bone); Spacer(Modifier.width(12.dp))
-                Column { Text("Free drive", style = Type.h2, color = Tokens.bone); Text("Alerts for cameras ahead, no route", style = Type.small, color = Tokens.paper) }
+                Column { Text(stringResource(R.string.free_drive), style = Type.h2, color = Tokens.bone); Text(stringResource(R.string.nav_free_drive_sub), style = Type.small, color = Tokens.paper) }
             }
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (rerouting) Chip("Re-routing around cameras", icon = Icons.Outlined.Refresh, color = Tokens.bone)
-                if (waiting) Banner("Waiting for GPS · $sats satellites in use", Icons.Outlined.GpsNotFixed)
-                if (noTts) Banner("No voice engine. Guidance is on screen; install RHVoice for spoken alerts.", Icons.Outlined.VoiceOverOff, action = "Get it",
+                if (rerouting) Chip(stringResource(R.string.nav_rerouting), icon = Icons.Outlined.Refresh, color = Tokens.bone)
+                if (waiting) Banner(pluralStringResource(R.plurals.nav_waiting_gps, sats, sats), Icons.Outlined.GpsNotFixed)
+                if (noTts) Banner(stringResource(R.string.nav_no_tts), Icons.Outlined.VoiceOverOff, action = stringResource(R.string.nav_get_it),
                     onAction = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://f-droid.org/packages/com.github.olga_yakovleva.rhvoice.android/"))) })
             }
         }
 
         // Speed and limit, bottom-left above the bar.
         if (s.showSpeed) Row(Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 170.dp).navigationBarsPadding(), verticalAlignment = Alignment.Bottom) {
-            Column(Modifier.background(Tokens.ink2).border(1.dp, Tokens.line).padding(10.dp).semantics { contentDescription = "Speed ${fix?.speedMps?.let { Format.speed(it, s.units) } ?: "unknown"} ${Format.speedUnit(s.units)}" }) {
+            val speedCd = stringResource(R.string.nav_speed_cd, fix?.speedMps?.let { Format.speed(it, s.units) } ?: stringResource(R.string.nav_speed_unknown), Format.speedUnit(s.units))
+            Column(Modifier.background(Tokens.ink2).border(1.dp, Tokens.line).padding(10.dp).semantics { contentDescription = speedCd }) {
                 Text(fix?.speedMps?.let { Format.speed(it, s.units) } ?: "–", style = Type.num(30.sp), color = Tokens.bone)
                 Label(Format.speedUnit(s.units))
             }
             p?.speedLimitKmh?.let { lim ->
                 Spacer(Modifier.width(8.dp))
                 val over = (fix?.speedMps ?: 0.0) * 3.6 > lim + 3
-                Column(Modifier.background(Tokens.bone).border(3.dp, if (over) Tokens.danger else Tokens.ink).padding(horizontal = 10.dp, vertical = 6.dp).semantics { contentDescription = "Speed limit ${Format.speedLimit(lim, s.units)}" },
+                val limitCd = stringResource(R.string.nav_speed_limit_cd, Format.speedLimit(lim, s.units))
+                Column(Modifier.background(Tokens.bone).border(3.dp, if (over) Tokens.danger else Tokens.ink).padding(horizontal = 10.dp, vertical = 6.dp).semantics { contentDescription = limitCd },
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("LIMIT", style = Type.label, color = Tokens.ink)
+                    Text(stringResource(R.string.nav_limit), style = Type.label, color = Tokens.ink)
                     Text(Format.speedLimit(lim, s.units), style = Type.num(26.sp), color = Tokens.ink)
                 }
             }
@@ -137,28 +142,28 @@ fun NavigateScreen(onExit: () -> Unit) {
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Tokens.ink).border(1.dp, Tokens.line).navigationBarsPadding().padding(12.dp)) {
             if (mode == Mode.NAVIGATING && p != null) {
                 Row(Modifier.fillMaxWidth()) {
-                    Readout("Arrive", eta(p!!.remainingS), Modifier.weight(1f), size = 20.dp)
-                    Readout("Time", Format.duration(p!!.remainingS), Modifier.weight(1f), size = 20.dp)
-                    Readout("Left", Format.distance(p!!.remainingM, s.units), Modifier.weight(1f), size = 20.dp)
+                    Readout(stringResource(R.string.nav_arrive), eta(p!!.remainingS), Modifier.weight(1f), size = 20.dp)
+                    Readout(stringResource(R.string.nav_time), Format.duration(p!!.remainingS), Modifier.weight(1f), size = 20.dp)
+                    Readout(stringResource(R.string.nav_left), Format.distance(p!!.remainingM, s.units), Modifier.weight(1f), size = 20.dp)
                 }
                 Spacer(Modifier.height(10.dp))
             } else if (mode == Mode.FREEDRIVE) {
                 val near = fix?.let { f -> cams.index.camerasNear(f.pos, 1609.0).size } ?: 0
-                Readout("Cameras within a mile", near.toString(), size = 20.dp)
+                Readout(stringResource(R.string.nav_cameras_within_mile), near.toString(), size = 20.dp)
                 Spacer(Modifier.height(10.dp))
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BsIconButton(if (muted) Icons.AutoMirrored.Outlined.VolumeOff else Icons.AutoMirrored.Outlined.VolumeUp, if (muted) "Unmute" else "Mute", { NavService.send(ctx, NavService.ACTION_MUTE) }, active = muted)
+                BsIconButton(if (muted) Icons.AutoMirrored.Outlined.VolumeOff else Icons.AutoMirrored.Outlined.VolumeUp, if (muted) stringResource(R.string.unmute) else stringResource(R.string.mute), { NavService.send(ctx, NavService.ACTION_MUTE) }, active = muted)
                 Spacer(Modifier.width(8.dp))
                 if (mode == Mode.NAVIGATING) {
-                    BsIconButton(if (overview) Icons.Outlined.Navigation else Icons.Outlined.ZoomOutMap, if (overview) "Follow" else "Overview", {
+                    BsIconButton(if (overview) Icons.Outlined.Navigation else Icons.Outlined.ZoomOutMap, if (overview) stringResource(R.string.nav_follow) else stringResource(R.string.nav_overview), {
                         overview = !overview
                         if (overview) opt?.let { move = MapMove.Fit(BBox.of(it.route.points), bottomDp = 160) }
                     })
                     Spacer(Modifier.width(8.dp))
                 }
                 Spacer(Modifier.weight(1f))
-                BsButton("End", { NavService.stop(ctx); onExit() }, kind = ButtonKind.DANGER)
+                BsButton(stringResource(R.string.end), { NavService.stop(ctx); onExit() }, kind = ButtonKind.DANGER)
             }
         }
     }
@@ -196,7 +201,7 @@ private fun ManeuverBanner(step: Step?, distM: Double?, after: Step?, units: dev
             if (arrived) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.Flag, null, Modifier.size(48.dp), tint = Tokens.bone); Spacer(Modifier.width(12.dp))
-                    Text("You have arrived", style = Type.h1, color = Tokens.bone)
+                    Text(stringResource(R.string.nav_arrived), style = Type.h1, color = Tokens.bone)
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -204,16 +209,16 @@ private fun ManeuverBanner(step: Step?, distM: Double?, after: Step?, units: dev
                     Spacer(Modifier.width(12.dp))
                     Text(distM?.let { Format.distance(it, units) } ?: "", style = Type.num(40.sp, androidx.compose.ui.text.font.FontWeight.Bold), color = Tokens.bone)
                 }
-                Text(step?.instruction ?: "Follow the route", style = Type.h3.copy(fontSize = 20.sp, lineHeight = 26.sp), color = Tokens.bone, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(step?.instruction ?: stringResource(R.string.nav_follow_route), style = Type.h3.copy(fontSize = 20.sp, lineHeight = 26.sp), color = Tokens.bone, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 if (step?.lanes?.isNotEmpty() == true) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     step.lanes.forEach { l ->
                         Box(Modifier.size(34.dp).border(1.dp, if (l.valid) Tokens.bone else Tokens.line), contentAlignment = Alignment.Center) {
-                            Icon(laneIcon(l.indications.firstOrNull()), if (l.valid) "Use this lane" else "Other lane", Modifier.size(22.dp), tint = if (l.valid) Tokens.bone else Tokens.muted)
+                            Icon(laneIcon(l.indications.firstOrNull()), if (l.valid) stringResource(R.string.nav_lane_use) else stringResource(R.string.nav_lane_other), Modifier.size(22.dp), tint = if (l.valid) Tokens.bone else Tokens.muted)
                         }
                     }
                 }
                 if (after != null && after.type != "arrive") Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Label("Then"); Spacer(Modifier.width(8.dp)); Icon(maneuverIcon(after), null, Modifier.size(20.dp), tint = Tokens.paper)
+                    Label(stringResource(R.string.nav_then)); Spacer(Modifier.width(8.dp)); Icon(maneuverIcon(after), null, Modifier.size(20.dp), tint = Tokens.paper)
                     Spacer(Modifier.width(6.dp)); Text(after.name ?: after.ref ?: "", style = Type.small, color = Tokens.paper, maxLines = 1)
                 }
             }

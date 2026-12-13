@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sharing, GPX export and QR codes -->
+    <string name="share_route_text">Route to %1$s in Blindspot:\n%2$s</string>
+    <string name="share_destination">destination</string>
+    <string name="share_route_chooser">Share route</string>
+    <string name="share_place_chooser">Share place</string>
+    <string name="share_alpr_camera">ALPR camera</string>
+    <string name="share_operated_by">(operated by %1$s)</string>
+    <string name="share_camera_chooser">Share camera</string>
+    <string name="share_open_in">Open in</string>
+    <string name="share_gpx_chooser">Share GPX</string>
+    <string name="share_qr_label">Scan to open this route</string>
+    <string name="share_qr_cd">QR code for the route link</string>
+    <string name="share_qr_note">The other phone plans it again on its own map, offline.</string>
+    <string name="share_gpx_title">Export GPX</string>
+    <string name="share_gpx_name">Name</string>
+    <string name="share_gpx_name_hint">Route name</string>
+    <string name="share_gpx_share_file">Share file</string>
+    <string name="share_gpx_open_in">Open in OsmAnd / Organic Maps</string>
+</resources>

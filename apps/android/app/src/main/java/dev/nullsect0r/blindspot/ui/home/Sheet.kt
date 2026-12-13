@@ -24,6 +24,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import dev.nullsect0r.blindspot.R
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -79,12 +81,15 @@ fun DetentSheet(
                     onDetent(target)
                 }),
         ) {
+            val sheetCd = stringResource(R.string.sheet_cd, stringResource(when (detent) { Sheet.MIN -> R.string.sheet_state_min; Sheet.PEEK -> R.string.sheet_state_peek; Sheet.FULL -> R.string.sheet_state_full }))
+            val expand = stringResource(R.string.sheet_expand)
+            val collapse = stringResource(R.string.sheet_collapse)
             Box(
                 Modifier.fillMaxWidth().height(24.dp).semantics {
-                    contentDescription = "Sheet, ${detent.name.lowercase()}"
+                    contentDescription = sheetCd
                     customActions = listOf(
-                        CustomAccessibilityAction("Expand") { onDetent(if (detent == Sheet.MIN) Sheet.PEEK else Sheet.FULL); true },
-                        CustomAccessibilityAction("Collapse") { onDetent(if (detent == Sheet.FULL) Sheet.PEEK else Sheet.MIN); true },
+                        CustomAccessibilityAction(expand) { onDetent(if (detent == Sheet.MIN) Sheet.PEEK else Sheet.FULL); true },
+                        CustomAccessibilityAction(collapse) { onDetent(if (detent == Sheet.FULL) Sheet.PEEK else Sheet.MIN); true },
                     )
                 },
                 contentAlignment = Alignment.Center,

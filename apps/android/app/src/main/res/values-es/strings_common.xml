@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_back">Atrás</string>
+    <string name="common_cancel">Cancelar</string>
+    <string name="common_clear">Borrar</string>
+    <string name="common_close">Cerrar</string>
+    <string name="common_continue">Continuar</string>
+    <string name="common_delete">Eliminar</string>
+    <string name="common_done">Listo</string>
+    <string name="common_not_now">Ahora no</string>
+    <string name="common_ok">Aceptar</string>
+    <string name="common_retry">Reintentar</string>
+    <string name="common_save">Guardar</string>
+    <string name="common_share">Compartir</string>
+    <string name="common_settings">Ajustes</string>
+    <string name="common_try_again">Intentar de nuevo</string>
+    <string name="common_undo">Deshacer</string>
+    <string name="common_update">Actualizar</string>
+    <string name="common_download">Descargar</string>
+    <string name="common_on">Sí</string>
+    <string name="common_off">No</string>
+</resources>

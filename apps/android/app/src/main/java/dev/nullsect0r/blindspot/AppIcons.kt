@@ -3,14 +3,15 @@ package dev.nullsect0r.blindspot
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import androidx.annotation.StringRes
 
 /**
  * The app-icon choice (Ari, 2026-12-12): two launcher `activity-alias`es point at MainActivity;
  * exactly one is enabled. Works the same in the github and play flavours (nothing store-specific).
  */
-enum class AppIcon(val alias: String, val label: String) {
-    DEFAULT(".LauncherDefault", "Blindspot"),
-    LINE(".LauncherLine", "Line (Arcticons style)");
+enum class AppIcon(val alias: String, @StringRes val label: Int) {
+    DEFAULT(".LauncherDefault", R.string.app_name),
+    LINE(".LauncherLine", R.string.app_icon_line);
 
     companion object {
         /** LINE is disabled in the manifest, so it is on only when explicitly enabled. */

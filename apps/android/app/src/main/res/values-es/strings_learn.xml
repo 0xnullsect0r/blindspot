@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="learn_title">Aprende</string>
+    <string name="learn_alpr_title">Qué es un ALPR</string>
+    <string name="learn_alpr_body">Un lector automático de placas (ALPR, por sus siglas en inglés) es una cámara, por lo general montada en un poste, que fotografía cada auto que pasa, lee su placa y guarda la placa, la hora y el lugar. Los sistemas más nuevos también registran la marca, el color y otras características del auto. Las lecturas se guardan en una base de datos que se puede consultar, a menudo durante semanas, y muchas agencias las comparten en una red nacional, así que una sola búsqueda puede mostrar por dónde ha pasado un auto.</string>
+    <string name="learn_matters_title">Por qué importa</string>
+    <string name="learn_matters_body">Un registro de adónde va cada auto es un registro de adónde va la gente: médicos, clínicas, lugares de culto, protestas, casas de amigos. Las lecturas se recopilan sobre todos, no solo sobre sospechosos, y el acceso suele estar poco controlado. Las lecturas erróneas han hecho que conductores inocentes sean detenidos a punta de pistola, y algunas investigaciones han encontrado agentes que consultaban estas redes por motivos personales.</string>
+    <string name="learn_works_title">¿Funciona?</string>
+    <string name="learn_works_body">Los proveedores publican casos de éxito; la evidencia independiente y revisada por pares de que las redes de ALPR reducen el delito es limitada y mixta. Cuando leas una afirmación, pregunta quién la midió y en comparación con qué.</string>
+    <string name="learn_action_title">Qué puedes hacer</string>
+    <string name="learn_action_body">Mapea las cámaras que veas (Blindspot puede enviarlas a OpenStreetMap, que usa DeFlock). Pregunta al concejo municipal qué hay instalado, quién puede hacer búsquedas, cuánto tiempo se guardan las lecturas y con quién se comparten. Las solicitudes de registros públicos funcionan. Algunas ciudades han pausado o cancelado sus contratos después de que los residentes hicieran esas preguntas.</string>
+    <string name="learn_plans_title">Cómo planea Blindspot</string>
+    <string name="learn_plans_body">Cada cámara se convierte en una zona: una cuña en la dirección hacia la que apunta (tu distancia de cámara, 70°) más un pequeño círculo alrededor del poste, o un círculo completo si se desconoce su dirección. Blindspot le pide al motor de rutas de tu teléfono la ruta más rápida, encuentra las zonas que cruza, las excluye y vuelve a pedirla, hasta que la ruta queda limpia o no hay manera de rodearlas. Un límite de desvío evita rodeos absurdos; Equilibrada cambia uno o dos minutos por cada cámara evitada. Nada de esto sale de tu teléfono.</string>
+    <string name="learn_data_title">De dónde vienen los datos</string>
+    <string name="learn_data_body">Cámaras: OpenStreetMap a través de DeFlock (actualizado cada hora en el servidor de paquetes), avistamientos verificados de colaboradores de Ghost Kit y tus propias marcas. Mapa y calles: colaboradores de OpenStreetMap (ODbL), mapa base de Protomaps y rutas de Valhalla. Puede que falten cámaras o que estén desactualizadas; usa el mapa como guía.</string>
+    <string name="learn_links_note">Los enlaces se abren en tu navegador y necesitan conexión; todo lo demás aquí funciona sin conexión.</string>
+</resources>

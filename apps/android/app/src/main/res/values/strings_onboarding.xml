@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- First-run onboarding -->
+    <string name="onboarding_step">Step %1$d of %2$d</string>
+    <string name="onboarding_intro_title">Drive around the cameras.</string>
+    <string name="onboarding_intro_body">Blindspot plans routes that avoid automated license plate readers like Flock. It compares the fastest route with one that passes the fewest cameras, and lets you choose.</string>
+    <string name="onboarding_intro_offline">Works offline: routing, the map and search run on your phone.</string>
+    <string name="onboarding_intro_private">Your location never leaves the phone. No accounts, no tracking.</string>
+    <string name="onboarding_intro_open">Free and open source (AGPL-3.0).</string>
+    <string name="onboarding_location_title">Location, only when you drive</string>
+    <string name="onboarding_location_body">Blindspot uses your location to show where you are, to start routes from there, and for turn-by-turn and camera alerts. It is used on the phone only, and never sent anywhere.</string>
+    <string name="onboarding_location_skip">You can skip this and plan by searching or tapping the map.</string>
+    <string name="onboarding_allow_location">Allow location</string>
+    <string name="onboarding_region_title">Download your state</string>
+    <string name="onboarding_region_body">One download per state holds its roads, map, search and cameras. Use Wi-Fi if you can; it carries on in the background and resumes if interrupted.</string>
+    <string name="onboarding_region_suggested">Suggested from your phone\'s time zone, not your location: %1$s.</string>
+    <string name="onboarding_region_download">Download %1$s</string>
+    <string name="onboarding_choose_later">Choose later</string>
+</resources>

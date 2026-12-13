@@ -1,5 +1,7 @@
 package dev.nullsect0r.blindspot.ui
 
+import androidx.compose.ui.res.stringResource
+import dev.nullsect0r.blindspot.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -31,7 +33,7 @@ object Routes {
 fun Screen(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().background(Tokens.ink).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            BsIconButton(Icons.AutoMirrored.Outlined.ArrowBack, "Back", onBack, filled = false)
+            BsIconButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.common_back), onBack, filled = false)
             Spacer(Modifier.width(4.dp))
             Text(title, style = Type.h2, color = Tokens.bone, modifier = Modifier.weight(1f).semantics { heading() })
             actions()

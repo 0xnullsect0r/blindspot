@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alert_camera">Cámara</string>
+    <string name="alert_brand_camera">Cámara %1$s</string>
+    <string name="alert_unavoidable">inevitable</string>
+    <string name="alert_speech_near">%1$s más adelante.</string>
+    <string name="alert_speech_in">%1$s a %2$s.</string>
+    <plurals name="spoken_feet">
+        <item quantity="one">%d pie</item>
+        <item quantity="many">%d pies</item>
+        <item quantity="other">%d pies</item>
+    </plurals>
+    <string name="spoken_quarter_mile">un cuarto de milla</string>
+    <string name="spoken_half_mile">media milla</string>
+    <string name="spoken_three_quarters_mile">tres cuartos de milla</string>
+    <plurals name="spoken_miles">
+        <item quantity="one">%d milla</item>
+        <item quantity="many">%d millas</item>
+        <item quantity="other">%d millas</item>
+    </plurals>
+    <plurals name="spoken_metres">
+        <item quantity="one">%d metro</item>
+        <item quantity="many">%d metros</item>
+        <item quantity="other">%d metros</item>
+    </plurals>
+    <string name="spoken_kilometres">%1$s kilómetros</string>
+
+    <string name="channel_navigation">Navegación y alertas de cámaras</string>
+    <string name="channel_car_connected">Auto conectado</string>
+    <string name="nav_notif_starting">Iniciando</string>
+    <string name="trip_title_to">Hacia %1$s</string>
+    <string name="bt_your_car">Tu auto</string>
+    <string name="bt_connected_title">%1$s conectado</string>
+    <string name="bt_connected_text">¿Iniciar conducción libre para recibir alertas de cámaras?</string>
+
+    <string name="channel_watched_areas">Zonas vigiladas</string>
+    <plurals name="watched_new_cameras">
+        <item quantity="one">%d cámara nueva</item>
+        <item quantity="many">%d cámaras nuevas</item>
+        <item quantity="other">%d cámaras nuevas</item>
+    </plurals>
+    <plurals name="watched_removed">
+        <item quantity="one">%d eliminada</item>
+        <item quantity="many">%d eliminadas</item>
+        <item quantity="other">%d eliminadas</item>
+    </plurals>
+    <string name="cameras_import_empty">Este archivo no tiene cámaras</string>
+
+    <string name="channel_downloads">Descargas de regiones</string>
+    <string name="packs_checking">Comprobando</string>
+    <string name="packs_downloading">Descargando</string>
+    <string name="packs_verifying">Verificando %1$s</string>
+    <string name="packs_unpacking">Descomprimiendo carreteras</string>
+    <string name="packs_progress_mb">%1$s de %2$s MB</string>
+    <string name="packs_pause">Pausar</string>
+    <string name="packs_bad_signature">La firma del paquete no coincide. No se instaló.</string>
+    <string name="packs_wrong_region">El servidor envió una región equivocada.</string>
+    <string name="packs_integrity_failed">%1$s no pasó la verificación de integridad. Se eliminó; intenta de nuevo.</string>
+    <string name="packs_download_failed">La descarga falló: %1$s</string>
+
+    <string name="routing_need_region">Descarga una región para planear rutas</string>
+    <string name="routing_need_region_named">Descarga %1$s para planear esta ruta</string>
+    <string name="routing_this_area">esta zona</string>
+
+    <string name="crash_title">Blindspot se cerró inesperadamente</string>
+    <string name="crash_body">Lo sentimos. No se perdió nada. Se guardó un registro del fallo solo en este teléfono; puedes compartirlo desde Ajustes → Acerca de si quieres reportarlo.</string>
+    <string name="shared_place">Lugar compartido</string>
+    <string name="gpx_start">Inicio del GPX</string>
+    <string name="gpx_end">Fin del GPX</string>
+    <string name="app_icon_line">Línea (estilo Arcticons)</string>
+
+    <string name="update_available">Actualización disponible</string>
+    <string name="update_available_body">Ya salió Blindspot %1$s (tienes la %2$s).</string>
+    <string name="update_downloading">Descargando</string>
+    <string name="update_installing">Instalando…</string>
+    <string name="update_up_to_date">Todo al día</string>
+    <string name="update_up_to_date_body">Tienes la versión más reciente, %1$s.</string>
+    <string name="update_failed">La actualización falló</string>
+    <string name="update_needs_permission">Android necesita tu permiso para que Blindspot instale actualizaciones.</string>
+    <string name="update_allow">Permitir</string>
+    <string name="update_later">Más tarde</string>
+    <string name="update_check_failed">No se pudo buscar actualizaciones: %1$s</string>
+    <string name="update_download_failed">La descarga falló (%1$d)</string>
+    <string name="update_checksum_mismatch">La descarga está dañada (la suma de verificación no coincide). Intenta de nuevo.</string>
+    <string name="update_cancelled">Actualización cancelada.</string>
+    <string name="update_signed_differently">Esta actualización tiene una firma distinta a la de la app instalada, así que Android la rechazó.</string>
+    <string name="update_no_storage">No hay espacio suficiente para instalar la actualización.</string>
+    <string name="update_install_failed">La instalación falló.</string>
+    <string name="update_install_failed_detail">La instalación falló: %1$s</string>
+</resources>

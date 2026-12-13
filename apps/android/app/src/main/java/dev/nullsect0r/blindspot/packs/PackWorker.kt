@@ -43,12 +43,12 @@ class PackWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
         val base = g.settings.now.packServer.trimEnd('/') + "/"
         val dir = store.dir(region).apply { mkdirs() }
         try {
-            setForeground(foreground(0, 0, "Checking"))
+            setForeground(foreground(0, 0, applicationContext.getString(R.string.packs_checking)))
             val manifestBytes = g.http.get(base + "$region/manifest.json")
             val sig = g.http.get(base + "$region/manifest.json.sig").decodeToString()
-            if (!PackStore.verifySignature(PackStore.publicKey(applicationContext), manifestBytes, sig)) throw PackException("The pack's signature doesn't match. It was not installed.")
+            if (!PackStore.verifySignature(PackStore.publicKey(applicationContext), manifestBytes, sig)) throw PackException(applicationContext.getString(R.string.packs_bad_signature))
             val manifest = store.json.decodeFromString<Manifest>(manifestBytes.decodeToString())
-            if (manifest.region != region) throw PackException("The server sent the wrong region.")
+            if (manifest.region != region) throw PackException(applicationContext.getString(R.string.packs_wrong_region))
             // A new build replaces the old one: forget files from another build.
             val old = File(dir, "manifest.json").takeIf { it.exists() }?.let { runCatching { store.json.decodeFromString<Manifest>(it.readText()) }.getOrNull() }
             if (old != null && old.build != manifest.build) File(dir, ".installed").delete()
@@ -66,10 +66,10 @@ class PackWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                     setProgressAsync(workDataOf(KEY_DONE to done + got, KEY_TOTAL to total, KEY_FILE to name))
                     notifyProgress(done + got, total, name)
                 }
-                setForeground(foreground(done + pf.size, total, "Verifying $name"))
+                setForeground(foreground(done + pf.size, total, applicationContext.getString(R.string.packs_verifying, name)))
                 if (part.length() != pf.size || PackStore.sha256(part) != pf.sha256) {
                     part.delete()
-                    throw PackException("$name failed its integrity check. It was deleted; try again.")
+                    throw PackException(applicationContext.getString(R.string.packs_integrity_failed, name))
                 }
                 target.delete(); part.renameTo(target)
                 File(dir, "$name.ok").writeText(pf.sha256)
@@ -83,7 +83,7 @@ class PackWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
             // Unpack the Valhalla tiles.
             val tar = File(dir, "valhalla.tar")
             if (tar.exists()) {
-                setForeground(foreground(total, total, "Unpacking roads"))
+                setForeground(foreground(total, total, applicationContext.getString(R.string.packs_unpacking)))
                 val list = ArrayList<String>()
                 tar.inputStream().buffered(1 shl 16).use { Tar.extract(it, store.tilesDir) { list += it } }
                 File(dir, "tiles.txt").writeText(list.joinToString("\n"))
@@ -102,7 +102,7 @@ class PackWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (runAttemptCount < 5) Result.retry() else Result.failure(workDataOf(KEY_ERROR to "Download failed: ${e.message ?: e.javaClass.simpleName}"))
+            if (runAttemptCount < 5) Result.retry() else Result.failure(workDataOf(KEY_ERROR to applicationContext.getString(R.string.packs_download_failed, e.message ?: e.javaClass.simpleName)))
         }
     }
 
@@ -110,7 +110,7 @@ class PackWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
 
     private fun notifyProgress(done: Long, total: Long, name: String) {
         val nm = applicationContext.getSystemService(NotificationManager::class.java)
-        nm.notify(NOTIF_ID, notification(done, total, "Downloading").build())
+        nm.notify(NOTIF_ID, notification(done, total, applicationContext.getString(R.string.packs_downloading)).build())
     }
 
     private fun notification(done: Long, total: Long, what: String): NotificationCompat.Builder {
@@ -120,10 +120,10 @@ class PackWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
         return NotificationCompat.Builder(applicationContext, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("$name · $what")
-            .setContentText(if (total > 0) "${mb(done)} of ${mb(total)} MB" else "")
+            .setContentText(if (total > 0) applicationContext.getString(R.string.packs_progress_mb, mb(done), mb(total)) else "")
             .setProgress(100, pct, total <= 0)
             .setOngoing(true).setOnlyAlertOnce(true).setSilent(true)
-            .addAction(0, "Pause", WorkManager.getInstance(applicationContext).createCancelPendingIntent(id))
+            .addAction(0, applicationContext.getString(R.string.packs_pause), WorkManager.getInstance(applicationContext).createCancelPendingIntent(id))
     }
 
     private fun foreground(done: Long, total: Long, what: String): ForegroundInfo {
@@ -145,7 +145,7 @@ class PackWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
 
         fun ensureChannel(ctx: Context) {
             val nm = ctx.getSystemService(NotificationManager::class.java)
-            if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(NotificationChannel(CHANNEL, "Region downloads", NotificationManager.IMPORTANCE_LOW))
+            if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(NotificationChannel(CHANNEL, ctx.getString(R.string.channel_downloads), NotificationManager.IMPORTANCE_LOW))
         }
 
         fun tag(region: String) = "pack:$region"

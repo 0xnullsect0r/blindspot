@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_step">Paso %1$d de %2$d</string>
+    <string name="onboarding_intro_title">Maneja esquivando las cámaras.</string>
+    <string name="onboarding_intro_body">Blindspot planea rutas que evitan los lectores automáticos de placas, como los de Flock. Compara la ruta más rápida con la que pasa por menos cámaras, y te deja elegir.</string>
+    <string name="onboarding_intro_offline">Funciona sin conexión: las rutas, el mapa y la búsqueda funcionan en tu teléfono.</string>
+    <string name="onboarding_intro_private">Tu ubicación nunca sale del teléfono. Sin cuentas ni rastreo.</string>
+    <string name="onboarding_intro_open">Libre y de código abierto (AGPL-3.0).</string>
+    <string name="onboarding_location_title">Ubicación, solo cuando manejas</string>
+    <string name="onboarding_location_body">Blindspot usa tu ubicación para mostrar dónde estás, para iniciar rutas desde ahí y para las indicaciones paso a paso y las alertas de cámaras. Solo se usa en el teléfono y nunca se envía a ningún lado.</string>
+    <string name="onboarding_location_skip">Puedes omitir esto y planear buscando o tocando el mapa.</string>
+    <string name="onboarding_allow_location">Permitir ubicación</string>
+    <string name="onboarding_region_title">Descarga tu estado</string>
+    <string name="onboarding_region_body">Cada estado se descarga una sola vez e incluye sus calles, mapa, búsqueda y cámaras. Usa Wi-Fi si puedes; la descarga sigue en segundo plano y se reanuda si se interrumpe.</string>
+    <string name="onboarding_region_suggested">Sugerido según la zona horaria de tu teléfono, no tu ubicación: %1$s.</string>
+    <string name="onboarding_region_download">Descargar %1$s</string>
+    <string name="onboarding_choose_later">Elegir después</string>
+</resources>

@@ -1,5 +1,7 @@
 package dev.nullsect0r.blindspot.ui.theme
 
+import androidx.compose.ui.res.stringResource
+import dev.nullsect0r.blindspot.R
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -218,7 +220,7 @@ fun ListRow(
 @Composable
 fun BsSwitch(checked: Boolean, modifier: Modifier = Modifier) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
-        Text(if (checked) "ON" else "OFF", style = Type.label, color = if (checked) T.accentBright else T.label)
+        Text(stringResource(if (checked) R.string.common_on else R.string.common_off).uppercase(java.util.Locale.getDefault()), style = Type.label, color = if (checked) T.accentBright else T.label)
         Spacer(Modifier.width(8.dp))
         Box(Modifier.size(44.dp, 24.dp).background(if (checked) T.accent else T.ink).border(1.dp, if (checked) T.accent else T.lineStrong).padding(3.dp)) {
             Box(Modifier.size(18.dp).align(if (checked) Alignment.CenterEnd else Alignment.CenterStart).background(if (checked) T.ink else T.paper))
@@ -309,7 +311,7 @@ fun BsTextField(
                     modifier = Modifier.fillMaxWidth().semantics { if (label == null) contentDescription = placeholder },
                 )
             }
-            if (value.isNotEmpty()) BsIconButton(Icons.Outlined.Close, "Clear", { onChange("") }, filled = false, tint = T.paper)
+            if (value.isNotEmpty()) BsIconButton(Icons.Outlined.Close, stringResource(R.string.common_clear), { onChange("") }, filled = false, tint = T.paper)
         }
     }
 }

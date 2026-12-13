@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_camera">Cámara</string>
+    <string name="nav_unavoidable">inevitable</string>
+    <string name="nav_alert_ahead">Adelante</string>
+    <string name="nav_alert_in">En %1$s</string>
+    <string name="nav_free_drive_sub">Alertas de cámaras adelante, sin ruta</string>
+    <string name="nav_rerouting">Recalculando para evitar cámaras</string>
+    <plurals name="nav_waiting_gps">
+        <item quantity="one">Esperando GPS · %1$d satélite en uso</item>
+        <item quantity="many">Esperando GPS · %1$d satélites en uso</item>
+        <item quantity="other">Esperando GPS · %1$d satélites en uso</item>
+    </plurals>
+    <string name="nav_no_tts">No hay motor de voz. Las indicaciones aparecen en pantalla; instala RHVoice para escuchar las alertas.</string>
+    <string name="nav_get_it">Obtenerlo</string>
+    <string name="nav_speed_cd">Velocidad %1$s %2$s</string>
+    <string name="nav_speed_unknown">desconocida</string>
+    <string name="nav_speed_limit_cd">Límite de velocidad %1$s</string>
+    <string name="nav_limit">LÍMITE</string>
+    <string name="nav_arrive">Llegada</string>
+    <string name="nav_time">Tiempo</string>
+    <string name="nav_left">Faltan</string>
+    <string name="nav_cameras_within_mile">Cámaras a menos de una milla</string>
+    <string name="nav_follow">Seguir</string>
+    <string name="nav_overview">Vista general</string>
+    <string name="nav_arrived">Llegaste a tu destino</string>
+    <string name="nav_follow_route">Sigue la ruta</string>
+    <string name="nav_lane_use">Usa este carril</string>
+    <string name="nav_lane_other">Otro carril</string>
+    <string name="nav_then">Luego</string>
+</resources>

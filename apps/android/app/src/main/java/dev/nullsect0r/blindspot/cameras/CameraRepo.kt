@@ -1,5 +1,6 @@
 package dev.nullsect0r.blindspot.cameras
 
+import dev.nullsect0r.blindspot.R
 import android.content.Context
 import dev.nullsect0r.blindspot.core.feed.CameraFeed
 import dev.nullsect0r.blindspot.core.feed.Merge
@@ -91,7 +92,7 @@ class CameraRepo(private val ctx: Context, private val packs: PackStore, private
     /** Imports a feed file (Ghost Kit or anyone's) into the app; returns how many cameras it had. */
     fun importFeed(name: String, text: String): Int {
         val r = CameraFeed.parse(text)
-        require(r.cameras.isNotEmpty()) { "No cameras in this file" }
+        require(r.cameras.isNotEmpty()) { ctx.getString(R.string.cameras_import_empty) }
         File(feedsDir, name.replace(Regex("[^A-Za-z0-9._-]"), "_").take(60) + ".geojson").writeText(text)
         reload()
         return r.cameras.size

@@ -31,6 +31,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -64,6 +66,7 @@ import kotlinx.coroutines.flow.collectLatest
 fun HomeScreen(vm: HomeVm, go: (String) -> Unit, onNavigate: () -> Unit) {
     val g = vm.g
     val ctx = LocalContext.current
+    val res = androidx.compose.ui.platform.LocalResources.current
     val haptic = LocalHapticFeedback.current
     val settings by g.settings.state.collectAsStateWithLifecycle()
     val packs by g.packs.installed.collectAsStateWithLifecycle()
@@ -173,14 +176,14 @@ fun HomeScreen(vm: HomeVm, go: (String) -> Unit, onNavigate: () -> Unit) {
                 )
                 Spacer(Modifier.width(8.dp))
                 Box {
-                    BsIconButton(Icons.Outlined.Menu, "Menu", { menu = true })
+                    BsIconButton(Icons.Outlined.Menu, stringResource(R.string.home_menu), { menu = true })
                     DropdownMenu(menu, { menu = false }, Modifier.background(Tokens.ink2).border(1.dp, Tokens.line)) {
                         listOf(
-                            Triple("Regions", Icons.Outlined.Download, Routes.REGIONS),
-                            Triple("Cameras", Icons.Outlined.Videocam, Routes.CAMERAS),
-                            Triple("Trips & exposure", Icons.Outlined.Timeline, Routes.TRIPS),
-                            Triple("Learn", Icons.Outlined.MenuBook, Routes.LEARN),
-                            Triple("Settings", Icons.Outlined.Settings, Routes.SETTINGS),
+                            Triple(stringResource(R.string.home_menu_regions), Icons.Outlined.Download, Routes.REGIONS),
+                            Triple(stringResource(R.string.home_menu_cameras), Icons.Outlined.Videocam, Routes.CAMERAS),
+                            Triple(stringResource(R.string.home_menu_trips), Icons.Outlined.Timeline, Routes.TRIPS),
+                            Triple(stringResource(R.string.home_menu_learn), Icons.Outlined.MenuBook, Routes.LEARN),
+                            Triple(stringResource(R.string.common_settings), Icons.Outlined.Settings, Routes.SETTINGS),
                         ).forEach { (t, i, r) ->
                             DropdownMenuItem({ Text(t, style = Type.body, color = Tokens.bone) }, { menu = false; go(r) }, leadingIcon = { Icon(i, null, tint = Tokens.paper) })
                         }
@@ -193,31 +196,34 @@ fun HomeScreen(vm: HomeVm, go: (String) -> Unit, onNavigate: () -> Unit) {
             if (query.isBlank()) {
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (settings.showCameras && camSet.cameras.isNotEmpty())
-                        Chip("$inView in view · ${camSet.cameras.size}", icon = Icons.Outlined.Videocam, color = Tokens.bone, modifier = Modifier.semantics { contentDescription = "$inView cameras in view, ${camSet.cameras.size} in total" })
+                    if (settings.showCameras && camSet.cameras.isNotEmpty()) {
+                        val chipCd = pluralStringResource(R.plurals.home_in_view_cd, inView, inView, camSet.cameras.size)
+                        Chip(stringResource(R.string.home_in_view, inView, camSet.cameras.size), icon = Icons.Outlined.Videocam, color = Tokens.bone, modifier = Modifier.semantics { contentDescription = chipCd })
+                    }
                     if (!online) Chip(stringResource0(R.string.offline_chip), icon = Icons.Outlined.CloudOff)
                 }
-                if (g.packs.mixedBuilds()) { Spacer(Modifier.height(8.dp)); Banner("Your regions are from different builds; cross-state routes may fail.", Icons.Outlined.Warning, action = "Update all", onAction = { packs.forEach { PackWorker.start(ctx, it.region) } }) }
-                if (locDenied) { Spacer(Modifier.height(8.dp)); Banner("Location is off. Plan by search or by tapping the map.", Icons.Outlined.LocationOff, action = "Settings", onAction = { openAppSettings(ctx) }) }
+                if (g.packs.mixedBuilds()) { Spacer(Modifier.height(8.dp)); Banner(stringResource(R.string.home_mixed_builds), Icons.Outlined.Warning, action = stringResource(R.string.home_update_all), onAction = { packs.forEach { PackWorker.start(ctx, it.region) } }) }
+                if (locDenied) { Spacer(Modifier.height(8.dp)); Banner(stringResource(R.string.home_location_off), Icons.Outlined.LocationOff, action = stringResource(R.string.common_settings), onAction = { openAppSettings(ctx) }) }
             }
             if (picking != null) {
                 Spacer(Modifier.height(8.dp))
                 Banner(
-                    "Tap the map to set ${stopLabel(picking!!, stops.size).lowercase()}",
+                    stringResource(R.string.home_tap_to_set, stopLabel(ctx, picking!!, stops.size).lowercase(java.util.Locale.getDefault())),
                     Icons.Outlined.AdsClick, tone = Tokens.accentBright,
-                    action = "Set here", onAction = { viewport?.center?.let { vm.onMapTap(it) } },
+                    action = stringResource(R.string.home_set_here), onAction = { viewport?.center?.let { vm.onMapTap(it) } },
                 )
             }
         }
 
         // Right-hand controls.
         Column(Modifier.align(Alignment.CenterEnd).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            BsIconButton(Icons.Outlined.Add, "Zoom in", { viewport?.let { vm.move.value = MapMove.To(it.center, it.zoom + 1) } })
-            BsIconButton(Icons.Outlined.Remove, "Zoom out", { viewport?.let { vm.move.value = MapMove.To(it.center, it.zoom - 1) } })
-            if ((viewport?.bearing ?: 0.0) != 0.0) BsIconButton(Icons.Outlined.Explore, "Point north", { viewport?.let { vm.move.value = MapMove.To(it.center, it.zoom) } })
-            BsIconButton(Icons.Outlined.MyLocation, "My location", {
+            BsIconButton(Icons.Outlined.Add, stringResource(R.string.home_zoom_in), { viewport?.let { vm.move.value = MapMove.To(it.center, it.zoom + 1) } })
+            BsIconButton(Icons.Outlined.Remove, stringResource(R.string.home_zoom_out), { viewport?.let { vm.move.value = MapMove.To(it.center, it.zoom - 1) } })
+            if ((viewport?.bearing ?: 0.0) != 0.0) BsIconButton(Icons.Outlined.Explore, stringResource(R.string.home_point_north), { viewport?.let { vm.move.value = MapMove.To(it.center, it.zoom) } })
+            val waitingGps = stringResource(R.string.home_waiting_gps)
+            BsIconButton(Icons.Outlined.MyLocation, stringResource(R.string.home_my_location), {
                 if (!hasLoc) permLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-                else fix?.let { vm.move.value = MapMove.To(it.pos, 15.5) } ?: run { toast = "Waiting for GPS" }
+                else fix?.let { vm.move.value = MapMove.To(it.pos, 15.5) } ?: run { toast = waitingGps }
             })
         }
 
@@ -231,18 +237,19 @@ fun HomeScreen(vm: HomeVm, go: (String) -> Unit, onNavigate: () -> Unit) {
         val readyPlan = planUi as? PlanUi.Ready
         if (!wide && sheet == Sheet.MIN && readyPlan != null && marking == null && selCam == null) {
             val o = readyPlan.plan.option(readyPlan.selected) ?: readyPlan.plan.chosen
+            val speech = optionSpeech(ctx, o)
             Row(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 84.dp)
                     .background(Tokens.ink).border(1.dp, Tokens.accent).padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)
-                    .semantics { contentDescription = optionSpeech(o) },
+                    .semantics { contentDescription = speech },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Label(optionName(o.kind), color = Tokens.accentBright)
-                    Text("${o.cameras} camera" + (if (o.cameras == 1) "" else "s") + " · " + Format.duration(o.route.durationS) + " · " + Format.distance(o.route.distanceM, settings.units),
+                    Label(optionName(ctx, o.kind), color = Tokens.accentBright)
+                    Text(pluralStringResource(R.plurals.plan_cameras_count, o.cameras, o.cameras) + " · " + Format.duration(o.route.durationS) + " · " + Format.distance(o.route.distanceM, settings.units),
                         style = Type.num(16.sp0()), color = Tokens.bone)
                 }
-                BsButton("Start", vm::start, icon = Icons.Outlined.Navigation)
+                BsButton(stringResource(R.string.plan_start), vm::start, icon = Icons.Outlined.Navigation)
             }
         }
 
@@ -252,7 +259,7 @@ fun HomeScreen(vm: HomeVm, go: (String) -> Unit, onNavigate: () -> Unit) {
                 when {
                     marking != null -> MarkCameraPanel(marking!!, camSet.brands, onDirection = { vm.marking.value = marking!!.first to it }, onSave = vm::saveMark, onCancel = { vm.marking.value = null })
                     selCam != null -> CameraDetail(selCam!!, settings.units, fix?.pos, onClose = { vm.selectedCamera.value = null },
-                        onNavigateTo = { vm.selectedCamera.value = null; vm.directionsTo(selCam!!.pos, selCam!!.brand ?: "Camera") },
+                        onNavigateTo = { vm.selectedCamera.value = null; vm.directionsTo(selCam!!.pos, selCam!!.brand ?: res.getString(R.string.home_camera)) },
                         onEdit = { go(Routes.osmEdit(selCam!!.id)) })
                     stops.isNotEmpty() -> PlanPanel(vm, settings)
                     pin != null -> PinPanel(pin!!, settings.units, fix?.pos, vm)
@@ -269,7 +276,7 @@ fun HomeScreen(vm: HomeVm, go: (String) -> Unit, onNavigate: () -> Unit) {
     }
 }
 
-fun stopLabel(i: Int, n: Int) = when (i) { 0 -> "Start"; n - 1 -> "Destination"; else -> "Stop $i" }
+fun stopLabel(ctx: android.content.Context, i: Int, n: Int) = when (i) { 0 -> ctx.getString(R.string.plan_stop_start); n - 1 -> ctx.getString(R.string.plan_stop_destination); else -> ctx.getString(R.string.plan_stop_n, i) }
 
 /** Suggested first region: from the device time zone, never from GPS (PLAN §9). */
 fun suggestedRegion(): String = when (java.util.TimeZone.getDefault().id) {
@@ -295,7 +302,7 @@ private fun SearchResults(results: List<SearchResult>, query: String, noPack: Bo
     Column(Modifier.fillMaxWidth().padding(top = 4.dp).background(Tokens.ink2).border(1.dp, Tokens.line).heightIn(max = 420.dp)) {
         if (results.isEmpty()) {
             Text(
-                if (noPack) "Download a region to search offline. Coordinates and plus codes work anywhere." else "No matches for “$query”. Try a street, a town, a ZIP or coordinates.",
+                if (noPack) stringResource(R.string.search_no_pack) else stringResource(R.string.search_no_matches, query),
                 style = Type.small, color = Tokens.paper, modifier = Modifier.padding(16.dp),
             )
         } else LazyColumn {
@@ -325,23 +332,23 @@ private fun PinPanel(pin: SearchResult, units: dev.nullsect0r.blindspot.data.Uni
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 Text(pin.name, style = Type.h2, color = Tokens.bone)
-                Text(listOfNotNull(pin.detail, me?.let { Format.distance(Geo.distance(it, pin.pos), units) + " away" }).joinToString(" · "), style = Type.small, color = Tokens.paper)
+                Text(listOfNotNull(pin.detail, me?.let { stringResource(R.string.pin_away, Format.distance(Geo.distance(it, pin.pos), units)) }).joinToString(" · "), style = Type.small, color = Tokens.paper)
                 Text(Format.coords(pin.pos.lat, pin.pos.lon), style = Type.num(13.sp0()), color = Tokens.label)
             }
-            BsIconButton(Icons.Outlined.Close, "Close", { vm.pin.value = null }, filled = false)
+            BsIconButton(Icons.Outlined.Close, stringResource(R.string.common_close), { vm.pin.value = null }, filled = false)
         }
         Spacer(Modifier.height(16.dp))
-        BsButton("Directions", { vm.directionsTo(pin.pos, pin.name) }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Directions)
+        BsButton(stringResource(R.string.pin_directions), { vm.directionsTo(pin.pos, pin.name) }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Directions)
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BsButton("Save", { vm.savePlace(PlaceKind.FAVOURITE, pin.name, pin.pos, pin.detail) }, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.BookmarkBorder)
-            BsButton("Mark camera", { vm.beginMark(pin.pos) }, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.AddAPhoto)
+            BsButton(stringResource(R.string.common_save), { vm.savePlace(PlaceKind.FAVOURITE, pin.name, pin.pos, pin.detail) }, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.BookmarkBorder)
+            BsButton(stringResource(R.string.pin_mark_camera), { vm.beginMark(pin.pos) }, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.AddAPhoto)
         }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BsButton("Home", { vm.savePlace(PlaceKind.HOME, pin.name, pin.pos, pin.detail) }, Modifier.weight(1f), kind = ButtonKind.GHOST, icon = Icons.Outlined.Home)
-            BsButton("Work", { vm.savePlace(PlaceKind.WORK, pin.name, pin.pos, pin.detail) }, Modifier.weight(1f), kind = ButtonKind.GHOST, icon = Icons.Outlined.Work)
-            BsButton("Share", { dev.nullsect0r.blindspot.ui.share.Share.place(ctx, pin.name, pin.pos) }, Modifier.weight(1f), kind = ButtonKind.GHOST, icon = Icons.Outlined.Share)
+            BsButton(stringResource(R.string.home_place_home), { vm.savePlace(PlaceKind.HOME, pin.name, pin.pos, pin.detail) }, Modifier.weight(1f), kind = ButtonKind.GHOST, icon = Icons.Outlined.Home)
+            BsButton(stringResource(R.string.home_place_work), { vm.savePlace(PlaceKind.WORK, pin.name, pin.pos, pin.detail) }, Modifier.weight(1f), kind = ButtonKind.GHOST, icon = Icons.Outlined.Work)
+            BsButton(stringResource(R.string.common_share), { dev.nullsect0r.blindspot.ui.share.Share.place(ctx, pin.name, pin.pos) }, Modifier.weight(1f), kind = ButtonKind.GHOST, icon = Icons.Outlined.Share)
         }
         Spacer(Modifier.height(16.dp))
     }
@@ -350,13 +357,13 @@ private fun PinPanel(pin: SearchResult, units: dev.nullsect0r.blindspot.data.Uni
 @Composable
 private fun NoPackPanel(region: dev.nullsect0r.blindspot.packs.RegionInfo?, onRegions: () -> Unit) {
     val ctx = LocalContext.current
-    val name = region?.name ?: "your state"
+    val name = region?.name ?: stringResource(R.string.nopack_your_state)
     StateView(
-        Icons.Outlined.Map, "No map here yet",
-        "Blindspot works offline: download $name once and search, planning and navigation all run on your phone. Nothing about where you are is sent anywhere.",
-        action = "Download $name" + (region?.size?.let { " · ${PackWorker.mb(it)} MB" } ?: ""),
+        Icons.Outlined.Map, stringResource(R.string.nopack_title),
+        stringResource(R.string.nopack_body, name),
+        action = region?.size?.let { stringResource(R.string.nopack_download_size, name, PackWorker.mb(it)) } ?: stringResource(R.string.nopack_download, name),
         onAction = { if (region != null) { PackWorker.start(ctx, region.id); onRegions() } else onRegions() },
-        secondary = "Choose another region", onSecondary = onRegions,
+        secondary = stringResource(R.string.nopack_choose_another), onSecondary = onRegions,
     )
 }
 

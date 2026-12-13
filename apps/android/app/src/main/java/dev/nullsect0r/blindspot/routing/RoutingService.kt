@@ -1,5 +1,6 @@
 package dev.nullsect0r.blindspot.routing
 
+import dev.nullsect0r.blindspot.R
 import android.content.Context
 import dev.nullsect0r.blindspot.core.avoid.AvoidancePlanner
 import dev.nullsect0r.blindspot.core.avoid.NoRouteException
@@ -31,21 +32,21 @@ class RoutingService(private val ctx: Context, private val packs: PackStore) {
     }
 
     private fun engine(): ValhallaEngine = synchronized(this) {
-        if (packs.installed.value.isEmpty()) throw NoRouteException(NoRouteReason.MISSING_PACK, "Download a region to plan routes")
+        if (packs.installed.value.isEmpty()) throw NoRouteException(NoRouteReason.MISSING_PACK, ctx.getString(R.string.routing_need_region))
         val v = valhalla ?: OnDeviceValhalla(ctx, packs.tilesDir).also { valhalla = it }
         v.engine().also { it.units = units }
     }
 
     /** Checks every stop is inside an installed pack; names the missing region otherwise. */
     fun missingRegionFor(stops: List<LatLon>): String? {
-        for (s in stops) if (packs.installedAt(s) == null) return packs.regionAt(s)?.name ?: "this area"
+        for (s in stops) if (packs.installedAt(s) == null) return packs.regionAt(s)?.name ?: ctx.getString(R.string.routing_this_area)
         return null
     }
 
     suspend fun plan(stops: List<LatLon>, index: CameraIndex, settings: PlanSettings, headingDeg: Double? = null, progress: (PlanStage) -> Unit = {}): Plan =
         withContext(Dispatchers.Default) {
             lock.withLock {
-                missingRegionFor(stops)?.let { throw NoRouteException(NoRouteReason.MISSING_PACK, "Download $it to plan this route") }
+                missingRegionFor(stops)?.let { throw NoRouteException(NoRouteReason.MISSING_PACK, ctx.getString(R.string.routing_need_region_named, it)) }
                 AvoidancePlanner(engine(), index, settings).plan(stops, headingDeg, progress)
             }
         }
