@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Line icon: transparent ground and white strokes, so it sits with Arcticons icons. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@android:color/transparent" />
+    <foreground android:drawable="@drawable/ic_launcher_line_foreground" />
+    <monochrome android:drawable="@drawable/ic_launcher_line_monochrome" />
+</adaptive-icon>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_hint">Busca lugares, código postal o coordenadas</string>
+    <string name="offline_chip">Sin conexión: todo sigue funcionando</string>
+    <string name="free_drive">Conducción libre</string>
+    <string name="watching_cameras">Vigilando cámaras por delante</string>
+    <string name="next_camera_in">Próxima cámara en %1$s</string>
+    <string name="eta_line">%1$s · faltan %2$s</string>
+    <string name="navigating">Navegando</string>
+    <string name="rerouted">Nueva ruta, sigue evitando cámaras.</string>
+    <string name="mute">Silenciar</string>
+    <string name="unmute">Activar sonido</string>
+    <string name="end">Terminar</string>
+    <string name="shortcut_home">Casa</string>
+    <string name="shortcut_home_long">Ir a casa</string>
+    <string name="shortcut_work">Trabajo</string>
+    <string name="shortcut_work_long">Ir al trabajo</string>
+    <string name="shortcut_free">Conducción libre</string>
+    <string name="shortcut_free_long">Iniciar conducción libre</string>
+</resources>

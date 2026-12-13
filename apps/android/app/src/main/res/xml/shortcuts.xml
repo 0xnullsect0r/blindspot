@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="home" android:enabled="true" android:icon="@drawable/ic_launcher_monochrome"
+        android:shortcutShortLabel="@string/shortcut_home" android:shortcutLongLabel="@string/shortcut_home_long">
+        <intent android:action="dev.nullsect0r.blindspot.GO_HOME" android:targetPackage="dev.nullsect0r.blindspot" android:targetClass="dev.nullsect0r.blindspot.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="work" android:enabled="true" android:icon="@drawable/ic_launcher_monochrome"
+        android:shortcutShortLabel="@string/shortcut_work" android:shortcutLongLabel="@string/shortcut_work_long">
+        <intent android:action="dev.nullsect0r.blindspot.GO_WORK" android:targetPackage="dev.nullsect0r.blindspot" android:targetClass="dev.nullsect0r.blindspot.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="free" android:enabled="true" android:icon="@drawable/ic_launcher_monochrome"
+        android:shortcutShortLabel="@string/shortcut_free" android:shortcutLongLabel="@string/shortcut_free_long">
+        <intent android:action="dev.nullsect0r.blindspot.START_FREE_DRIVE" android:targetPackage="dev.nullsect0r.blindspot" android:targetClass="dev.nullsect0r.blindspot.MainActivity" />
+    </shortcut>
+</shortcuts>

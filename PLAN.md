@@ -1,6 +1,6 @@
 # PLAN: Blindspot, an offline, camera-avoiding route planner for Android
 
-Status: **decided, waiting for Ari's final OK** (see §15). Do not start building until Ari approves.
+Status: **approved by Ari 2026-12-12; building.**
 
 | | |
 |---|---|
@@ -253,6 +253,13 @@ store/               Play listing text, screenshots, feature graphic
 - **Concept:** a camera's cone (a bone wedge) with the slanted route bar in `--accent` passing through the blind spot behind it, a ≥ 2-unit gap, and a short `--accent-bright` third bar. It must still read at 16 px.
 - Added to `tools/marks.py` and to `PROJECTS.md`.
 - One mark provides every icon: `logo.svg`, `maskable.svg`, the Android adaptive icon (foreground plus a monochrome themed layer, 108 dp viewport, Lapboard placement), `play-icon-512.png`, the feature graphic (`templates/banner.py`) and the site favicon set (`brand-icons.sh`).
+
+**Alternate app icon (Ari, 2026-12-12).** Settings → Appearance → App icon offers:
+
+- **Blindspot** (default): the mark above, adaptive icon with a monochrome themed layer (Android 13+ themed icons).
+- **Line**: a monochrome line-style version of the mark drawn like the Arcticons icon pack (white 1-unit strokes, round caps, transparent ground, no fill) so it sits with Ari's Arcticons home screen. It also carries a monochrome layer.
+
+Switching uses `activity-alias` entries for the launcher activity (one enabled at a time, `PackageManager.setComponentEnabledSetting` with `DONT_KILL_APP`). Both aliases ship in both flavours; nothing Play-specific is involved, and the main activity keeps every deep-link intent filter, so links and shortcuts work whichever icon is on. Verified on an emulator (launcher shows the chosen icon; themed icons on).
 
 ## 9. Polish specification (Ari: "super polished")
 

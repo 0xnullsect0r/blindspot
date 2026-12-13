@@ -1,0 +1,354 @@
+package dev.nullsect0r.blindspot.ui.map
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import dev.nullsect0r.blindspot.core.avoid.OptionKind
+import dev.nullsect0r.blindspot.core.geo.BBox
+import dev.nullsect0r.blindspot.core.geo.LatLon
+import dev.nullsect0r.blindspot.core.geo.Zones
+import dev.nullsect0r.blindspot.core.model.Camera
+import dev.nullsect0r.blindspot.core.model.CameraSource
+import dev.nullsect0r.blindspot.core.model.ZoneSettings
+import dev.nullsect0r.blindspot.core.nav.Fix
+import dev.nullsect0r.blindspot.data.MapStyle
+import dev.nullsect0r.blindspot.ui.theme.Tokens
+import kotlinx.coroutines.delay
+import org.maplibre.android.MapLibre
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapLibreMapOptions
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression.*
+import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.FillLayer
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory.*
+import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.android.style.sources.GeoJsonOptions
+import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.geojson.Feature
+import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.LineString
+import org.maplibre.geojson.Point
+import org.maplibre.geojson.Polygon
+import java.io.File
+
+data class RouteLine(val kind: OptionKind, val points: List<LatLon>, val chosen: Boolean)
+
+/** One-shot camera moves requested by the UI. */
+sealed interface MapMove {
+    data class To(val p: LatLon, val zoom: Double, val id: Long = System.nanoTime()) : MapMove
+    data class Fit(val box: BBox, val paddingDp: Int = 64, val bottomDp: Int = 320, val id: Long = System.nanoTime()) : MapMove
+}
+
+data class MapData(
+    val style: MapStyle = MapStyle.DARK,
+    val pmtiles: List<File> = emptyList(),
+    val cameras: List<Camera> = emptyList(),
+    val zones: ZoneSettings = ZoneSettings(),
+    val showCameras: Boolean = true,
+    val showCones: Boolean = true,
+    val showRoute: Boolean = true,
+    val routes: List<RouteLine> = emptyList(),
+    val routeCameraIds: Set<String> = emptySet(),
+    val stops: List<LatLon> = emptyList(),
+    val pin: LatLon? = null,
+    val me: Fix? = null,
+    /** Follow the car (navigation): tilted, heading-up, car low on screen. */
+    val follow: Boolean = false,
+    val outlines: List<BBox> = emptyList(),
+    val markPreview: Pair<LatLon, Double?>? = null,
+)
+
+data class Viewport(val center: LatLon, val zoom: Double, val box: BBox, val bearing: Double)
+
+private const val SRC_CAM = "cams"
+private const val SRC_CONES = "cones"
+private const val SRC_ROUTES = "routes"
+private const val SRC_STOPS = "stops"
+private const val SRC_ME = "me"
+private const val SRC_OUTLINE = "outline"
+private const val SRC_MARK = "mark"
+
+@Composable
+fun BsMap(
+    data: MapData,
+    move: MapMove?,
+    modifier: Modifier = Modifier,
+    onTap: (LatLon) -> Unit = {},
+    onLongPress: (LatLon) -> Unit = {},
+    onCamera: (Camera) -> Unit = {},
+    onViewport: (Viewport) -> Unit = {},
+    bottomInsetDp: Int = 0,
+) {
+    val ctx = LocalContext.current
+    val density = LocalDensity.current.density
+    val owner = LocalLifecycleOwner.current
+    var map by remember { mutableStateOf<MapLibreMap?>(null) }
+    var style by remember { mutableStateOf<Style?>(null) }
+    val tap by rememberUpdatedState(onTap)
+    val long by rememberUpdatedState(onLongPress)
+    val camTap by rememberUpdatedState(onCamera)
+    val vp by rememberUpdatedState(onViewport)
+    val camsById = remember { HashMap<String, Camera>() }
+    val styleKey = data.style to data.pmtiles.map { it.path }
+
+    val view = remember {
+        MapLibre.getInstance(ctx.applicationContext)
+        MapView(ctx, MapLibreMapOptions.createFromAttributes(ctx).textureMode(false).attributionEnabled(false).logoEnabled(false).compassEnabled(false)).apply {
+            onCreate(null)
+            getMapAsync { m ->
+                m.uiSettings.isRotateGesturesEnabled = true
+                m.uiSettings.isTiltGesturesEnabled = false
+                m.addOnMapClickListener { ll ->
+                    val pt = m.projection.toScreenLocation(ll)
+                    val box = android.graphics.RectF(pt.x - 18 * density, pt.y - 18 * density, pt.x + 18 * density, pt.y + 18 * density)
+                    val clusters = m.queryRenderedFeatures(box, "cam-cluster")
+                    if (clusters.isNotEmpty()) {
+                        m.animateCamera(CameraUpdateFactory.newLatLngZoom(ll, m.cameraPosition.zoom + 2), 300)
+                        return@addOnMapClickListener true
+                    }
+                    val cams = m.queryRenderedFeatures(box, "cam-icon")
+                    cams.firstOrNull()?.getStringProperty("id")?.let { id -> camsById[id]?.let { camTap(it); return@addOnMapClickListener true } }
+                    tap(LatLon(ll.latitude, ll.longitude)); true
+                }
+                m.addOnMapLongClickListener { ll -> long(LatLon(ll.latitude, ll.longitude)); true }
+                m.addOnCameraIdleListener {
+                    val b = m.projection.visibleRegion.latLngBounds
+                    val t = m.cameraPosition.target ?: return@addOnCameraIdleListener
+                    vp(Viewport(LatLon(t.latitude, t.longitude), m.cameraPosition.zoom,
+                        BBox(b.longitudeWest, b.latitudeSouth, b.longitudeEast, b.latitudeNorth), m.cameraPosition.bearing))
+                }
+                m.cameraPosition = CameraPosition.Builder().target(LatLng(44.0, -120.5)).zoom(5.5).build()
+                map = m
+            }
+        }
+    }
+    DisposableEffect(owner) {
+        val obs = LifecycleEventObserver { _, e ->
+            when (e) {
+                Lifecycle.Event.ON_START -> view.onStart()
+                Lifecycle.Event.ON_RESUME -> view.onResume()
+                Lifecycle.Event.ON_PAUSE -> view.onPause()
+                Lifecycle.Event.ON_STOP -> view.onStop()
+                else -> {}
+            }
+        }
+        owner.lifecycle.addObserver(obs)
+        if (owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) view.onStart()
+        if (owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) view.onResume()
+        onDispose { owner.lifecycle.removeObserver(obs); view.onPause(); view.onStop(); view.onDestroy() }
+    }
+
+    // Style: rebuilt when the map style or the set of packs changes.
+    LaunchedEffect(map, styleKey) {
+        val m = map ?: return@LaunchedEffect
+        style = null
+        val json = if (data.pmtiles.isEmpty()) MapStyles.empty(data.style) else MapStyles.build(data.style, data.pmtiles)
+        m.setStyle(Style.Builder().fromJson(json)) { s -> addOverlays(s, density); style = s }
+    }
+
+    // Cameras (clustered to zoom 11).
+    LaunchedEffect(style, data.cameras, data.showCameras, data.routeCameraIds) {
+        val s = style ?: return@LaunchedEffect
+        camsById.clear()
+        val feats = if (!data.showCameras) emptyList() else data.cameras.map { c ->
+            c.ids.forEach { camsById[it] = c }; camsById[c.id] = c
+            Feature.fromGeometry(Point.fromLngLat(c.lon, c.lat)).apply {
+                addStringProperty("id", c.id)
+                addBooleanProperty("onRoute", c.id in data.routeCameraIds)
+                addBooleanProperty("user", c.source == CameraSource.USER && c.sources.size == 1)
+            }
+        }
+        s.getSourceAs<GeoJsonSource>(SRC_CAM)?.setGeoJson(FeatureCollection.fromFeatures(feats))
+    }
+
+    // Cones from zoom 12, for cameras in view (recomputed when the view settles).
+    var view0 by remember { mutableStateOf<BBox?>(null) }
+    LaunchedEffect(style, data.cameras, data.zones, data.showCones, data.showCameras, view0) {
+        val s = style ?: return@LaunchedEffect
+        val box = view0
+        val feats = if (!data.showCones || !data.showCameras || box == null) emptyList() else {
+            val inView = data.cameras.filter { box.expand(500.0).contains(it.pos) }.take(3000)
+            inView.flatMap { c -> Zones.forCamera(c, data.zones).map { z ->
+                Feature.fromGeometry(Polygon.fromLngLats(listOf(z.closedRing().map { Point.fromLngLat(it.lon, it.lat) }))).apply { addBooleanProperty("onRoute", c.id in data.routeCameraIds) }
+            } }
+        }
+        s.getSourceAs<GeoJsonSource>(SRC_CONES)?.setGeoJson(FeatureCollection.fromFeatures(feats))
+    }
+
+    // Routes: the chosen one draws along its path (300 ms), others are dashed bone.
+    LaunchedEffect(style, data.routes, data.showRoute) {
+        val s = style ?: return@LaunchedEffect
+        val src = s.getSourceAs<GeoJsonSource>(SRC_ROUTES) ?: return@LaunchedEffect
+        fun fc(frac: Double) = FeatureCollection.fromFeatures(if (!data.showRoute) emptyList() else data.routes.sortedBy { it.chosen }.map { r ->
+            val n = if (r.chosen) maxOf(2, (r.points.size * frac).toInt()) else r.points.size
+            Feature.fromGeometry(LineString.fromLngLats(r.points.take(n).map { Point.fromLngLat(it.lon, it.lat) })).apply {
+                addBooleanProperty("chosen", r.chosen); addStringProperty("kind", r.kind.name)
+            }
+        })
+        val reduced = android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        if (!reduced && data.routes.any { it.chosen && it.points.size > 20 }) {
+            for (i in 1..10) { src.setGeoJson(fc(i / 10.0)); delay(30) }
+        } else src.setGeoJson(fc(1.0))
+    }
+
+    LaunchedEffect(style, data.stops, data.pin) {
+        val s = style ?: return@LaunchedEffect
+        val feats = data.stops.mapIndexed { i, p ->
+            Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).apply {
+                addStringProperty("icon", when (i) { 0 -> "stop-S"; data.stops.lastIndex -> "stop-D"; else -> "stop-$i" })
+            }
+        } + listOfNotNull(data.pin?.let { p -> Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).apply { addStringProperty("icon", "pin") } })
+        data.stops.indices.forEach { i -> if (i in 1 until data.stops.lastIndex && s.getImage("stop-$i") == null) s.addImage("stop-$i", MapIcons.stop(density, 'V', "$i")) }
+        s.getSourceAs<GeoJsonSource>(SRC_STOPS)?.setGeoJson(FeatureCollection.fromFeatures(feats))
+    }
+
+    LaunchedEffect(style, data.me) {
+        val s = style ?: return@LaunchedEffect
+        val f = data.me
+        s.getSourceAs<GeoJsonSource>(SRC_ME)?.setGeoJson(
+            if (f == null) FeatureCollection.fromFeatures(emptyList())
+            else FeatureCollection.fromFeature(Feature.fromGeometry(Point.fromLngLat(f.pos.lon, f.pos.lat)).apply { addNumberProperty("h", f.bearingDeg ?: 0.0) }),
+        )
+    }
+
+    LaunchedEffect(style, data.outlines) {
+        val s = style ?: return@LaunchedEffect
+        s.getSourceAs<GeoJsonSource>(SRC_OUTLINE)?.setGeoJson(FeatureCollection.fromFeatures(data.outlines.map { b ->
+            Feature.fromGeometry(Polygon.fromLngLats(listOf(listOf(Point.fromLngLat(b.west, b.south), Point.fromLngLat(b.east, b.south), Point.fromLngLat(b.east, b.north), Point.fromLngLat(b.west, b.north), Point.fromLngLat(b.west, b.south)))))
+        }))
+    }
+
+    LaunchedEffect(style, data.markPreview, data.zones) {
+        val s = style ?: return@LaunchedEffect
+        val mp = data.markPreview
+        val feats = if (mp == null) emptyList() else Zones.forCamera(Camera("preview", mp.first, listOfNotNull(mp.second)), data.zones).map { z ->
+            Feature.fromGeometry(Polygon.fromLngLats(listOf(z.closedRing().map { Point.fromLngLat(it.lon, it.lat) })))
+        }
+        s.getSourceAs<GeoJsonSource>(SRC_MARK)?.setGeoJson(FeatureCollection.fromFeatures(feats))
+    }
+
+    // Camera moves.
+    LaunchedEffect(map, move) {
+        val m = map ?: return@LaunchedEffect
+        when (val mv = move) {
+            is MapMove.To -> m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(mv.p.lat, mv.p.lon), mv.zoom), 300)
+            is MapMove.Fit -> {
+                val b = mv.box
+                if (b.east - b.west < 1e-6 && b.north - b.south < 1e-6) m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(b.south, b.west), 15.0), 300)
+                else m.animateCamera(CameraUpdateFactory.newLatLngBounds(
+                    LatLngBounds.from(b.north, b.east, b.south, b.west),
+                    (mv.paddingDp * density).toInt(), (mv.paddingDp * density + 40 * density).toInt(), (mv.paddingDp * density).toInt(), (mv.bottomDp * density).toInt(),
+                ), 300)
+            }
+            null -> {}
+        }
+    }
+
+    // Follow mode (navigation).
+    LaunchedEffect(map, data.follow, data.me) {
+        val m = map ?: return@LaunchedEffect
+        val f = data.me ?: return@LaunchedEffect
+        if (!data.follow) return@LaunchedEffect
+        val h = view.height.takeIf { it > 0 } ?: return@LaunchedEffect
+        val sp = f.speedMps ?: 0.0
+        val zoom = when { sp > 25 -> 15.0; sp > 15 -> 15.8; sp > 7 -> 16.4; else -> 16.8 }
+        m.animateCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder()
+            .target(LatLng(f.pos.lat, f.pos.lon)).zoom(zoom)
+            .bearing(f.bearingDeg?.takeIf { sp > 2 } ?: m.cameraPosition.bearing)
+            .tilt(45.0).padding(0.0, h * 0.35, 0.0, 0.0).build()), 900)
+    }
+    LaunchedEffect(map, data.follow) {
+        val m = map ?: return@LaunchedEffect
+        m.uiSettings.isTiltGesturesEnabled = false
+        if (!data.follow) m.animateCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder(m.cameraPosition).tilt(0.0).padding(0.0, 0.0, 0.0, 0.0).build()), 300)
+    }
+
+    AndroidView({ view }, modifier)
+    // Report the viewport for cones.
+    LaunchedEffect(map) {
+        val m = map ?: return@LaunchedEffect
+        m.addOnCameraIdleListener {
+            if (m.cameraPosition.zoom >= 12) {
+                val b = m.projection.visibleRegion.latLngBounds
+                view0 = BBox(b.longitudeWest, b.latitudeSouth, b.longitudeEast, b.latitudeNorth)
+            } else view0 = null
+        }
+    }
+}
+
+private fun c(color: androidx.compose.ui.graphics.Color) = color.toArgb()
+
+private fun addOverlays(s: Style, d: Float) {
+    val t = Tokens
+    s.addImage("cam", MapIcons.camera(d))
+    s.addImage("cam-user", MapIcons.camera(d, user = true))
+    s.addImage("puck", MapIcons.puck(d))
+    s.addImage("stop-S", MapIcons.stop(d, 'S'))
+    s.addImage("stop-D", MapIcons.stop(d, 'D'))
+    s.addImage("pin", MapIcons.pin(d))
+
+    s.addSource(GeoJsonSource(SRC_OUTLINE))
+    s.addLayer(LineLayer("outline-line", SRC_OUTLINE).withProperties(lineColor(c(t.lineStrong)), lineWidth(1.5f), lineDasharray(arrayOf(4f, 3f))))
+
+    s.addSource(GeoJsonSource(SRC_CONES))
+    s.addLayer(FillLayer("cones-fill", SRC_CONES).withProperties(fillColor(c(t.danger)), fillOpacity(switchCase(get("onRoute"), literal(0.32f), literal(0.16f)))).apply { minZoom = 12f })
+    s.addLayer(LineLayer("cones-line", SRC_CONES).withProperties(lineColor(c(t.danger)), lineWidth(1f), lineOpacity(0.7f)).apply { minZoom = 12f })
+
+    s.addSource(GeoJsonSource(SRC_ROUTES))
+    s.addLayer(LineLayer("route-alt", SRC_ROUTES).withFilter(not(get("chosen"))).withProperties(
+        lineColor(c(t.paper)), lineWidth(interpolate(linear(), zoom(), stop(8, 2f), stop(16, 5f))), lineDasharray(arrayOf(2f, 1.5f)), lineJoin(Property.LINE_JOIN_ROUND)))
+    s.addLayer(LineLayer("route-casing", SRC_ROUTES).withFilter(get("chosen")).withProperties(
+        lineColor(c(t.ink)), lineWidth(interpolate(linear(), zoom(), stop(8, 6f), stop(16, 12f))), lineJoin(Property.LINE_JOIN_ROUND), lineCap(Property.LINE_CAP_ROUND)))
+    s.addLayer(LineLayer("route-chosen", SRC_ROUTES).withFilter(get("chosen")).withProperties(
+        lineColor(c(t.accent)), lineWidth(interpolate(linear(), zoom(), stop(8, 3.5f), stop(16, 8f))), lineJoin(Property.LINE_JOIN_ROUND), lineCap(Property.LINE_CAP_ROUND)))
+
+    s.addSource(GeoJsonSource(SRC_MARK))
+    s.addLayer(FillLayer("mark-fill", SRC_MARK).withProperties(fillColor(c(t.danger)), fillOpacity(0.25f)))
+    s.addLayer(LineLayer("mark-line", SRC_MARK).withProperties(lineColor(c(t.danger)), lineWidth(1.5f), lineDasharray(arrayOf(2f, 2f))))
+
+    s.addSource(GeoJsonSource(SRC_CAM, GeoJsonOptions().withCluster(true).withClusterMaxZoom(11).withClusterRadius(48)))
+    // Clusters: size and fill step at 5 / 20 / 50 (FlockHopper), with the count written on them.
+    s.addLayer(CircleLayer("cam-cluster", SRC_CAM).withFilter(has("point_count")).withProperties(
+        circleColor(c(t.ink2)),
+        circleStrokeColor(c(t.danger)),
+        circleStrokeWidth(step(get("point_count"), literal(1.5f), stop(5, 2f), stop(20, 3f), stop(50, 4f))),
+        circleRadius(step(get("point_count"), literal(13f), stop(5, 16f), stop(20, 20f), stop(50, 25f))),
+    ))
+    s.addLayer(SymbolLayer("cam-count", SRC_CAM).withFilter(has("point_count")).withProperties(
+        textField(toString(get("point_count_abbreviated"))), textFont(arrayOf("Noto Sans Medium")), textSize(12f), textColor(c(t.bone)), textAllowOverlap(true)))
+    // The static ring that stands in for FlockHopper's REC pulse, and a stronger ring for cameras on the chosen route.
+    s.addLayer(CircleLayer("cam-ring", SRC_CAM).withFilter(not(has("point_count"))).withProperties(
+        circleRadius(switchCase(get("onRoute"), literal(17f), literal(14f))), circleColor(c(t.danger)), circleOpacity(0f),
+        circleStrokeColor(switchCase(get("onRoute"), literal(c(t.bone)), literal(c(t.danger)))),
+        circleStrokeWidth(switchCase(get("onRoute"), literal(2.5f), literal(1f))), circleStrokeOpacity(0.8f)))
+    s.addLayer(SymbolLayer("cam-icon", SRC_CAM).withFilter(not(has("point_count"))).withProperties(
+        iconImage(switchCase(get("user"), literal("cam-user"), literal("cam"))), iconAllowOverlap(true), iconIgnorePlacement(true)))
+
+    s.addSource(GeoJsonSource(SRC_STOPS))
+    s.addLayer(SymbolLayer("stops", SRC_STOPS).withProperties(iconImage(get("icon")), iconAllowOverlap(true), iconIgnorePlacement(true)))
+
+    s.addSource(GeoJsonSource(SRC_ME))
+    s.addLayer(SymbolLayer("me", SRC_ME).withProperties(iconImage("puck"), iconRotate(get("h")), iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP), iconAllowOverlap(true), iconIgnorePlacement(true)))
+}
+

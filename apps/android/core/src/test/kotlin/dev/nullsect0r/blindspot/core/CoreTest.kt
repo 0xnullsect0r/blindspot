@@ -164,3 +164,14 @@ class CoreTest {
         assertTrue("\"format\":\"osrm\"" in json)
     }
 }
+
+class AppUpdateTest {
+    @Test fun versions() {
+        kotlin.test.assertEquals(10203, dev.nullsect0r.blindspot.core.update.AppUpdate.versionCode("v1.2.3"))
+        kotlin.test.assertNull(dev.nullsect0r.blindspot.core.update.AppUpdate.versionCode("v1.2.3-rc1"))
+        kotlin.test.assertTrue(dev.nullsect0r.blindspot.core.update.AppUpdate.isNewer("v0.2.0", 100))
+        kotlin.test.assertTrue(!dev.nullsect0r.blindspot.core.update.AppUpdate.isNewer("v9.0.0", 1))
+        kotlin.test.assertEquals("Blindspot-0.2.0.apk", dev.nullsect0r.blindspot.core.update.AppUpdate.pickApk("v0.2.0", listOf("SHA256SUMS", "Blindspot-0.2.0.apk", "Blindspot-0.2.0.aab")))
+        kotlin.test.assertEquals("abc", dev.nullsect0r.blindspot.core.update.AppUpdate.sha256For("ABC  Blindspot-0.2.0.apk\ndef  x", "Blindspot-0.2.0.apk"))
+    }
+}

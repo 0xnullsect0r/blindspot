@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Blindspot mark as a line icon in the Arcticons style (Ari, 2026-12-12): the same three
+     shapes as ic_launcher_foreground, outlined with round caps and joins, no fill. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M36.4,32 L48.5,32 L38.6,76 L26.5,76Z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M62.8,32 L78.2,32 L76.468,39.7 L61.068,39.7Z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M62.278,44.1 L73.278,44.1 L81.5,76 L44.1,76Z" />
+</vector>

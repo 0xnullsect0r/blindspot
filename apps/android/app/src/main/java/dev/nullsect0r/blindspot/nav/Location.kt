@@ -1,0 +1,64 @@
+package dev.nullsect0r.blindspot.nav
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.location.GnssStatus
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Build
+import android.os.Looper
+import dev.nullsect0r.blindspot.core.geo.LatLon
+import dev.nullsect0r.blindspot.core.nav.Fix
+
+/**
+ * Location without Google Play Services (PLAN §3): AOSP's fused provider when the phone has one
+ * (microG provides it too), else raw GPS. Nothing leaves the phone.
+ */
+class LocationSource(private val ctx: Context) {
+    private val lm = ctx.getSystemService(LocationManager::class.java)
+    private var listener: LocationListener? = null
+    private var gnss: GnssStatus.Callback? = null
+
+    val provider: String get() = if (Build.VERSION.SDK_INT >= 31 && lm.allProviders.contains(LocationManager.FUSED_PROVIDER)) LocationManager.FUSED_PROVIDER else LocationManager.GPS_PROVIDER
+
+    @SuppressLint("MissingPermission")
+    fun start(onFix: (Fix) -> Unit, onSatellites: (Int) -> Unit = {}) {
+        stop()
+        val l = LocationListener { loc -> onFix(loc.toFix()) }
+        listener = l
+        lm.requestLocationUpdates(provider, 1000L, 0f, l, Looper.getMainLooper())
+        if (provider != LocationManager.GPS_PROVIDER && lm.allProviders.contains(LocationManager.GPS_PROVIDER)) {
+            // Keep the GNSS engine warm for satellite counts.
+            runCatching { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, l, Looper.getMainLooper()) }
+        }
+        val cb = object : GnssStatus.Callback() {
+            override fun onSatelliteStatusChanged(status: GnssStatus) {
+                onSatellites((0 until status.satelliteCount).count { status.usedInFix(it) })
+            }
+        }
+        gnss = cb
+        runCatching { lm.registerGnssStatusCallback(ctx.mainExecutor, cb) }
+    }
+
+    fun stop() {
+        listener?.let { lm.removeUpdates(it) }
+        gnss?.let { lm.unregisterGnssStatusCallback(it) }
+        listener = null; gnss = null
+    }
+
+    @SuppressLint("MissingPermission")
+    fun lastKnown(): Fix? = runCatching {
+        listOf(LocationManager.FUSED_PROVIDER, LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            .filter { lm.allProviders.contains(it) }
+            .mapNotNull { lm.getLastKnownLocation(it) }
+            .maxByOrNull { it.time }?.toFix()
+    }.getOrNull()
+}
+
+fun Location.toFix() = Fix(
+    LatLon(latitude, longitude), time,
+    accuracyM = if (hasAccuracy()) accuracy.toDouble() else 20.0,
+    speedMps = if (hasSpeed()) speed.toDouble() else null,
+    bearingDeg = if (hasBearing()) bearing.toDouble() else null,
+)
