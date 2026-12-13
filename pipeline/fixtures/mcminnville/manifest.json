@@ -1,0 +1,33 @@
+{
+ "schema": "blindspot-pack/1",
+ "region": "mcminnville",
+ "name": "McMinnville (fixture)",
+ "build": "2026-12-13",
+ "osm_timestamp": "2026-12-05T10:31:40Z",
+ "bbox": [
+  -123.3,
+  45.14,
+  -123.11,
+  45.28
+ ],
+ "valhalla_build": "2026-12-13-mcminnville",
+ "cameras": 5,
+ "files": {
+  "valhalla.tar": {
+   "size": 2918400,
+   "sha256": "c38ac619c6a018610d4281cb41dbe87f6ddc95ac9478062bee958fe0bbad4b09"
+  },
+  "basemap.pmtiles": {
+   "size": 2561889,
+   "sha256": "7e92e0d2d2f192c7954c8d2c9b638b66355b619f4997cf7f104d57af5570904a"
+  },
+  "search.sqlite": {
+   "size": 565248,
+   "sha256": "cf2455cb7b0b016dade5bf2966cd901910c0c20747563176bcc761bb0f6dd591"
+  },
+  "cameras.geojson.gz": {
+   "size": 419,
+   "sha256": "80d45460e6c9e48a4754b499e8ef57f2cf9ef9ce5179279ce73756180ba75d44"
+  }
+ }
+}

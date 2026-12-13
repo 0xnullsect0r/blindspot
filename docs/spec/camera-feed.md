@@ -33,6 +33,7 @@ A GeoJSON `FeatureCollection` of `Point` features (WGS84, `[lon, lat]`). Top-lev
 | `confidence` | number 0–1 | no | Default 1.0 for `osm`, 0.8 for `ghostkit`, 1.0 for `user` |
 | `last_seen` | ISO 8601 date | no | Last time someone confirmed it |
 | `verified` | boolean | no | Confirmed in person |
+| `merged_ids` | string[] | no | Set by the merge rule: every source id folded into this camera, `id` first (`["osm:node/1", "gk:7"]`) |
 
 Unknown properties are kept and ignored. A feature with a missing or invalid point is skipped,
 never fatal.
@@ -60,12 +61,19 @@ of the pack's file; it never applies a delta whose `base_build` differs from the
 
 Two cameras from different sources within **20 m** whose directions agree within **30°** (or
 either has no direction) are one camera. OSM wins on position and fields; directions are the
-union; `confidence` is the maximum; every source id is kept and shown in the detail sheet.
-Two OSM cameras are never merged with each other.
+union; `confidence` is the maximum; every source id is kept (`merged_ids`) and shown in the detail
+sheet. The winner keeps its fields and only fills fields it lacks from the other; `verified` is
+true if either is, `last_seen` is the later one. Two cameras from the same source (two OSM
+cameras, two Ghost Kit cameras) are never merged with each other; a camera absorbs at most one
+camera per other source, the nearest.
 
 ## Sources
 
-- **OSM/DeFlock**: the pipeline, hourly (deflock-data, Overpass as fallback).
+- **OSM/DeFlock**: the pipeline, hourly (deflock-data, Overpass as fallback). deflock-data's
+  public hourly US file is `https://data.dontgetflocked.com/cameras-us-hourly.geojson.gz` (plain
+  JSON despite the name; properties `osmId`, `osmType`, `direction`, `directions`, `brand`,
+  `operator`, `surveillanceZone`, `mountType`, `ref`, `startDate`, `osmTimestamp`). It does not
+  carry `model`; `last_seen` is the date of the OSM element's last edit.
 - **Ghost Kit**: `feeds/ghostkit-cameras.geojson` in the Ghost Kit repo, already in this schema.
   Verified cameras not yet in OSM. The pipeline merges it; the app can also import any feed file.
 - **User**: marks made on the phone; exported as a feed file with `source: "user"`.
