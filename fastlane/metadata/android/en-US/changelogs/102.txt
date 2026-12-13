@@ -1,0 +1,2 @@
+- Smaller downloads: native libraries are stripped (the arm64 APK is 33 MB).
+- Spanish, and every screen's text in resources.

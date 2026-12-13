@@ -44,6 +44,8 @@ android {
     productFlavors {
         create("github") { dimension = "store"; buildConfigField("String", "STORE", "\"github\"") }
         create("play") { dimension = "store"; buildConfigField("String", "STORE", "\"play\"") }
+        // F-Droid builds from source and updates the app itself: no self-updater, no install permission.
+        create("fdroid") { dimension = "store"; buildConfigField("String", "STORE", "\"fdroid\"") }
     }
 
     buildFeatures {

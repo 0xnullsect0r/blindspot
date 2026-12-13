@@ -1,0 +1,3 @@
+- The update prompt notices when you allow installs and offers Update straight away.
+- "Avoids all 2 cameras on the fastest route" instead of "100% fewer cameras".
+- Camera details show zone and mount in words; camera refresh times read "35 minutes ago".

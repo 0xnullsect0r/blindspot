@@ -128,7 +128,7 @@ fun SettingsScreen(onBack: () -> Unit, go: (String) -> Unit) {
             }
 
             Section(stringResource(R.string.settings_section_about))
-            ListRow("Blindspot ${BuildConfig.VERSION_NAME}", subtitle = if (BuildConfig.STORE == "play") "Google Play" else "GitHub", icon = Icons.Outlined.Info,
+            ListRow("Blindspot ${BuildConfig.VERSION_NAME}", subtitle = when (BuildConfig.STORE) { "play" -> "Google Play"; "fdroid" -> "F-Droid"; else -> "GitHub" }, icon = Icons.Outlined.Info,
                 onClick = { if (++taps >= 7) advanced = true })
             ListRow(stringResource(R.string.settings_check_updates), icon = Icons.Outlined.SystemUpdate, onClick = { StoreUpdates.check(ctx, manual = true) })
             ListRow(stringResource(R.string.settings_source_code), icon = Icons.Outlined.Code, onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/${BuildConfig.REPO}"))) })
