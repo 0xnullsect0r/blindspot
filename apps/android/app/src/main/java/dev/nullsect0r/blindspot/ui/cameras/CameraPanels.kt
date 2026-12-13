@@ -73,7 +73,7 @@ fun CameraDetail(c: Camera, units: Units, me: LatLon?, onClose: () -> Unit, onNa
         )
         rows.forEach { (k, v) ->
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                Label(k, Modifier.width(110.dp))
+                Label(k, Modifier.widthIn(min = 110.dp).padding(end = 8.dp))  // natural width at large font sizes
                 Text(v, style = if (k == coordsLabel) Type.num(14.sp, androidx.compose.ui.text.font.FontWeight.Normal) else Type.body, color = Tokens.bone)
             }
             Rule()

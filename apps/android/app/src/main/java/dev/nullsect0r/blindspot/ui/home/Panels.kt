@@ -115,7 +115,7 @@ fun PlanPanel(vm: HomeVm, s: AppSettings) {
                             .semantics { contentDescription = stopCd },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Label(when (i) { 0 -> stringResource(R.string.plan_label_from); stops.lastIndex -> stringResource(R.string.plan_label_to); else -> stringResource(R.string.plan_label_via, i) }, Modifier.width(56.dp))
+                        Label(when (i) { 0 -> stringResource(R.string.plan_label_from); stops.lastIndex -> stringResource(R.string.plan_label_to); else -> stringResource(R.string.plan_label_via, i) }, Modifier.widthIn(min = 56.dp).padding(end = 8.dp))  // natural width at large font sizes: FROM never wraps
                         Text(st.name.ifBlank { st.pos?.let { Format.coords(it.lat, it.lon) } ?: if (i == 0) stringResource(R.string.plan_choose_start) else stringResource(R.string.plan_choose_destination) }, style = Type.body, color = if (st.pos == null) Tokens.label else Tokens.bone, maxLines = 1, modifier = Modifier.weight(1f))
                         if (i == 0 && st.name != myLocation) BsIconButton(Icons.Outlined.MyLocation, stringResource(R.string.plan_use_my_location), { vm.useMyLocation(0) }, filled = false, tint = Tokens.paper)
                         if (i in 1 until stops.lastIndex) BsIconButton(Icons.Outlined.Close, stringResource(R.string.plan_remove_stop, i), { vm.removeStop(i) }, filled = false, tint = Tokens.paper)
@@ -168,11 +168,15 @@ fun PlanPanel(vm: HomeVm, s: AppSettings) {
                 Spacer(Modifier.height(4.dp))
                 BsButton(stringResource(R.string.plan_start), vm::start, Modifier.fillMaxWidth(), icon = Icons.Outlined.Navigation)
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BsButton("GPX", { exportOpen = true }, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.FileDownload, dense = true)
-                    BsButton(stringResource(R.string.common_share), { Share.route(ctx, stops, u.selected, s) }, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.Share, dense = true)
-                    BsButton("QR", { Share.showQr.value = Share.routeLink(ctx, stops, u.selected, s) }, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.QrCode2, dense = true)
+                // Three across; stacked when large text would cut "SHARE" to "SHA…".
+                val stack = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
+                val shareButtons: @Composable (Modifier) -> Unit = { m ->
+                    BsButton("GPX", { exportOpen = true }, m, kind = ButtonKind.SECONDARY, icon = Icons.Outlined.FileDownload, dense = true)
+                    BsButton(stringResource(R.string.common_share), { Share.route(ctx, stops, u.selected, s) }, m, kind = ButtonKind.SECONDARY, icon = Icons.Outlined.Share, dense = true)
+                    BsButton("QR", { Share.showQr.value = Share.routeLink(ctx, stops, u.selected, s) }, m, kind = ButtonKind.SECONDARY, icon = Icons.Outlined.QrCode2, dense = true)
                 }
+                if (stack) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { shareButtons(Modifier.fillMaxWidth()) }
+                else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { shareButtons(Modifier.weight(1f)) }
                 if (exportOpen) GpxDialog(stops.lastOrNull()?.name ?: "route", onDismiss = { exportOpen = false }) { name, openIn ->
                     exportOpen = false
                     Share.gpx(ctx, name, sel, stops, openIn)
