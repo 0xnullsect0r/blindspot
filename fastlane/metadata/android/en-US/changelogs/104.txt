@@ -1,0 +1,2 @@
+- Accessibility: 48 dp controls, route figures that wrap instead of clipping.
+- The "download your state" button shows its size.

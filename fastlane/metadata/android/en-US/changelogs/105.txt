@@ -1,0 +1,4 @@
+- The app opens on your position, and shared routes show the whole route.
+- Free drive from the Quick Settings tile, the shortcut or the car-connected notification no longer crashes or freezes.
+- "Open in" for GPX names OsmAnd and Organic Maps when neither is installed.
+- TalkBack reads long trips as hours and minutes; no-route messages in Spanish too.
