@@ -67,7 +67,7 @@ no Google packages), **L** = verified live. Open items are listed at the end.
 | 41 | Lock-screen notification | Done | E |
 | 42 | Custom alerts | Done | T, E |
 | 43 | Background / boot / BT auto start | BT offers a one-tap start (Android forbids silent background location starts); the tap opens the app into free drive | code (the same start path as the tile, E) |
-| 44 | CarPlay/Android Auto | Car-display contract | E |
+| 44 | CarPlay/Android Auto | Android Auto (main screen + instrument cluster, Car App Library) and the car-display contract; CarPlay out | code (Android Auto, 0.1.8); E (contract) |
 | 45 | GPX export with name | Done | T |
 | 46 | Open in OsmAnd / Organic Maps | GPX "Open in" (Blindspot excluded), a message when neither is installed | E (without either app installed; 0ffd81f) |
 | 47 | Share links, QR | Done (site `/r` page in progress) | T |

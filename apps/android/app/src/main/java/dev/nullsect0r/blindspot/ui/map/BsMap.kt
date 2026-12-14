@@ -77,6 +77,10 @@ data class MapData(
     val follow: Boolean = false,
     val outlines: List<BBox> = emptyList(),
     val markPreview: Pair<LatLon, Double?>? = null,
+    /** Follow-mode tilt: 45° on the phone, steeper on a car's cluster for the look-ahead view. */
+    val followTilt: Double = 45.0,
+    /** The part of the map the user can see, in px of the map view (a car host covers the rest with its cards); null = all. */
+    val visible: android.graphics.Rect? = null,
 )
 
 data class Viewport(val center: LatLon, val zoom: Double, val box: BBox, val bearing: Double)
@@ -99,6 +103,8 @@ fun BsMap(
     onCamera: (Camera) -> Unit = {},
     onViewport: (Viewport) -> Unit = {},
     bottomInsetDp: Int = 0,
+    /** TextureView instead of SurfaceView: needed where the map is drawn into another surface (a car screen). */
+    textureMode: Boolean = false,
 ) {
     val ctx = LocalContext.current
     val density = LocalDensity.current.density
@@ -114,7 +120,7 @@ fun BsMap(
 
     val view = remember {
         MapLibre.getInstance(ctx.applicationContext)
-        MapView(ctx, MapLibreMapOptions.createFromAttributes(ctx).textureMode(false).attributionEnabled(false).logoEnabled(false).compassEnabled(false)).apply {
+        MapView(ctx, MapLibreMapOptions.createFromAttributes(ctx).textureMode(textureMode).attributionEnabled(false).logoEnabled(false).compassEnabled(false)).apply {
             onCreate(null)
             getMapAsync { m ->
                 m.uiSettings.isRotateGesturesEnabled = true
@@ -260,10 +266,16 @@ fun BsMap(
             is MapMove.Fit -> {
                 val b = mv.box
                 if (b.east - b.west < 1e-6 && b.north - b.south < 1e-6) m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(b.south, b.west), 15.0), 300)
-                else m.animateCamera(CameraUpdateFactory.newLatLngBounds(
-                    LatLngBounds.from(b.north, b.east, b.south, b.west),
-                    (mv.paddingDp * density).toInt(), (mv.paddingDp * density + 40 * density).toInt(), (mv.paddingDp * density).toInt(), (mv.bottomDp * density).toInt(),
-                ), 300)
+                else {
+                    val pad = (mv.paddingDp * density).toInt()
+                    val v = data.visible
+                    if (v != null) m.animateCamera(CameraUpdateFactory.newLatLngBounds(LatLngBounds.from(b.north, b.east, b.south, b.west),
+                        v.left + pad, v.top + pad, (view.width - v.right).coerceAtLeast(0) + pad, (view.height - v.bottom).coerceAtLeast(0) + pad), 300)
+                    else m.animateCamera(CameraUpdateFactory.newLatLngBounds(
+                        LatLngBounds.from(b.north, b.east, b.south, b.west),
+                        pad, (mv.paddingDp * density + 40 * density).toInt(), pad, (mv.bottomDp * density).toInt(),
+                    ), 300)
+                }
             }
             null -> {}
         }
@@ -275,12 +287,16 @@ fun BsMap(
         val f = data.me ?: return@LaunchedEffect
         if (!data.follow) return@LaunchedEffect
         val h = view.height.takeIf { it > 0 } ?: return@LaunchedEffect
+        val w = view.width
         val sp = f.speedMps ?: 0.0
         val zoom = when { sp > 25 -> 15.0; sp > 15 -> 15.8; sp > 7 -> 16.4; else -> 16.8 }
+        // The car sits low in the visible part of the map, looking ahead.
+        val v = data.visible ?: android.graphics.Rect(0, 0, w, h)
+        val top = v.top + v.height() * 0.35
         m.animateCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder()
             .target(LatLng(f.pos.lat, f.pos.lon)).zoom(zoom)
             .bearing(f.bearingDeg?.takeIf { sp > 2 } ?: m.cameraPosition.bearing)
-            .tilt(45.0).padding(0.0, h * 0.35, 0.0, 0.0).build()), 900)
+            .tilt(data.followTilt).padding(v.left.toDouble(), top, (w - v.right).coerceAtLeast(0).toDouble(), (h - v.bottom).coerceAtLeast(0).toDouble()).build()), 900)
     }
     LaunchedEffect(map, data.follow) {
         val m = map ?: return@LaunchedEffect

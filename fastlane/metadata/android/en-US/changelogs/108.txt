@@ -1,0 +1,1 @@
+- Android Auto: Blindspot's map on the car screen (the whole route with its cameras) and on the instrument cluster (a tilted driver's view), turn-by-turn from the phone, camera alerts on the car, Home/Work/Free drive.

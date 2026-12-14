@@ -429,7 +429,23 @@ The audit covered the web repo snapshot plus the live site and the iPhone/Androi
 
 ## 11. Car display: interface boundary only
 
-Android Auto and CarPlay are out. A **separate car-display component** owns the car side. Blindspot publishes navigation state and accepts commands.
+**Android Auto is in (Ari, 2026-12-13; it reverses the earlier "out").** The app has a Car App Library navigation
+app (`car/auto/`, AndroidX `androidx.car.app`, no Google Play services in the APK):
+
+- **Main car screen:** Blindspot's own map drawn on the car's surface (a virtual display hosting the phone's map
+  component): the whole route with its cameras while navigating, your position otherwise; the car's turn card
+  and arrival estimate from the navigator; End and Mute; before a trip Home, Work and Free drive (planned on the
+  phone, around cameras). Camera alerts also appear as car alerts.
+- **Instrument cluster** (`FEATURE_CLUSTER`; e.g. Ari's 2026 Yukon AT4, whose cluster shows a full map for apps
+  that offer one): the same map as a driver's view, heading-up and tilted 60° with the car low, the route and
+  cameras, and the car's turn card.
+- **Every car:** the trip goes to `NavigationManager`, so cars without a cluster map still show next-turn and
+  distance on the cluster or head-up display.
+- Sideloaded builds need Android Auto's developer setting "Unknown sources"; the Play build needs Google's
+  car-app review.
+
+CarPlay stays out. The **separate car-display component** below (Wi-Fi tablet/head unit) stays as well.
+Blindspot publishes navigation state and accepts commands.
 
 The `car-contract` module and `docs/spec/car-display.md` are versioned (`contract: 1`).
 

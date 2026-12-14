@@ -124,6 +124,11 @@ dependencies {
     val bom = platform("androidx.compose:compose-bom:2025.12.00")
     implementation(bom)
     implementation("androidx.compose.material3:material3")
+    // Android Auto (Car App Library, AndroidX, open source; no Google Play services).
+    implementation("androidx.car.app:app:1.7.0")
+    // The car library brings Guava at runtime and its empty "9999.0" ListenableFuture placeholder at compile time,
+    // which hides the class WorkManager's API uses; let compile see the same Guava (not Google Play services).
+    compileOnly("com.google.guava:guava:31.1-android")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.animation:animation")
     implementation("androidx.compose.material:material-icons-extended")
