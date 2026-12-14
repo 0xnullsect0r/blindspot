@@ -138,6 +138,19 @@ class AvoidancePlannerTest {
         assertTrue(f.route.points.first() == g.at(0.0, 0.0) && f.route.points.last() == g.at(2000.0, 0.0))
     }
 
+    /** An engine that lists a slower alternate first (as Valhalla can: it orders by cost, not time). */
+    private class SlowFirst(val inner: GridEngine) : dev.nullsect0r.blindspot.core.avoid.RoutingEngine by inner {
+        override fun route(req: dev.nullsect0r.blindspot.core.avoid.RouteRequest) = inner.route(req)?.let { rs -> if (rs.size > 1) rs.sortedByDescending { it.durationS } else rs }
+    }
+
+    @Test fun fastestIsTheQuickestEvenWhenTheEngineListsAnotherFirst() {
+        val g = ladder()
+        val plan = AvoidancePlanner(SlowFirst(g), CameraIndex(emptyList(), ZoneSettings())).plan(listOf(g.at(0.0, 0.0), g.at(2000.0, 0.0)))
+        val fastest = plan.option(OptionKind.FASTEST)!!
+        assertTrue(plan.options.all { it.route.durationS >= fastest.route.durationS }, "no option is quicker than Fastest")
+        assertEquals(2000.0, fastest.route.distanceM, 1.0)
+    }
+
     @Test fun noCamerasMeansOneOption() {
         val g = ladder()
         val plan = AvoidancePlanner(g, CameraIndex(emptyList(), ZoneSettings())).plan(listOf(g.at(0.0, 0.0), g.at(2000.0, 0.0)))

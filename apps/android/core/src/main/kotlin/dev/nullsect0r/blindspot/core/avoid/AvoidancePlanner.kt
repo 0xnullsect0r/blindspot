@@ -163,8 +163,10 @@ class AvoidancePlanner(
         progress(PlanStage.FindingFastest)
         val first = engine.route(RouteRequest(listOf(a, b), alternates = 2, avoidMinorRoads = settings.avoidMinorRoads, headingDeg = heading))
             ?: throw NoRouteException(NoRouteReason.NO_ROAD, "No road connects these places")
-        val fastest = first[0]
-        val alternates = first.drop(1)
+        // Valhalla lists its lowest-cost route first, which isn't always the quickest: "Fastest" is the quickest
+        // (else an alternate could make Balanced faster than Fastest).
+        val fastest = first.minBy { it.durationS }
+        val alternates = first.filter { it !== fastest }
 
         val unavoidable = LinkedHashMap<String, Unavoidable>()
         index.zonesContaining(a).forEach { unavoidable.putIfAbsent(it.camera.id, Unavoidable(it.camera, UnavoidableReason.AT_START)) }
