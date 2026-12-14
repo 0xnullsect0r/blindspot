@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
  * the car (NavigationManager), which is what puts turn-by-turn on the car's own cluster and head-up display.
  */
 class CarNavScreen(car: CarContext, private val g: Graph) : Screen(car), CarTripOps {
-    private val surface = CarMapSurface(car, "main") { v, input -> CarMap(g, cluster = false, visible = v, input = input, ops = this) }
+    private val surface = CarMapSurface(car, "main", debug = dev.nullsect0r.blindspot.BuildConfig.DEBUG) { v, input -> CarMap(g, cluster = false, visible = v, input = input, ops = this) }
     private val navManager = car.getCarService(NavigationManager::class.java)
     private var tripStarted = false
     private var planning: Job? = null
@@ -89,7 +89,7 @@ class CarNavScreen(car: CarContext, private val g: Graph) : Screen(car), CarTrip
         if (navigating && !tripStarted) { runCatching { navManager.navigationStarted() }; tripStarted = true }
         if (!navigating && tripStarted) { runCatching { navManager.navigationEnded() }; tripStarted = false }
         if (navigating && p != null) runCatching {
-            navManager.updateTrip(CarNavInfo.trip(p, g.nav.destName.value, g.settings.state.value.units, g.nav.rerouting.value))
+            navManager.updateTrip(CarNavInfo.trip(p, g.nav.destName.value, g.settings.state.value.units == dev.nullsect0r.blindspot.data.Units.METRIC, g.nav.rerouting.value))
         }
     }
 
@@ -170,7 +170,7 @@ class CarNavScreen(car: CarContext, private val g: Graph) : Screen(car), CarTrip
  * the trip from the main screen's NavigationManager.
  */
 class ClusterScreen(car: CarContext, private val g: Graph) : Screen(car) {
-    private val surface = CarMapSurface(car, "cluster") { v, input -> CarMap(g, cluster = true, visible = v, input = input, ops = NoOps) }
+    private val surface = CarMapSurface(car, "cluster", debug = dev.nullsect0r.blindspot.BuildConfig.DEBUG) { v, input -> CarMap(g, cluster = true, visible = v, input = input, ops = NoOps) }
 
     init {
         surface.register()

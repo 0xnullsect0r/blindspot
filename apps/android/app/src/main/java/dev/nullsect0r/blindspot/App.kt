@@ -3,6 +3,7 @@ package dev.nullsect0r.blindspot
 import android.app.Application
 import dev.nullsect0r.blindspot.cameras.CameraRepo
 import dev.nullsect0r.blindspot.cameras.WatchedAreas
+import dev.nullsect0r.blindspot.cameras.toCamera
 import dev.nullsect0r.blindspot.data.Db
 import dev.nullsect0r.blindspot.data.Http
 import dev.nullsect0r.blindspot.data.SettingsRepo
@@ -25,10 +26,10 @@ import kotlinx.coroutines.launch
 class Graph(val app: App) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val settings = SettingsRepo(app, scope)
-    val http = Http()
+    val http = Http("Blindspot-Android/${BuildConfig.VERSION_NAME}")
     val packs = PackStore(app)
     val db: Db by lazy { Db.open(app) }
-    val cameras by lazy { CameraRepo(app, packs, db, scope) }
+    val cameras by lazy { CameraRepo(app, packs, { db.cameras().userCamerasNow().map { it.toCamera() } }, scope) }
     val watched by lazy { WatchedAreas(app, db, cameras) }
     val routing = RoutingService(app, packs)
     val search = SearchRepo(packs)
@@ -61,8 +62,20 @@ class Graph(val app: App) {
     }
 }
 
-class App : Application() {
+class App : Application(), NavkitHost {
     lateinit var graph: Graph
+
+    // navkit's pack and camera-refresh workers (docs/spec/library.md).
+    override val navkitPacks get() = graph.packs
+    override val navkitHttp get() = graph.http
+    override val navkitPackServer get() = graph.settings.now.packServer
+    override val navkitNotificationIcon get() = R.drawable.ic_notification
+    override fun onPacksChanged() = graph.onPacksChanged()
+    override suspend fun onCameraDeltasFetched(changed: Boolean) {
+        if (changed) graph.cameras.reload()
+        graph.watched.check()
+        graph.lastRefresh.value = System.currentTimeMillis()
+    }
 
     override fun onCreate() {
         super.onCreate()

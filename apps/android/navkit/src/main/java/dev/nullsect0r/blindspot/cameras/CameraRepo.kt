@@ -1,6 +1,6 @@
 package dev.nullsect0r.blindspot.cameras
 
-import dev.nullsect0r.blindspot.R
+import dev.nullsect0r.blindspot.navkit.R
 import android.content.Context
 import dev.nullsect0r.blindspot.core.feed.CameraFeed
 import dev.nullsect0r.blindspot.core.feed.Merge
@@ -10,8 +10,6 @@ import dev.nullsect0r.blindspot.core.geo.LatLon
 import dev.nullsect0r.blindspot.core.model.Camera
 import dev.nullsect0r.blindspot.core.model.CameraSource
 import dev.nullsect0r.blindspot.core.model.ZoneSettings
-import dev.nullsect0r.blindspot.data.Db
-import dev.nullsect0r.blindspot.data.UserCamera
 import dev.nullsect0r.blindspot.packs.PackStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,7 +35,8 @@ data class CameraSet(
     val operators: List<String> by lazy { cameras.mapNotNull { it.operator }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key } }
 }
 
-class CameraRepo(private val ctx: Context, private val packs: PackStore, private val db: Db, private val scope: CoroutineScope) {
+/** [userCameras] supplies the user's own marks (an app's database); called on every load. */
+class CameraRepo(private val ctx: Context, private val packs: PackStore, private val userCameras: suspend () -> List<Camera>, private val scope: CoroutineScope) {
     private val _set = MutableStateFlow(CameraSet(emptyList(), ZoneSettings(), CameraIndex(emptyList(), ZoneSettings()), 0))
     val set: StateFlow<CameraSet> = _set
     private val lock = Mutex()
@@ -84,7 +83,7 @@ class CameraRepo(private val ctx: Context, private val packs: PackStore, private
         for (f in feedsDir.listFiles().orEmpty()) runCatching {
             val r = CameraFeed.parse(f.readText()); skipped += r.skipped; other += r.cameras
         }
-        val user = db.cameras().userCamerasNow().map { it.toCamera() }
+        val user = userCameras()
         val merged = Merge.merge(dedupOsm, other.distinctBy { it.id }, user)
         return CameraSet(merged, zones, CameraIndex(merged, zones), System.currentTimeMillis(), skipped)
     }
@@ -101,9 +100,3 @@ class CameraRepo(private val ctx: Context, private val packs: PackStore, private
     fun nearest(p: LatLon, radiusM: Double = 60.0): Camera? =
         set.value.index.camerasNear(p, radiusM).minByOrNull { Geo.distance(it.pos, p) }
 }
-
-fun UserCamera.toCamera() = Camera(
-    id = id, pos = LatLon(lat, lon),
-    directions = directions.split(';').mapNotNull { it.trim().toDoubleOrNull() },
-    brand = brand, operator = operator, source = CameraSource.USER, confidence = 1.0, verified = true,
-)

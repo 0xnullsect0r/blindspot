@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Blindspot"
-include(":app", ":core", ":car-contract", ":engine-valhalla")
+include(":app", ":core", ":car-contract", ":engine-valhalla", ":navkit", ":carkit")

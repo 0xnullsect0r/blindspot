@@ -274,8 +274,8 @@ class StatesScreenshotTest {
     }
 
     @Test fun plan_missing_region() {
-        planPanel(PlanUi.Failed(str(R.string.routing_need_region_named, "Washington"), NoRouteReason.MISSING_PACK))
-        compose.onNodeWithText(str(R.string.routing_need_region_named, "Washington")).assertIsDisplayed()
+        planPanel(PlanUi.Failed(str(dev.nullsect0r.blindspot.navkit.R.string.routing_need_region_named, "Washington"), NoRouteReason.MISSING_PACK))
+        compose.onNodeWithText(str(dev.nullsect0r.blindspot.navkit.R.string.routing_need_region_named, "Washington")).assertIsDisplayed()
         shot("plan_missing_region")
     }
 
@@ -387,7 +387,7 @@ class StatesScreenshotTest {
             RegionRow(RegionInfo("oregon", "Oregon", listOf(-126.388, 41.963, -116.454, 46.303), 352_000_000, 3480, "2026-12-10"), true, true, running, null, {}, {})
             RegionRow(RegionInfo("idaho", "Idaho", listOf(-117.243, 41.988, -111.043, 49.001), 120_000_000, 410, "2026-12-10"), true, false, waiting, null, {}, {})
             RegionRow(RegionInfo("washington", "Washington", listOf(-124.849, 45.543, -116.916, 49.002), 410_000_000, 2210, "2026-12-10"), true, false, null,
-                str(R.string.packs_download_failed, "signature does not match"), {}, {})
+                str(dev.nullsect0r.blindspot.navkit.R.string.packs_download_failed, "signature does not match"), {}, {})
         }
         compose.onNodeWithText(str(R.string.regions_progress_mb, "148", "352"), substring = true).assertIsDisplayed()
         compose.onNodeWithText(str(R.string.regions_waiting_connection)).assertIsDisplayed()

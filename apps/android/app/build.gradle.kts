@@ -121,6 +121,8 @@ dependencies {
     implementation(project(":core"))
     implementation(project(":engine-valhalla"))
     implementation(project(":car-contract"))
+    implementation(project(":navkit"))
+    implementation(project(":carkit"))
     val bom = platform("androidx.compose:compose-bom:2025.12.00")
     implementation(bom)
     implementation("androidx.compose.material3:material3")

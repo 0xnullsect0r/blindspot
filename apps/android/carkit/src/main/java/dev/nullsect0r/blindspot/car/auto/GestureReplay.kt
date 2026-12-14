@@ -18,7 +18,7 @@ import androidx.lifecycle.LifecycleOwner
  *   adb shell am broadcast -a dev.nullsect0r.blindspot.DEBUG_GESTURE --es g "pinch-in|pinch-out|drag|fling|drag-pinch"
  */
 object GestureReplay {
-    fun attach(ctx: Context, surface: CarMapSurface, lifecycle: Lifecycle) {
+    fun attach(ctx: Context, surface: CarMapSurface, lifecycle: Lifecycle, action: String = "dev.nullsect0r.blindspot.DEBUG_GESTURE") {
         val h = Handler(Looper.getMainLooper())
         val rx = object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
@@ -40,7 +40,7 @@ object GestureReplay {
                 }
             }
         }
-        ContextCompat.registerReceiver(ctx, rx, IntentFilter("dev.nullsect0r.blindspot.DEBUG_GESTURE"), ContextCompat.RECEIVER_EXPORTED)
+        ContextCompat.registerReceiver(ctx, rx, IntentFilter(action), ContextCompat.RECEIVER_EXPORTED)
         lifecycle.addObserver(object : DefaultLifecycleObserver { override fun onDestroy(owner: LifecycleOwner) { runCatching { ctx.unregisterReceiver(rx) } } })
     }
 }

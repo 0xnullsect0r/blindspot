@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- navkit: region packs, routing and camera import (shared by Blindspot and Lapboard). -->
+    <string name="packs_integrity_failed">%1$s failed its integrity check. It was deleted; try again.</string>
+    <string name="packs_verifying">Verifying %1$s</string>
+    <string name="packs_unpacking">Unpacking roads</string>
+    <string name="packs_pause">Pause</string>
+    <string name="packs_progress_mb">%1$s of %2$s MB</string>
+    <string name="packs_bad_signature">The pack\'s signature doesn\'t match. It was not installed.</string>
+    <string name="packs_wrong_region">The server sent the wrong region.</string>
+    <string name="channel_downloads">Region downloads</string>
+    <string name="packs_download_failed">Download failed: %1$s</string>
+    <string name="packs_checking">Checking</string>
+    <string name="packs_downloading">Downloading</string>
+    <string name="routing_need_region_named">Download %1$s to plan this route</string>
+    <string name="routing_this_area">this area</string>
+    <string name="routing_need_region">Download a region to plan routes</string>
+    <string name="cameras_import_empty">No cameras in this file</string>
+</resources>
