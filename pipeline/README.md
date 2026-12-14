@@ -33,7 +33,7 @@ Work happens under `$BUILD_ROOT` (default `~/blindspot-build`, never in the repo
   `python -m blindspot_pipeline keygen`; `keygen` refuses to overwrite. **Never commit it**
   (`*.key` is git-ignored). Back it up offline: losing it means shipping an app update with a
   new pinned key.
-- Public: `keys/pack-key.pub`, copied into the app as `app/src/main/assets/pack-key.pub`.
+- Public: `keys/pack-key.pub`, copied into the app as `apps/android/navkit/src/main/assets/pack-key.pub`.
 - `manifest.json.sig` is the base64 Ed25519 signature of `manifest.json`'s exact bytes.
   `build.sh verify <pack dir>` checks signature, sizes and hashes the way the app does.
 

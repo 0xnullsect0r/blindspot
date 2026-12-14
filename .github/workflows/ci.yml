@@ -26,7 +26,7 @@ jobs:
           restore-keys: robolectric-
       - name: NDK for stripping native libraries (Valhalla's are ~130 MB per ABI unstripped)
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" >/dev/null
-      - run: ./gradlew --no-daemon --console=plain :engine:test :core:test :car-contract:test :app:testGithubDebugUnitTest :app:lintGithubDebug
+      - run: ./gradlew --no-daemon --console=plain :engine:test :core:test :car-contract:test :navkit:testDebugUnitTest :carkit:assembleDebug :app:testGithubDebugUnitTest :app:lintGithubDebug
       - name: Screenshot tests of the designed states (Roborazzi; PNGs in app/src/test/screenshots)
         run: ./gradlew --no-daemon --console=plain :app:verifyRoborazziGithubDebug
       - run: ./gradlew --no-daemon --console=plain :app:assembleGithubRelease :app:assembleFdroidRelease && ./gradlew --no-daemon --console=plain :app:bundlePlayRelease
