@@ -1,0 +1,2 @@
+- Save any place under your own name (School, Gym…); the car offers your saved places as buttons.
+- Android Auto: only places you've set appear; Destinations is part of Blindspot's own interface.

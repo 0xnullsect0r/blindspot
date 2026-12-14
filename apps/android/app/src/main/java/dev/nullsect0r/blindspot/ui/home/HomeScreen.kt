@@ -349,6 +349,13 @@ private fun SearchResults(results: List<SearchResult>, query: String, noPack: Bo
 @Composable
 private fun PinPanel(pin: SearchResult, units: dev.nullsect0r.blindspot.data.Units, me: LatLon?, vm: HomeVm) {
     val ctx = LocalContext.current
+    // Save asks for a name ("School", "Gym"); the address stays as the detail. The car lists places by this name.
+    var naming by remember { mutableStateOf(false) }
+    if (naming) PlaceNameDialog(pin.name, onDismiss = { naming = false }) { name ->
+        naming = false
+        val custom = name.isNotBlank() && name != pin.name
+        vm.savePlace(PlaceKind.FAVOURITE, name.ifBlank { pin.name }, pin.pos, if (custom) listOfNotNull(pin.name, pin.detail).joinToString(", ") else pin.detail)
+    }
     Column(Modifier.padding(horizontal = 16.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
@@ -362,7 +369,7 @@ private fun PinPanel(pin: SearchResult, units: dev.nullsect0r.blindspot.data.Uni
         BsButton(stringResource(R.string.pin_directions), { vm.directionsTo(pin.pos, pin.name) }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Directions)
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BsButton(stringResource(R.string.common_save), { vm.savePlace(PlaceKind.FAVOURITE, pin.name, pin.pos, pin.detail) }, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.BookmarkBorder)
+            BsButton(stringResource(R.string.common_save), { naming = true }, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.BookmarkBorder)
             BsButton(stringResource(R.string.pin_mark_camera), { vm.beginMark(pin.pos) }, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.AddAPhoto)
         }
         Spacer(Modifier.height(8.dp))
@@ -390,3 +397,20 @@ internal fun NoPackPanel(region: dev.nullsect0r.blindspot.packs.RegionInfo?, onR
 
 fun Int.sp0() = androidx.compose.ui.unit.TextUnit(this.toFloat(), androidx.compose.ui.unit.TextUnitType.Sp)
 
+
+/** Name a saved place: prefilled with the address, so Save then Save keeps today's behaviour. */
+@Composable
+private fun PlaceNameDialog(default: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var name by remember { mutableStateOf(default) }
+    androidx.compose.ui.window.Dialog(onDismiss) {
+        Column(Modifier.background(Tokens.ink2).border(1.dp, Tokens.line).padding(20.dp)) {
+            Text(stringResource(R.string.place_name_title), style = Type.h3, color = Tokens.bone)
+            Spacer(Modifier.height(12.dp))
+            dev.nullsect0r.blindspot.ui.theme.BsTextField(name, { name = it }, label = stringResource(R.string.place_name_label), placeholder = stringResource(R.string.place_name_hint))
+            Spacer(Modifier.height(16.dp))
+            BsButton(stringResource(R.string.common_save), { onSave(name.trim()) }, Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+            BsButton(stringResource(R.string.common_cancel), onDismiss, Modifier.fillMaxWidth(), kind = ButtonKind.GHOST)
+        }
+    }
+}

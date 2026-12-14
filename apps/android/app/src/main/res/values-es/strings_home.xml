@@ -165,4 +165,8 @@
     <string name="sheet_state_full">completo</string>
     <string name="sheet_expand">Expandir</string>
     <string name="sheet_collapse">Contraer</string>
+
+    <string name="place_name_title">Guardar lugar</string>
+    <string name="place_name_label">Nombre</string>
+    <string name="place_name_hint">Escuela, gimnasio, un amigo…</string>
 </resources>

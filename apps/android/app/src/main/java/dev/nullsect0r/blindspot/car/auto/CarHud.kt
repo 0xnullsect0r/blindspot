@@ -1,5 +1,11 @@
 package dev.nullsect0r.blindspot.car.auto
 
+import dev.nullsect0r.blindspot.data.PlaceKind
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Place
 import android.graphics.Rect
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -75,7 +81,13 @@ data class CarHudState(
     val camerasWithinMile: Int,
     val following: Boolean,
     val overview: Boolean,
+    /** Home, Work, saved and recent places, for the Destinations panel. */
+    val places: List<CarPlace> = emptyList(),
+    val showPlaces: Boolean = false,
 )
+
+/** A place the car can start a trip to. */
+data class CarPlace(val title: String, val detail: String?, val lat: Double, val lon: Double, val kind: PlaceKind)
 
 /** What the car's buttons do (the screen wires them to the navigator). */
 interface CarHudActions {
@@ -83,12 +95,12 @@ interface CarHudActions {
     fun end()
     fun start()
     fun clear()
-    fun home()
-    fun work()
     fun freeDrive()
     fun zoom(delta: Double)
     fun recenter()
     fun toggleOverview()
+    fun toggleDestinations()
+    fun go(p: CarPlace)
 }
 
 /**
@@ -166,17 +178,50 @@ fun CarHud(st: CarHudState, visible: Rect?, act: CarHudActions) {
                             BsButton(stringResource(R.string.car_clear), act::clear, kind = ButtonKind.SECONDARY)
                         }
                     }
-                    else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    else -> if (st.showPlaces) Destinations(st, act) else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         BsButton(stringResource(R.string.free_drive), act::freeDrive, Modifier.fillMaxWidth(), icon = Icons.Outlined.DirectionsCar)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            BsButton(stringResource(R.string.home_place_home), act::home, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.Home)
-                            BsButton(stringResource(R.string.home_place_work), act::work, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.Work)
+                        // Shortcuts only for places that are set: Home, Work, then the first named places.
+                        val quick = st.places.filter { it.kind != PlaceKind.RECENT }.take(2)
+                        if (quick.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            quick.forEach { p -> BsButton(placeTitle(p), { act.go(p) }, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = placeIcon(p.kind), dense = true) }
                         }
+                        if (st.places.size > quick.size) BsButton(stringResource(R.string.car_destinations), act::toggleDestinations, Modifier.fillMaxWidth(), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.Place)
                     }
                 }
             }
         }
     }
+}
+
+/** Saved and recent places in the app's style: numbered-free rows on rules, a close control on the label. */
+@Composable
+private fun Destinations(st: CarHudState, act: CarHudActions) = Column {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        dev.nullsect0r.blindspot.ui.theme.Label(stringResource(R.string.car_destinations), Modifier.weight(1f))
+        BsIconButton(Icons.Outlined.Close, stringResource(R.string.common_close), act::toggleDestinations, filled = false)
+    }
+    if (st.places.isEmpty()) Text(stringResource(R.string.car_no_destinations), style = Type.small, color = Tokens.paper, modifier = Modifier.padding(vertical = 8.dp))
+    st.places.take(6).forEach { p ->
+        dev.nullsect0r.blindspot.ui.theme.Rule()
+        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { act.go(p) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(placeIcon(p.kind), null, Modifier.size(22.dp), tint = Tokens.paper)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(placeTitle(p), style = Type.body, color = Tokens.bone, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                p.detail?.let { Text(it, style = Type.small, color = Tokens.label, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
+            }
+        }
+    }
+}
+
+private fun placeIcon(k: PlaceKind) = when (k) { PlaceKind.HOME -> Icons.Outlined.Home; PlaceKind.WORK -> Icons.Outlined.Work; PlaceKind.RECENT -> Icons.Outlined.History; else -> Icons.Outlined.Place }
+
+/** Home and Work by their role; everything else by the name it was saved under ("School"). */
+@Composable
+private fun placeTitle(p: CarPlace) = when (p.kind) {
+    PlaceKind.HOME -> stringResource(R.string.home_place_home)
+    PlaceKind.WORK -> stringResource(R.string.home_place_work)
+    else -> p.title
 }
 
 @Composable

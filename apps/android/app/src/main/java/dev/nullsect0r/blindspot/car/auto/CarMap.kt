@@ -26,9 +26,9 @@ interface CarTripOps {
     fun end()
     fun start()
     fun clear()
-    fun home()
-    fun work()
     fun freeDrive()
+    /** Plan around cameras to a place and start guidance. */
+    fun go(lat: Double, lon: Double, name: String)
 }
 
 /**
@@ -67,6 +67,15 @@ fun CarMap(g: Graph, cluster: Boolean, visible: Rect?, input: CarInput, ops: Car
         val muted by g.nav.muted.collectAsState()
         val dest by g.nav.destName.collectAsState()
         var freeLook by input.freeLook
+        // Saved places (Home, Work, named places like "School") then recent searches; nothing that isn't set.
+        val saved by g.db.places().saved().collectAsState(emptyList())
+        val recent by g.db.places().recents().collectAsState(emptyList())
+        val places = remember(saved, recent) {
+            (saved.sortedBy { it.kind.ordinal } + recent).distinctBy { "%.4f,%.4f".format(it.lat, it.lon) }.map { p ->
+                CarPlace(p.name, if (p.kind == dev.nullsect0r.blindspot.data.PlaceKind.HOME || p.kind == dev.nullsect0r.blindspot.data.PlaceKind.WORK) p.name else p.detail, p.lat, p.lon, p.kind)
+            }
+        }
+        var showPlaces by remember { mutableStateOf(false) }
         val routing = mode == Mode.NAVIGATING || mode == Mode.ARRIVED || mode == Mode.PREVIEW
         // Main screen: whole route by default while a route is shown; the cluster always follows.
         var overview by remember { mutableStateOf(true) }
@@ -100,6 +109,7 @@ fun CarMap(g: Graph, cluster: Boolean, visible: Rect?, input: CarInput, ops: Car
                 mode = mode, progress = progress, option = opt, destName = dest, alert = alert, rerouting = rerouting, muted = muted,
                 units = s.units, camerasWithinMile = fix?.let { f -> cams.index.camerasNear(f.pos, 1609.0).size } ?: 0,
                 following = (follow || showOverview) && !freeLook, overview = showOverview,
+                places = places, showPlaces = showPlaces,
             )
             // Blindspot's interface, scaled for a screen read at arm's length.
             val d = androidx.compose.ui.platform.LocalDensity.current
@@ -110,12 +120,12 @@ fun CarMap(g: Graph, cluster: Boolean, visible: Rect?, input: CarInput, ops: Car
                 override fun end() = ops.end()
                 override fun start() = ops.start()
                 override fun clear() = ops.clear()
-                override fun home() = ops.home()
-                override fun work() = ops.work()
                 override fun freeDrive() = ops.freeDrive()
                 override fun zoom(delta: Double) { move = MapMove.ZoomBy(delta); freeLook = true }
                 override fun recenter() { freeLook = false; if (showOverview) fitRoute() }
                 override fun toggleOverview() { overview = !overview; freeLook = false; if (overview) fitRoute() }
+                override fun toggleDestinations() { showPlaces = !showPlaces }
+                override fun go(p: CarPlace) { showPlaces = false; ops.go(p.lat, p.lon, p.title) }
             })
             }
         }

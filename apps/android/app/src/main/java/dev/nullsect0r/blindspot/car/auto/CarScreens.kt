@@ -92,11 +92,10 @@ class CarNavScreen(car: CarContext, private val g: Graph) : Screen(car), CarTrip
         }
     }
 
+    // Android Auto requires one action of its own; the app icon (Blindspot's mark) is the least out of place.
+    // Everything else, Destinations included, is Blindspot's own interface on the map.
     override fun onGetTemplate(): Template = NavigationTemplate.Builder()
-        .setActionStrip(ActionStrip.Builder().addAction(
-            Action.Builder().setIcon(CarManeuvers.icon(Icons.Outlined.Place)).setTitle(carContext.getString(R.string.car_destinations))
-                .setOnClickListener { screenManager.push(DestinationsScreen(carContext, g, this)) }.build(),
-        ).build())
+        .setActionStrip(ActionStrip.Builder().addAction(Action.APP_ICON).build())
         // Android Auto delivers finger drags on the map only in its pan mode, entered from this control.
         .setMapActionStrip(ActionStrip.Builder().addAction(Action.PAN).build())
         .setPanModeListener { panning -> if (panning) surface.input.freeLook.value = true }
@@ -121,16 +120,7 @@ class CarNavScreen(car: CarContext, private val g: Graph) : Screen(car), CarTrip
     }
 
     override fun freeDrive() { NavService.send(carContext, NavService.ACTION_FREE_DRIVE) }
-    override fun home() = place(PlaceKind.HOME, R.string.home_place_home)
-    override fun work() = place(PlaceKind.WORK, R.string.home_place_work)
-
-    private fun place(kind: PlaceKind, label: Int) {
-        lifecycleScope.launch {
-            val p = g.db.places().byKind(kind)
-            if (p == null) toast(carContext.getString(R.string.home_place_unset_cd, carContext.getString(label)))
-            else planTo(LatLon(p.lat, p.lon), p.name)
-        }
-    }
+    override fun go(lat: Double, lon: Double, name: String) = planTo(LatLon(lat, lon), name)
 
     /** Plans on the phone, around cameras as the phone does, and starts guidance. */
     fun planTo(dest: LatLon, name: String) {
@@ -153,34 +143,6 @@ class CarNavScreen(car: CarContext, private val g: Graph) : Screen(car), CarTrip
     private fun toast(t: String) = CarToast.makeText(carContext, t, CarToast.LENGTH_LONG).show()
 }
 
-/** Destinations from the car: Home, Work, saved places and recent searches; picking one plans and starts. */
-class DestinationsScreen(car: CarContext, private val g: Graph, private val main: CarNavScreen) : Screen(car) {
-    private var places: List<Place>? = null
-
-    init {
-        lifecycleScope.launch {
-            val saved = g.db.places().saved().first()
-            val recent = g.db.places().recents().first()
-            places = (saved.sortedBy { it.kind.ordinal } + recent).distinctBy { "%.5f,%.5f".format(it.lat, it.lon) }.take(12)
-            invalidate()
-        }
-    }
-
-    override fun onGetTemplate(): Template {
-        val b = ListTemplate.Builder().setTitle(carContext.getString(R.string.car_destinations)).setHeaderAction(Action.BACK)
-        val list = places
-        if (list == null) return b.setLoading(true).build()
-        val items = ItemList.Builder().setNoItemsMessage(carContext.getString(R.string.car_no_destinations))
-        list.forEach { p ->
-            val title = when (p.kind) { PlaceKind.HOME -> carContext.getString(R.string.home_place_home); PlaceKind.WORK -> carContext.getString(R.string.home_place_work); else -> p.name }
-            items.addItem(Row.Builder().setTitle(title).apply { if (p.kind == PlaceKind.HOME || p.kind == PlaceKind.WORK) addText(p.name) else p.detail?.let { addText(it) } }
-                .setImage(CarIcon.Builder(CarManeuvers.icon(Icons.Outlined.Place).icon!!).build())
-                .setOnClickListener { screenManager.pop(); main.planTo(LatLon(p.lat, p.lon), p.name) }.build())
-        }
-        return b.setSingleList(items.build()).build()
-    }
-}
-
 /**
  * The instrument cluster: Blindspot's map as a driver's view (heading-up, tilted, the car low and looking
  * ahead, the route and cameras) with its own compact turn readout. The car's native cluster readouts get
@@ -201,7 +163,7 @@ class ClusterScreen(car: CarContext, private val g: Graph) : Screen(car) {
 
     private object NoOps : CarTripOps {
         override fun mute() {}; override fun end() {}; override fun start() {}; override fun clear() {}
-        override fun home() {}; override fun work() {}; override fun freeDrive() {}
+        override fun freeDrive() {}; override fun go(lat: Double, lon: Double, name: String) {}
     }
 }
 
