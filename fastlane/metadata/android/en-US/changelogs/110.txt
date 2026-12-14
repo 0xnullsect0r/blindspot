@@ -1,0 +1,1 @@
+- Android Auto: Blindspot's own interface on the car (turn banner, camera alerts, trip bar, buttons in the app's style); drag and pinch the map, zoom, recenter, overview/follow; End clears the route at once; a bigger arrow and map text; Destinations list.
