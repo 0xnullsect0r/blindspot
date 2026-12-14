@@ -1,6 +1,5 @@
 package dev.nullsect0r.blindspot.data
 
-import dev.nullsect0r.blindspot.BuildConfig
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
@@ -12,12 +11,12 @@ import java.util.concurrent.TimeUnit
  * The app's only network client: pack server downloads, camera deltas, update checks and (when
  * the user edits) OSM. A generic User-Agent, no cookies, no identifiers, never the location.
  */
-class Http {
+class Http(private val userAgent: String) {
     val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
-        .addInterceptor { c -> c.proceed(c.request().newBuilder().header("User-Agent", "Blindspot-Android/${BuildConfig.VERSION_NAME}").build()) }
+        .addInterceptor { c -> c.proceed(c.request().newBuilder().header("User-Agent", userAgent).build()) }
         .build()
 
     fun get(url: String, headers: Map<String, String> = emptyMap()): ByteArray {

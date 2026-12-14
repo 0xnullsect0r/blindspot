@@ -9,13 +9,12 @@ import androidx.car.app.navigation.model.Step
 import androidx.car.app.navigation.model.TravelEstimate
 import androidx.car.app.navigation.model.Trip
 import dev.nullsect0r.blindspot.core.nav.NavProgress
-import dev.nullsect0r.blindspot.data.Units
 import java.util.TimeZone
 import dev.nullsect0r.blindspot.core.avoid.Step as RouteStep
 
 /** Navigation state in the car's terms: the turn card (RoutingInfo) and the trip the car shows on its cluster/HUD. */
 object CarNavInfo {
-    fun distance(m: Double, units: Units): Distance = if (units == Units.METRIC) {
+    fun distance(m: Double, metric: Boolean): Distance = if (metric) {
         when {
             m < 1000 -> Distance.create((Math.round(m / 10) * 10).toDouble(), Distance.UNIT_METERS)
             m < 10_000 -> Distance.create(m / 1000, Distance.UNIT_KILOMETERS_P1)
@@ -46,25 +45,25 @@ object CarNavInfo {
         return b.build()
     }
 
-    fun routingInfo(p: NavProgress, units: Units): RoutingInfo {
+    fun routingInfo(p: NavProgress, metric: Boolean): RoutingInfo {
         val upcoming = p.next ?: p.step
-        val b = RoutingInfo.Builder().setCurrentStep(step(upcoming, p.step.banner), distance(p.toManeuverM, units))
+        val b = RoutingInfo.Builder().setCurrentStep(step(upcoming, p.step.banner), distance(p.toManeuverM, metric))
         p.afterNext?.let { b.setNextStep(step(it, p.next?.banner)) }
         return b.build()
     }
 
-    fun estimate(remainingM: Double, remainingS: Double, units: Units): TravelEstimate {
+    fun estimate(remainingM: Double, remainingS: Double, metric: Boolean): TravelEstimate {
         val arrive = System.currentTimeMillis() + (remainingS * 1000).toLong()
-        return TravelEstimate.Builder(distance(remainingM, units), DateTimeWithZone.create(arrive, TimeZone.getDefault()))
+        return TravelEstimate.Builder(distance(remainingM, metric), DateTimeWithZone.create(arrive, TimeZone.getDefault()))
             .setRemainingTimeSeconds(remainingS.toLong().coerceAtLeast(0)).build()
     }
 
-    fun trip(p: NavProgress, destName: String?, units: Units, loading: Boolean): Trip {
+    fun trip(p: NavProgress, destName: String?, metric: Boolean, loading: Boolean): Trip {
         val b = Trip.Builder().setLoading(loading)
         if (!loading) {
             val upcoming = p.next ?: p.step
-            b.addStep(step(upcoming, p.step.banner), estimate(p.toManeuverM, p.toManeuverM / (p.remainingM.coerceAtLeast(1.0)) * p.remainingS, units))
-            b.addDestination(Destination.Builder().setName(destName ?: "Destination").build(), estimate(p.remainingM, p.remainingS, units))
+            b.addStep(step(upcoming, p.step.banner), estimate(p.toManeuverM, p.toManeuverM / (p.remainingM.coerceAtLeast(1.0)) * p.remainingS, metric))
+            b.addDestination(Destination.Builder().setName(destName ?: "Destination").build(), estimate(p.remainingM, p.remainingS, metric))
             listOfNotNull(upcoming.ref, upcoming.name).joinToString(" · ").ifBlank { null }?.let { b.setCurrentRoad(it) }
         }
         return b.build()

@@ -29,7 +29,17 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
  * map area of its main screen or of the instrument cluster; the surface backs a virtual display, and a
  * Presentation on that display hosts a ComposeView, so the car shows exactly the phone's map component.
  */
-class CarMapSurface(private val car: CarContext, private val name: String, private val content: @Composable (visible: Rect?, input: CarInput) -> Unit) : SurfaceCallback {
+/**
+ * [prefix] names the virtual display (`<prefix>-<name>`); [tag] is the log tag; [debug] logs every gesture.
+ */
+class CarMapSurface(
+    private val car: CarContext,
+    private val name: String,
+    private val prefix: String = "blindspot",
+    private val tag: String = "BlindspotCar",
+    private val debug: Boolean = false,
+    private val content: @Composable (visible: Rect?, input: CarInput) -> Unit,
+) : SurfaceCallback {
     /** The car's gestures, for the map and the on-screen controls drawn by Blindspot. */
     val input = CarInput()
     private var root: android.view.View? = null
@@ -46,10 +56,10 @@ class CarMapSurface(private val car: CarContext, private val name: String, priva
     override fun onSurfaceAvailable(c: SurfaceContainer) {
         release()
         val surface = c.surface ?: return
-        android.util.Log.i("BlindspotCar", "$name surface ${c.width}x${c.height} dpi=${c.dpi}")
+        android.util.Log.i(tag, "$name surface ${c.width}x${c.height} dpi=${c.dpi}")
         if (c.width <= 0 || c.height <= 0) return
         val dm = car.getSystemService(DisplayManager::class.java)
-        val vd = dm.createVirtualDisplay("blindspot-$name", c.width, c.height, c.dpi, surface, DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY)
+        val vd = dm.createVirtualDisplay("$prefix-$name", c.width, c.height, c.dpi, surface, DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY)
         display = vd
         val o = SurfaceOwner().also { owner = it }
         val p = Presentation(car, vd.display)
@@ -65,8 +75,8 @@ class CarMapSurface(private val car: CarContext, private val name: String, priva
         o.resume()
     }
 
-    override fun onVisibleAreaChanged(visibleArea: Rect) { android.util.Log.i("BlindspotCar", "$name visible=$visibleArea"); visible.value = Rect(visibleArea) }
-    override fun onStableAreaChanged(stableArea: Rect) { android.util.Log.i("BlindspotCar", "$name stable=$stableArea"); stable.value = Rect(stableArea) }
+    override fun onVisibleAreaChanged(visibleArea: Rect) { android.util.Log.i(tag, "$name visible=$visibleArea"); visible.value = Rect(visibleArea) }
+    override fun onStableAreaChanged(stableArea: Rect) { android.util.Log.i(tag, "$name stable=$stableArea"); stable.value = Rect(stableArea) }
 
     // The driver's gestures move the map directly, on the main thread, as they arrive. The first one hands the
     // map over from following the car (the follow loop checks input.userMoved every frame, so it never pulls
@@ -81,7 +91,7 @@ class CarMapSurface(private val car: CarContext, private val name: String, priva
 
     override fun onScroll(distanceX: Float, distanceY: Float) {
         val m = input.map ?: return
-        if (DEBUG) android.util.Log.d("BlindspotCar", "scroll $distanceX,$distanceY")
+        if (debug) android.util.Log.d(tag, "scroll $distanceX,$distanceY")
         takeOver(m)
         m.scrollBy(-distanceX, -distanceY, 0)
     }
@@ -89,7 +99,7 @@ class CarMapSurface(private val car: CarContext, private val name: String, priva
     /** A fling keeps the map moving and slows it down, as a phone map does. */
     override fun onFling(velocityX: Float, velocityY: Float) {
         val m = input.map ?: return
-        if (DEBUG) android.util.Log.d("BlindspotCar", "fling $velocityX,$velocityY")
+        if (debug) android.util.Log.d(tag, "fling $velocityX,$velocityY")
         takeOver(m)
         var last = 0f
         val dur = 700L
@@ -110,7 +120,7 @@ class CarMapSurface(private val car: CarContext, private val name: String, priva
 
     override fun onScale(focusX: Float, focusY: Float, scaleFactor: Float) {
         val m = input.map ?: return
-        if (DEBUG) android.util.Log.d("BlindspotCar", "scale $focusX,$focusY x$scaleFactor")
+        if (debug) android.util.Log.d(tag, "scale $focusX,$focusY x$scaleFactor")
         if (scaleFactor <= 0f || scaleFactor.isNaN()) return
         takeOver(m)
         // A pinch arrives as a factor per step (ScaleGestureDetector style); a double tap as a single factor of 2.
@@ -125,7 +135,7 @@ class CarMapSurface(private val car: CarContext, private val name: String, priva
         if (focus != null && geo != null) {
             val now = m.projection.toScreenLocation(geo)
             m.scrollBy(focus.x - now.x, focus.y - now.y, 0)
-            if (DEBUG) android.util.Log.d("BlindspotCar", "zoom %.3f focusDrift %.1fm".format(m.cameraPosition.zoom, geo.distanceTo(m.projection.fromScreenLocation(focus))))
+            if (debug) android.util.Log.d(tag, "zoom %.3f focusDrift %.1fm".format(m.cameraPosition.zoom, geo.distanceTo(m.projection.fromScreenLocation(focus))))
         }
     }
 
@@ -173,4 +183,3 @@ class CarInput {
     fun release() { userMoved = false; freeLook.value = false }
 }
 
-private val DEBUG = dev.nullsect0r.blindspot.BuildConfig.DEBUG
