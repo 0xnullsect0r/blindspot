@@ -1,0 +1,1 @@
+- Android Auto: the car's main screen shows the whole route; the cluster follows the car; the position marker is sized for car screens; the car shows your position even when the phone screen is off.

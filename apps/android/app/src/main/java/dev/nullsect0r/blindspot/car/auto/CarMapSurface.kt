@@ -41,6 +41,7 @@ class CarMapSurface(private val car: CarContext, private val name: String, priva
     override fun onSurfaceAvailable(c: SurfaceContainer) {
         release()
         val surface = c.surface ?: return
+        android.util.Log.i("BlindspotCar", "$name surface ${c.width}x${c.height} dpi=${c.dpi}")
         if (c.width <= 0 || c.height <= 0) return
         val dm = car.getSystemService(DisplayManager::class.java)
         val vd = dm.createVirtualDisplay("blindspot-$name", c.width, c.height, c.dpi, surface, DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY)
@@ -58,7 +59,7 @@ class CarMapSurface(private val car: CarContext, private val name: String, priva
         o.resume()
     }
 
-    override fun onVisibleAreaChanged(visibleArea: Rect) { visible.value = Rect(visibleArea) }
+    override fun onVisibleAreaChanged(visibleArea: Rect) { android.util.Log.i("BlindspotCar", "$name visible=$visibleArea"); visible.value = Rect(visibleArea) }
 
     override fun onSurfaceDestroyed(c: SurfaceContainer) = release()
 

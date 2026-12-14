@@ -81,6 +81,8 @@ data class MapData(
     val followTilt: Double = 45.0,
     /** The part of the map the user can see, in px of the map view (a car host covers the rest with its cards); null = all. */
     val visible: android.graphics.Rect? = null,
+    /** Your-position marker size: car screens run at a low density, where the phone's size looks tiny. */
+    val puckScale: Float = 1f,
 )
 
 data class Viewport(val center: LatLon, val zoom: Double, val box: BBox, val bearing: Double)
@@ -261,6 +263,9 @@ fun BsMap(
         val m = map ?: return@LaunchedEffect
         if (style == null || move == null || move === appliedMove) return@LaunchedEffect
         appliedMove = move
+        // Follow mode leaves a camera padding (the car low on the screen); MapLibre keeps it and adds it to
+        // the next fit, which pushed a whole-route overview off the screen. Start each move from none.
+        m.moveCamera(CameraUpdateFactory.paddingTo(0.0, 0.0, 0.0, 0.0))
         when (val mv = move) {
             is MapMove.To -> m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(mv.p.lat, mv.p.lon), mv.zoom), 300)
             is MapMove.Fit -> {
@@ -269,16 +274,21 @@ fun BsMap(
                 else {
                     val pad = (mv.paddingDp * density).toInt()
                     val v = data.visible
-                    if (v != null) m.animateCamera(CameraUpdateFactory.newLatLngBounds(LatLngBounds.from(b.north, b.east, b.south, b.west),
+                    // Flat and north-up: a fit computed for the tilted follow view moved once the tilt reset.
+                    val bounds = LatLngBounds.from(b.north, b.east, b.south, b.west)
+                    if (v != null) m.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, 0.0, 0.0,
                         v.left + pad, v.top + pad, (view.width - v.right).coerceAtLeast(0) + pad, (view.height - v.bottom).coerceAtLeast(0) + pad), 300)
-                    else m.animateCamera(CameraUpdateFactory.newLatLngBounds(
-                        LatLngBounds.from(b.north, b.east, b.south, b.west),
+                    else m.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, 0.0, 0.0,
                         pad, (mv.paddingDp * density + 40 * density).toInt(), pad, (mv.bottomDp * density).toInt(),
                     ), 300)
                 }
             }
             null -> {}
         }
+    }
+
+    LaunchedEffect(style, data.puckScale) {
+        style?.getLayer("me")?.setProperties(org.maplibre.android.style.layers.PropertyFactory.iconSize(data.puckScale))
     }
 
     // Follow mode (navigation).

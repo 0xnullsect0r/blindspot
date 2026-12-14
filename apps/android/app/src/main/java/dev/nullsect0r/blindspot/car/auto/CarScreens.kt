@@ -49,8 +49,25 @@ class CarNavScreen(car: CarContext, private val g: Graph) : Screen(car) {
     private var planning: Job? = null
     private var lastAlertId: String? = null
 
+    /** Position for the car's map and Home/Work while no guidance runs (the nav service feeds it otherwise). */
+    private val location = dev.nullsect0r.blindspot.nav.LocationSource(car)
+
+    private fun watchLocation(on: Boolean) {
+        val guided = g.nav.mode.value == Mode.NAVIGATING || g.nav.mode.value == Mode.FREEDRIVE
+        if (!on || guided) { location.stop(); return }
+        if (androidx.core.content.ContextCompat.checkSelfPermission(carContext, android.Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        location.lastKnown()?.let { if (g.nav.fix.value == null) g.nav.fix.value = it }
+        runCatching { location.start({ f -> val m = g.nav.mode.value; if (m != Mode.NAVIGATING && m != Mode.FREEDRIVE) g.nav.fix.value = f }) }
+    }
+
     init {
         surface.register()
+        lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
+            override fun onStart(owner: androidx.lifecycle.LifecycleOwner) = watchLocation(true)
+            override fun onStop(owner: androidx.lifecycle.LifecycleOwner) = watchLocation(false)
+        })
+        // Guidance has its own location; hand over when it starts and stops.
+        lifecycleScope.launch { g.nav.mode.collect { watchLocation(lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) } }
         navManager.setNavigationManagerCallback(object : NavigationManagerCallback {
             override fun onStopNavigation() { NavService.stop(carContext) }
             override fun onAutoDriveEnabled() {}

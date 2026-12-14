@@ -55,6 +55,7 @@ fun CarMap(g: Graph, cluster: Boolean, visible: Rect?) {
                 me = fix, follow = follow,
                 followTilt = if (cluster) 60.0 else 45.0,
                 visible = visible,
+                puckScale = 2.2f,
             ),
             move, Modifier.fillMaxSize(), textureMode = true,
         )
