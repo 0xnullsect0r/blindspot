@@ -46,13 +46,21 @@ interface CarTripOps {
  * (banner on top, trip panel below), so a fitted route never sits under them.
  */
 @Composable
-private fun mapArea(visible: Rect?): Rect? {
+private fun mapArea(visible: Rect?, panel: Rect?, banner: Rect?): Rect? {
     val v = visible ?: return null
     val d = androidx.compose.ui.platform.LocalDensity.current.density * CAR_SCALE
-    val panelPx = ((v.width() / d * 0.5f).coerceIn(280f, 440f) + 24f) * d
-    val buttonsPx = (48f + 24f) * d // the zoom / recenter column on the right
-    return if (v.width() - panelPx - buttonsPx > v.width() * 0.3f) Rect((v.left + panelPx).toInt(), v.top, (v.right - buttonsPx).toInt(), v.bottom)
-    else Rect(v.left, v.top, (v.right - buttonsPx).toInt(), v.bottom)
+    val gap = (12f * d).toInt()
+    val buttonsPx = ((48f + 24f) * d).toInt() // the zoom / recenter column on the right
+    val right = v.right - buttonsPx
+    val p = panel ?: return Rect(v.left, v.top, right, v.bottom)
+    // Beside the left column where there's room (a wide screen), else between the banner and the panel (narrow).
+    val leftCol = maxOf(p.right, banner?.right ?: 0)
+    return if (right - (leftCol + gap) > v.width() * 0.35f) Rect(leftCol + gap, v.top, right, v.bottom)
+    else {
+        val top = banner?.let { it.bottom + gap } ?: v.top
+        val bottom = maxOf(top + v.height() / 4, p.top - gap)
+        Rect(v.left, top, right, bottom)
+    }
 }
 
 @Composable
@@ -71,6 +79,8 @@ fun CarMap(g: Graph, cluster: Boolean, visible: Rect?, input: CarInput, ops: Car
         val muted by g.nav.muted.collectAsState()
         val dest by g.nav.destName.collectAsState()
         val plan by g.nav.plan.collectAsState()
+        val sats by g.nav.satellites.collectAsState()
+        val gpsWaiting by g.nav.gpsWaiting.collectAsState()
         var freeLook by input.freeLook
         // Saved places (Home, Work, named places like "School") then recent searches; nothing that isn't set.
         val saved by g.db.places().saved().collectAsState(emptyList())
@@ -81,6 +91,8 @@ fun CarMap(g: Graph, cluster: Boolean, visible: Rect?, input: CarInput, ops: Car
             }
         }
         var showPlaces by remember { mutableStateOf(false) }
+        var panel by remember { mutableStateOf<Rect?>(null) }
+        var banner by remember { mutableStateOf<Rect?>(null) }
         val routing = mode == Mode.NAVIGATING || mode == Mode.ARRIVED || mode == Mode.PREVIEW
         // Main screen: whole route by default while a route is shown; the cluster always follows.
         var overview by remember { mutableStateOf(true) }
@@ -89,7 +101,7 @@ fun CarMap(g: Graph, cluster: Boolean, visible: Rect?, input: CarInput, ops: Car
         var move by remember { mutableStateOf<MapMove?>(null) }
         fun fitRoute() { opt?.route?.points?.takeIf { it.size > 1 }?.let { move = MapMove.Fit(BBox.of(it), paddingDp = 40) } }
         // A new route, a new mode or a new visible area: show the whole route again (unless the driver is looking around).
-        LaunchedEffect(showOverview, opt, visible) { if (showOverview && !freeLook) fitRoute() }
+        LaunchedEffect(showOverview, opt, visible, panel, banner) { if (showOverview && !freeLook) fitRoute() }
         // A trip starting or ending puts the view back on the car.
         LaunchedEffect(mode) { freeLook = false }
 
@@ -104,7 +116,7 @@ fun CarMap(g: Graph, cluster: Boolean, visible: Rect?, input: CarInput, ops: Car
                     stops = if (routing) stops.drop(1) else emptyList(),
                     me = fix, follow = follow,
                     followTilt = if (cluster) 60.0 else 45.0,
-                    visible = if (cluster) visible else mapArea(visible),
+                    visible = if (cluster) visible else mapArea(visible, panel, banner),
                     puckScale = 1.6f,
                 ),
                 move, Modifier.fillMaxSize(), textureMode = true, scale = CAR_SCALE,
@@ -116,12 +128,13 @@ fun CarMap(g: Graph, cluster: Boolean, visible: Rect?, input: CarInput, ops: Car
                 following = (follow || showOverview) && !freeLook, overview = showOverview,
                 places = places, showPlaces = showPlaces,
                 options = plan?.options ?: emptyList(),
+                noFix = fix == null || gpsWaiting, satellites = sats, noPacks = packs.isEmpty(), speedMps = fix?.speedMps,
             )
             // Blindspot's interface, scaled for a screen read at arm's length.
             val d = androidx.compose.ui.platform.LocalDensity.current
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density * (if (cluster) CLUSTER_SCALE else CAR_SCALE), d.fontScale)) {
             if (cluster) ClusterHud(st, visible)
-            else CarHud(st, visible, object : CarHudActions {
+            else CarHud(st, visible, onPanel = { if (it != panel) panel = it }, onBanner = { if (it != banner) banner = it }, act = object : CarHudActions {
                 override fun mute() = ops.mute()
                 override fun end() = ops.end()
                 override fun start() = ops.start()

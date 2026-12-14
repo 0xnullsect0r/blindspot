@@ -42,4 +42,6 @@
     <string name="car_search_hint">Lugares, direcciones, código postal</string>
     <string name="car_search_empty">Di o escribe a dónde. Aquí aparecen los lugares guardados y las búsquedas recientes.</string>
     <string name="car_search_none">No se encontró nada para «%1$s»</string>
+
+    <string name="car_no_packs">Aún no hay mapa en este teléfono. Descarga tu estado en Blindspot en el teléfono.</string>
 </resources>

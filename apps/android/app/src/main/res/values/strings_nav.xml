@@ -42,4 +42,6 @@
     <string name="car_search_hint">Places, addresses, ZIP</string>
     <string name="car_search_empty">Say or type where to. Saved places and recent searches appear here.</string>
     <string name="car_search_none">Nothing found for “%1$s”</string>
+
+    <string name="car_no_packs">No map on this phone yet. Download your state in Blindspot on the phone.</string>
 </resources>

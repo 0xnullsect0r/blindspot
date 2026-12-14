@@ -1,0 +1,1 @@
+- Android Auto: every screen reviewed — the map keeps the route and your car clear of Blindspot's panels on wide and split screens, trip numbers wrap instead of crowding, waiting-for-GPS and no-map messages, the speed limit sign, an arrived readout on the cluster.

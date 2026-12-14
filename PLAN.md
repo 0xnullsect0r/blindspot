@@ -441,6 +441,10 @@ app (`car/auto/`, AndroidX `androidx.car.app`, no Google Play services in the AP
   cameras, and the car's turn card.
 - **Every car:** the trip goes to `NavigationManager`, so cars without a cluster map still show next-turn and
   distance on the cluster or head-up display.
+- Blindspot's own interface on the car in the app's style (banner, alerts, trip bar, controls drawn on the map
+  surface; taps forwarded as touches), drag/pinch/zoom/recenter/overview, search from the car (Android Auto's
+  search screen: dictation any time, keyboard parked), route preview with options, saved places by name, voice
+  ("navigate to … with Blindspot"). The only Android Auto control is its required app icon.
 - Sideloaded builds need Android Auto's developer setting "Unknown sources"; the Play build needs Google's
   car-app review.
 

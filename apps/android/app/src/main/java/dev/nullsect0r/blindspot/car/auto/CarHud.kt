@@ -1,5 +1,10 @@
 package dev.nullsect0r.blindspot.car.auto
 
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.GpsNotFixed
 import androidx.compose.material.icons.outlined.Search
 import dev.nullsect0r.blindspot.data.PlaceKind
 import androidx.compose.foundation.layout.heightIn
@@ -87,6 +92,12 @@ data class CarHudState(
     val showPlaces: Boolean = false,
     /** The planned options (Fastest / Fewest cameras / Balanced), for the preview. */
     val options: List<RouteOption> = emptyList(),
+    /** No position yet (and how many satellites are in use). */
+    val noFix: Boolean = false,
+    val satellites: Int = 0,
+    /** No state downloaded on the phone: nothing to route on. */
+    val noPacks: Boolean = false,
+    val speedMps: Double? = null,
 )
 
 /** A place the car can start a trip to. */
@@ -114,7 +125,7 @@ interface CarHudActions {
  * of the screen the car leaves visible.
  */
 @Composable
-fun CarHud(st: CarHudState, visible: Rect?, act: CarHudActions) {
+fun CarHud(st: CarHudState, visible: Rect?, act: CarHudActions, onPanel: (Rect) -> Unit = {}, onBanner: (Rect?) -> Unit = {}) {
     val d = LocalDensity.current
     val inset = with(d) { visible?.let { listOf(it.left.toDp(), it.top.toDp()) } } ?: listOf(0.dp, 0.dp)
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -123,7 +134,9 @@ fun CarHud(st: CarHudState, visible: Rect?, act: CarHudActions) {
         Box(Modifier.padding(start = inset[0], top = inset[1]).size(w, h).padding(12.dp)) {
             val panelW: Dp = (w * 0.5f).coerceIn(280.dp, 440.dp)
             // Top-left: the camera alert over the next maneuver (or the free-drive / arrived banner).
-            Column(Modifier.align(Alignment.TopStart).widthIn(max = panelW), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.align(Alignment.TopStart).widthIn(max = panelW)
+                .onGloballyPositioned { c -> val b = c.boundsInRoot(); onBanner(if (b.height < 2f) null else Rect(b.left.toInt(), b.top.toInt(), b.right.toInt(), b.bottom.toInt())) },
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 AnimatedVisibility(st.alert != null, enter = slideInVertically(tween(200)) { -it }, exit = slideOutVertically(tween(200)) { -it }) {
                     st.alert?.let { AlertCard(it, st.units) }
                 }
@@ -136,9 +149,20 @@ fun CarHud(st: CarHudState, visible: Rect?, act: CarHudActions) {
                     else -> {}
                 }
                 if (st.rerouting) Chip(stringResource(R.string.nav_rerouting), icon = Icons.Outlined.Refresh, color = Tokens.bone)
+                if (st.noFix) dev.nullsect0r.blindspot.ui.theme.Banner(pluralStringResource(R.plurals.nav_waiting_gps, st.satellites, st.satellites), Icons.Outlined.GpsNotFixed)
+                if (st.noPacks) dev.nullsect0r.blindspot.ui.theme.Banner(stringResource(R.string.car_no_packs), Icons.Outlined.Map, tone = Tokens.dataSlow)
             }
 
             // Right edge: zoom and recenter / overview.
+            // Top right: the speed limit, as on the phone (red edge when over it).
+            st.progress?.speedLimitKmh?.takeIf { st.mode == Mode.NAVIGATING }?.let { lim ->
+                val over = (st.speedMps ?: 0.0) * 3.6 > lim + 3
+                Column(Modifier.align(Alignment.TopEnd).background(Tokens.bone).border(3.dp, if (over) Tokens.danger else Tokens.ink).padding(horizontal = 10.dp, vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(stringResource(R.string.nav_limit), style = Type.label, color = Tokens.ink)
+                    Text(Format.speedLimit(lim, st.units), style = Type.num(24.sp), color = Tokens.ink)
+                }
+            }
             Column(Modifier.align(Alignment.CenterEnd), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 BsIconButton(Icons.Outlined.Add, stringResource(R.string.home_zoom_in), { act.zoom(1.0) })
                 BsIconButton(Icons.Outlined.Remove, stringResource(R.string.home_zoom_out), { act.zoom(-1.0) })
@@ -150,14 +174,19 @@ fun CarHud(st: CarHudState, visible: Rect?, act: CarHudActions) {
             // Bottom-left: the trip readouts and the controls, like the phone's bottom bar.
             // (anchored to the screen's left edge: the visible area starts right of the car's Destinations button,
             // which only sits at the top)
-            Column(Modifier.align(Alignment.BottomStart).offset(x = -inset[0]).widthIn(max = panelW).background(Tokens.ink).border(1.dp, Tokens.line).padding(12.dp)) {
+            Column(Modifier.align(Alignment.BottomStart).offset(x = -inset[0]).widthIn(max = panelW)
+                // Its place on the screen, so the map keeps the route and the car clear of it.
+                .onGloballyPositioned { c -> val b = c.boundsInRoot(); onPanel(Rect(b.left.toInt(), b.top.toInt(), b.right.toInt(), b.bottom.toInt())) }
+                .background(Tokens.ink).border(1.dp, Tokens.line).padding(12.dp)) {
                 when (st.mode) {
                     Mode.NAVIGATING -> {
                         st.progress?.let { p ->
-                            Row(Modifier.fillMaxWidth()) {
-                                Readout(stringResource(R.string.nav_arrive), eta(p.remainingS), Modifier.weight(1f), size = 20.dp)
-                                Readout(stringResource(R.string.nav_time), Format.duration(p.remainingS), Modifier.weight(1f), size = 20.dp)
-                                Readout(stringResource(R.string.nav_left), Format.distance(p.remainingM, st.units), Modifier.weight(1f), size = 20.dp)
+                            // Wraps on a narrow panel rather than running the numbers together.
+                            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                            androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Readout(stringResource(R.string.nav_arrive), eta(p.remainingS), size = 20.dp)
+                                Readout(stringResource(R.string.nav_time), Format.duration(p.remainingS), size = 20.dp)
+                                Readout(stringResource(R.string.nav_left), Format.distance(p.remainingM, st.units), size = 20.dp)
                             }
                             Spacer(Modifier.height(10.dp))
                         }
@@ -198,9 +227,13 @@ fun CarHud(st: CarHudState, visible: Rect?, act: CarHudActions) {
                         if (quick.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             quick.forEach { p -> BsButton(placeTitle(p), { act.go(p) }, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = placeIcon(p.kind), dense = true) }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Side by side where there's room; stacked on a narrow (split-screen) map so neither label is cut.
+                        if (panelW >= 340.dp) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             BsButton(stringResource(R.string.car_destinations), act::toggleDestinations, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.Place, dense = true)
                             BsButton(stringResource(R.string.free_drive), act::freeDrive, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.DirectionsCar, dense = true)
+                        } else {
+                            BsButton(stringResource(R.string.car_destinations), act::toggleDestinations, Modifier.fillMaxWidth(), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.Place, dense = true)
+                            BsButton(stringResource(R.string.free_drive), act::freeDrive, Modifier.fillMaxWidth(), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.DirectionsCar, dense = true)
                         }
                     }
                 }
@@ -300,6 +333,11 @@ fun ClusterHud(st: CarHudState, visible: Rect?) {
                 }
             }
             st.alert?.let { a -> Box(Modifier.align(Alignment.CenterStart).widthIn(max = w * 0.45f)) { AlertCard(a, st.units) } }
+            if (st.mode == Mode.ARRIVED) Row(Modifier.align(Alignment.TopCenter).background(Tokens.ink).border(1.dp, Tokens.line).padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Flag, null, Modifier.size(26.dp), tint = Tokens.bone); Spacer(Modifier.width(10.dp))
+                Text(st.destName ?: stringResource(R.string.nav_arrived), style = Type.h3, color = Tokens.bone, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
             if (st.mode == Mode.FREEDRIVE) Row(Modifier.align(Alignment.TopCenter).background(Tokens.ink).border(1.dp, Tokens.line).padding(horizontal = 14.dp, vertical = 8.dp)) {
                 Text(stringResource(R.string.free_drive), style = Type.h3, color = Tokens.bone)
             }
