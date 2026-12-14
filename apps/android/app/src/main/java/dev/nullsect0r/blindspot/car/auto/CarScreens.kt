@@ -1,53 +1,46 @@
 package dev.nullsect0r.blindspot.car.auto
 
-import androidx.car.app.AppManager
 import androidx.car.app.CarContext
 import androidx.car.app.CarToast
 import androidx.car.app.Screen
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
-import androidx.car.app.model.Alert
-import androidx.car.app.model.CarColor
 import androidx.car.app.model.CarIcon
-import androidx.car.app.model.CarText
+import androidx.car.app.model.ItemList
+import androidx.car.app.model.ListTemplate
+import androidx.car.app.model.Row
 import androidx.car.app.model.Template
 import androidx.car.app.navigation.NavigationManager
 import androidx.car.app.navigation.NavigationManagerCallback
-import androidx.car.app.navigation.model.MessageInfo
 import androidx.car.app.navigation.model.NavigationTemplate
-import androidx.car.app.navigation.model.RoutingInfo
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.Videocam
+import androidx.compose.material.icons.outlined.Place
 import androidx.lifecycle.lifecycleScope
 import dev.nullsect0r.blindspot.Graph
 import dev.nullsect0r.blindspot.R
 import dev.nullsect0r.blindspot.core.geo.LatLon
+import dev.nullsect0r.blindspot.data.Place
 import dev.nullsect0r.blindspot.data.PlaceKind
 import dev.nullsect0r.blindspot.nav.Mode
 import dev.nullsect0r.blindspot.nav.NavService
-import dev.nullsect0r.blindspot.ui.Format
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 
-/** What both car screens refresh on: the mode, the route, the progress (sampled), re-routing and mute. */
-private fun Graph.carState() = combine(nav.mode, nav.option, nav.progress, nav.rerouting, nav.muted) { m, o, p, r, mu -> listOf(m, o, p?.toManeuverM?.div(10)?.toInt(), p?.stepIndex, r, mu) }
-    .distinctUntilChanged()
-
 /**
- * The car's main screen: Blindspot's map (the whole route while navigating), the turn card and arrival
- * estimate drawn by the car, End and Mute; before a trip, Home, Work and Free drive. It also tells the car
- * about the trip (NavigationManager), which is what puts turn-by-turn on clusters and head-up displays.
+ * The car's main screen. Blindspot draws its own interface on the map (CarHud): the turn banner, alerts,
+ * trip readouts and controls in the app's style. The template only carries what Android Auto requires:
+ * one action (Destinations) and its pan control, which lets the driver drag the map. The trip also goes to
+ * the car (NavigationManager), which is what puts turn-by-turn on the car's own cluster and head-up display.
  */
-class CarNavScreen(car: CarContext, private val g: Graph) : Screen(car) {
-    private val surface = CarMapSurface(car, "main") { v -> CarMap(g, cluster = false, visible = v) }
+class CarNavScreen(car: CarContext, private val g: Graph) : Screen(car), CarTripOps {
+    private val surface = CarMapSurface(car, "main") { v, input -> CarMap(g, cluster = false, visible = v, input = input, ops = this) }
     private val navManager = car.getCarService(NavigationManager::class.java)
     private var tripStarted = false
     private var planning: Job? = null
-    private var lastAlertId: String? = null
 
     /** Position for the car's map and Home/Work while no guidance runs (the nav service feeds it otherwise). */
     private val location = dev.nullsect0r.blindspot.nav.LocationSource(car)
@@ -65,150 +58,150 @@ class CarNavScreen(car: CarContext, private val g: Graph) : Screen(car) {
         lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
             override fun onStart(owner: androidx.lifecycle.LifecycleOwner) = watchLocation(true)
             override fun onStop(owner: androidx.lifecycle.LifecycleOwner) = watchLocation(false)
-        })
-        // Guidance has its own location; hand over when it starts and stops.
-        lifecycleScope.launch { g.nav.mode.collect { watchLocation(lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) } }
-        navManager.setNavigationManagerCallback(object : NavigationManagerCallback {
-            override fun onStopNavigation() { NavService.stop(carContext) }
-            override fun onAutoDriveEnabled() {}
-        })
-        lifecycleScope.launch {
-            @OptIn(kotlinx.coroutines.FlowPreview::class)
-            g.carState().sample(1000).collect { invalidate(); updateTrip() }
-        }
-        // Camera alerts on the car screen as well as spoken and on the phone.
-        lifecycleScope.launch {
-            g.nav.alert.collect { a ->
-                if (a == null || a.camera.id + a.level == lastAlertId) return@collect
-                lastAlertId = a.camera.id + a.level
-                val units = g.settings.state.value.units
-                val title = a.camera.brand?.let { carContext.getString(R.string.alert_brand_camera, it) } ?: carContext.getString(R.string.alert_camera)
-                val sub = if (a.distanceM < 60) carContext.getString(R.string.nav_alert_ahead) else carContext.getString(R.string.nav_alert_in, Format.distance(a.distanceM, units))
-                if (carContext.carAppApiLevel >= 5) {
-                    carContext.getCarService(AppManager::class.java).showAlert(
-                        Alert.Builder(a.camera.id.hashCode(), CarText.create(title), 6000)
-                            .setSubtitle(CarText.create(if (a.unavoidable) "$sub · ${carContext.getString(R.string.alert_unavoidable)}" else sub))
-                            .setIcon(CarIcon.Builder(CarManeuvers.icon(Icons.Outlined.Videocam).icon!!).setTint(CarColor.RED).build())
-                            .build(),
-                    )
-                } else CarToast.makeText(carContext, "$title · $sub", CarToast.LENGTH_LONG).show()
-            }
-        }
-        lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
             override fun onDestroy(owner: androidx.lifecycle.LifecycleOwner) {
-                surface.release()
+                location.stop(); surface.release()
                 if (tripStarted) runCatching { navManager.navigationEnded() }
             }
         })
+        navManager.setNavigationManagerCallback(object : NavigationManagerCallback {
+            override fun onStopNavigation() = end()
+            override fun onAutoDriveEnabled() {}
+        })
+        // Guidance has its own location; hand over when it starts and stops. Tell the car about the trip.
+        lifecycleScope.launch {
+            g.nav.mode.collect {
+                watchLocation(lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED))
+                updateTrip()
+            }
+        }
+        lifecycleScope.launch {
+            @OptIn(kotlinx.coroutines.FlowPreview::class)
+            combine(g.nav.progress, g.nav.rerouting) { p, r -> p?.toManeuverM?.div(10)?.toInt() to (p?.stepIndex to r) }
+                .distinctUntilChanged().sample(1000).collect { updateTrip() }
+        }
     }
 
     private fun updateTrip() {
         val mode = g.nav.mode.value
         val p = g.nav.progress.value
-        val navigating = mode == Mode.NAVIGATING && p != null
+        val navigating = mode == Mode.NAVIGATING
         if (navigating && !tripStarted) { runCatching { navManager.navigationStarted() }; tripStarted = true }
-        if (!navigating && tripStarted && mode != Mode.NAVIGATING) { runCatching { navManager.navigationEnded() }; tripStarted = false }
-        if (navigating && tripStarted) runCatching {
-            navManager.updateTrip(CarNavInfo.trip(p!!, g.nav.destName.value, g.settings.state.value.units, g.nav.rerouting.value))
+        if (!navigating && tripStarted) { runCatching { navManager.navigationEnded() }; tripStarted = false }
+        if (navigating && p != null) runCatching {
+            navManager.updateTrip(CarNavInfo.trip(p, g.nav.destName.value, g.settings.state.value.units, g.nav.rerouting.value))
+        }
+    }
+
+    override fun onGetTemplate(): Template = NavigationTemplate.Builder()
+        .setActionStrip(ActionStrip.Builder().addAction(
+            Action.Builder().setIcon(CarManeuvers.icon(Icons.Outlined.Place)).setTitle(carContext.getString(R.string.car_destinations))
+                .setOnClickListener { screenManager.push(DestinationsScreen(carContext, g, this)) }.build(),
+        ).build())
+        // Android Auto delivers finger drags on the map only in its pan mode, entered from this control.
+        .setMapActionStrip(ActionStrip.Builder().addAction(Action.PAN).build())
+        .setPanModeListener { panning -> if (panning) surface.input.freeLook.value = true }
+        .build()
+
+    // ---- Trip actions (the HUD's buttons and the Destinations list) ----
+
+    override fun mute() { NavService.send(carContext, NavService.ACTION_MUTE) }
+
+    /** End: guidance stops and the route goes away on the car (the phone keeps its plan to edit). */
+    override fun end() {
+        if (g.nav.mode.value == Mode.NAVIGATING || g.nav.mode.value == Mode.FREEDRIVE) NavService.stop(carContext)
+        clear()
+    }
+
+    override fun start() { if (g.nav.option.value != null) NavService.send(carContext, NavService.ACTION_NAVIGATE) }
+
+    override fun clear() {
+        g.nav.plan.value = null; g.nav.option.value = null; g.nav.stops.value = emptyList(); g.nav.destName.value = null
+        g.nav.progress.value = null
+        g.nav.mode.value = Mode.IDLE
+    }
+
+    override fun freeDrive() { NavService.send(carContext, NavService.ACTION_FREE_DRIVE) }
+    override fun home() = place(PlaceKind.HOME, R.string.home_place_home)
+    override fun work() = place(PlaceKind.WORK, R.string.home_place_work)
+
+    private fun place(kind: PlaceKind, label: Int) {
+        lifecycleScope.launch {
+            val p = g.db.places().byKind(kind)
+            if (p == null) toast(carContext.getString(R.string.home_place_unset_cd, carContext.getString(label)))
+            else planTo(LatLon(p.lat, p.lon), p.name)
+        }
+    }
+
+    /** Plans on the phone, around cameras as the phone does, and starts guidance. */
+    fun planTo(dest: LatLon, name: String) {
+        planning?.cancel()
+        planning = lifecycleScope.launch {
+            val me = g.nav.fix.value ?: run { toast(carContext.getString(R.string.home_waiting_gps)); return@launch }
+            toast(carContext.getString(R.string.car_planning))
+            runCatching {
+                val plan = g.routing.plan(listOf(me.pos, dest), g.cameras.loadedIndex(), g.settings.state.value.plan(), me.bearingDeg)
+                g.nav.plan.value = plan
+                g.nav.option.value = plan.chosen
+                g.nav.stops.value = listOf(me.pos, dest)
+                g.nav.destName.value = name
+                g.nav.mode.value = Mode.PREVIEW
+                NavService.send(carContext, NavService.ACTION_NAVIGATE)
+            }.onFailure { toast(it.message ?: carContext.getString(R.string.plan_no_route)) }
+        }
+    }
+
+    private fun toast(t: String) = CarToast.makeText(carContext, t, CarToast.LENGTH_LONG).show()
+}
+
+/** Destinations from the car: Home, Work, saved places and recent searches; picking one plans and starts. */
+class DestinationsScreen(car: CarContext, private val g: Graph, private val main: CarNavScreen) : Screen(car) {
+    private var places: List<Place>? = null
+
+    init {
+        lifecycleScope.launch {
+            val saved = g.db.places().saved().first()
+            val recent = g.db.places().recents().first()
+            places = (saved.sortedBy { it.kind.ordinal } + recent).distinctBy { "%.5f,%.5f".format(it.lat, it.lon) }.take(12)
+            invalidate()
         }
     }
 
     override fun onGetTemplate(): Template {
-        val b = NavigationTemplate.Builder()
-        val mode = g.nav.mode.value
-        val p = g.nav.progress.value
-        val units = g.settings.state.value.units
-        val strip = ActionStrip.Builder()
-        when (mode) {
-            Mode.NAVIGATING -> {
-                if (g.nav.rerouting.value || p == null) b.setNavigationInfo(RoutingInfo.Builder().setLoading(true).build())
-                else {
-                    b.setNavigationInfo(CarNavInfo.routingInfo(p, units))
-                    b.setDestinationTravelEstimate(CarNavInfo.estimate(p.remainingM, p.remainingS, units))
-                }
-                strip.addAction(muteAction()).addAction(endAction())
-            }
-            Mode.ARRIVED -> {
-                b.setNavigationInfo(MessageInfo.Builder(carContext.getString(R.string.nav_arrived))
-                    .setImage(CarManeuvers.icon(Icons.Outlined.Flag)).apply { g.nav.destName.value?.let { setText(it) } }.build())
-                strip.addAction(endAction())
-            }
-            Mode.FREEDRIVE -> {
-                b.setNavigationInfo(MessageInfo.Builder(carContext.getString(R.string.free_drive)).setText(carContext.getString(R.string.nav_free_drive_sub)).build())
-                strip.addAction(muteAction()).addAction(endAction())
-            }
-            else -> {
-                if (planning?.isActive == true) b.setNavigationInfo(RoutingInfo.Builder().setLoading(true).build())
-                strip.addAction(placeAction(PlaceKind.HOME, R.string.home_place_home))
-                strip.addAction(placeAction(PlaceKind.WORK, R.string.home_place_work))
-                strip.addAction(Action.Builder().setTitle(carContext.getString(R.string.free_drive)).setOnClickListener {
-                    NavService.send(carContext, NavService.ACTION_FREE_DRIVE)
-                }.build())
-            }
+        val b = ListTemplate.Builder().setTitle(carContext.getString(R.string.car_destinations)).setHeaderAction(Action.BACK)
+        val list = places
+        if (list == null) return b.setLoading(true).build()
+        val items = ItemList.Builder().setNoItemsMessage(carContext.getString(R.string.car_no_destinations))
+        list.forEach { p ->
+            val title = when (p.kind) { PlaceKind.HOME -> carContext.getString(R.string.home_place_home); PlaceKind.WORK -> carContext.getString(R.string.home_place_work); else -> p.name }
+            items.addItem(Row.Builder().setTitle(title).apply { if (p.kind == PlaceKind.HOME || p.kind == PlaceKind.WORK) addText(p.name) else p.detail?.let { addText(it) } }
+                .setImage(CarIcon.Builder(CarManeuvers.icon(Icons.Outlined.Place).icon!!).build())
+                .setOnClickListener { screenManager.pop(); main.planTo(LatLon(p.lat, p.lon), p.name) }.build())
         }
-        b.setActionStrip(strip.build())
-        return b.build()
+        return b.setSingleList(items.build()).build()
     }
-
-    private fun muteAction() = Action.Builder().setTitle(carContext.getString(if (g.nav.muted.value) R.string.unmute else R.string.mute))
-        .setOnClickListener { NavService.send(carContext, NavService.ACTION_MUTE) }.build()
-
-    private fun endAction() = Action.Builder().setTitle(carContext.getString(R.string.end))
-        .setOnClickListener { NavService.stop(carContext) }.build()
-
-    /** Home / Work: plans on the phone (as the phone does, around cameras) and starts guidance. */
-    private fun placeAction(kind: PlaceKind, label: Int) = Action.Builder().setTitle(carContext.getString(label)).setOnClickListener {
-        planning?.cancel()
-        planning = lifecycleScope.launch {
-            invalidate()
-            val place = g.db.places().byKind(kind)
-            if (place == null) {
-                CarToast.makeText(carContext, carContext.getString(R.string.home_place_unset_cd, carContext.getString(label)), CarToast.LENGTH_LONG).show(); return@launch
-            }
-            val me = g.nav.fix.value
-            if (me == null) { CarToast.makeText(carContext, carContext.getString(R.string.home_waiting_gps), CarToast.LENGTH_LONG).show(); return@launch }
-            runCatching {
-                val plan = g.routing.plan(listOf(me.pos, LatLon(place.lat, place.lon)), g.cameras.loadedIndex(), g.settings.state.value.plan(), me.bearingDeg)
-                g.nav.plan.value = plan
-                g.nav.option.value = plan.chosen
-                g.nav.stops.value = listOf(me.pos, LatLon(place.lat, place.lon))
-                g.nav.destName.value = place.name
-                g.nav.mode.value = Mode.PREVIEW
-                NavService.send(carContext, NavService.ACTION_NAVIGATE)
-            }.onFailure { CarToast.makeText(carContext, it.message ?: carContext.getString(R.string.plan_no_route), CarToast.LENGTH_LONG).show() }
-        }
-        planning?.invokeOnCompletion { invalidate() }
-    }.build()
 }
 
 /**
  * The instrument cluster: Blindspot's map as a driver's view (heading-up, tilted, the car low and looking
- * ahead, the route and cameras), with the car's own turn card from the same routing info.
+ * ahead, the route and cameras) with its own compact turn readout. The car's native cluster readouts get
+ * the trip from the main screen's NavigationManager.
  */
 class ClusterScreen(car: CarContext, private val g: Graph) : Screen(car) {
-    private val surface = CarMapSurface(car, "cluster") { v -> CarMap(g, cluster = true, visible = v) }
+    private val surface = CarMapSurface(car, "cluster") { v, input -> CarMap(g, cluster = true, visible = v, input = input, ops = NoOps) }
 
     init {
         surface.register()
-        lifecycleScope.launch {
-            @OptIn(kotlinx.coroutines.FlowPreview::class)
-            g.carState().sample(1000).collect { invalidate() }
-        }
         lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
             override fun onDestroy(owner: androidx.lifecycle.LifecycleOwner) = surface.release()
         })
     }
 
-    override fun onGetTemplate(): Template {
-        val b = NavigationTemplate.Builder()
-        val p = g.nav.progress.value
-        if (g.nav.mode.value == Mode.NAVIGATING && p != null && !g.nav.rerouting.value) {
-            val units = g.settings.state.value.units
-            b.setNavigationInfo(CarNavInfo.routingInfo(p, units))
-            b.setDestinationTravelEstimate(CarNavInfo.estimate(p.remainingM, p.remainingS, units))
-        }
-        // The cluster takes no actions, but the template requires a strip.
-        b.setActionStrip(ActionStrip.Builder().addAction(Action.APP_ICON).build())
-        return b.build()
+    // The cluster takes no input; the template requires an action strip.
+    override fun onGetTemplate(): Template = NavigationTemplate.Builder().setActionStrip(ActionStrip.Builder().addAction(Action.APP_ICON).build()).build()
+
+    private object NoOps : CarTripOps {
+        override fun mute() {}; override fun end() {}; override fun start() {}; override fun clear() {}
+        override fun home() {}; override fun work() {}; override fun freeDrive() {}
     }
 }
+

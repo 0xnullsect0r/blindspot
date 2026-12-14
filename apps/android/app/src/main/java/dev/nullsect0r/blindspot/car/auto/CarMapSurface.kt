@@ -29,7 +29,10 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
  * map area of its main screen or of the instrument cluster; the surface backs a virtual display, and a
  * Presentation on that display hosts a ComposeView, so the car shows exactly the phone's map component.
  */
-class CarMapSurface(private val car: CarContext, private val name: String, private val content: @Composable (visible: Rect?) -> Unit) : SurfaceCallback {
+class CarMapSurface(private val car: CarContext, private val name: String, private val content: @Composable (visible: Rect?, input: CarInput) -> Unit) : SurfaceCallback {
+    /** The car's gestures, for the map and the on-screen controls drawn by Blindspot. */
+    val input = CarInput()
+    private var root: android.view.View? = null
     private var display: VirtualDisplay? = null
     private var presentation: Presentation? = null
     private var owner: SurfaceOwner? = null
@@ -48,7 +51,8 @@ class CarMapSurface(private val car: CarContext, private val name: String, priva
         display = vd
         val o = SurfaceOwner().also { owner = it }
         val p = Presentation(car, vd.display)
-        val view = ComposeView(p.context).apply { setContent { content(visible.value) } }
+        val view = ComposeView(p.context).apply { setContent { content(visible.value, input) } }
+        root = view
         p.window?.decorView?.let { d ->
             d.setViewTreeLifecycleOwner(o); d.setViewTreeSavedStateRegistryOwner(o); d.setViewTreeViewModelStoreOwner(o)
         }
@@ -59,7 +63,29 @@ class CarMapSurface(private val car: CarContext, private val name: String, priva
         o.resume()
     }
 
-    override fun onVisibleAreaChanged(visibleArea: Rect) { android.util.Log.i("BlindspotCar", "$name visible=$visibleArea"); visible.value = Rect(visibleArea) }
+    override fun onVisibleAreaChanged(visibleArea: Rect) { visible.value = Rect(visibleArea) }
+
+    // Drag and pinch move the map directly; a drag also stops following the car until Recenter.
+    override fun onScroll(distanceX: Float, distanceY: Float) { input.map?.scrollBy(-distanceX, -distanceY, 0); input.freeLook.value = true }
+    override fun onFling(velocityX: Float, velocityY: Float) {}
+    override fun onScale(focusX: Float, focusY: Float, scaleFactor: Float) {
+        val m = input.map ?: return
+        // The host sends -1 for a double tap (zoom in one level); otherwise a pinch factor.
+        val delta = if (scaleFactor == -1f) 1.0 else Math.log(scaleFactor.toDouble()) / Math.log(2.0)
+        val pt = if (focusX >= 0 && focusY >= 0) android.graphics.Point(focusX.toInt(), focusY.toInt()) else null
+        if (pt != null) m.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.zoomBy(delta, pt)) else m.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.zoomBy(delta))
+        input.freeLook.value = true
+    }
+
+    /** A tap on the car screen becomes a touch on Blindspot's own controls (they are ordinary Compose buttons). */
+    override fun onClick(x: Float, y: Float) {
+        val v = root ?: return
+        val t = android.os.SystemClock.uptimeMillis()
+        val down = android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, x, y, 0)
+        val up = android.view.MotionEvent.obtain(t, t + 60, android.view.MotionEvent.ACTION_UP, x, y, 0)
+        v.dispatchTouchEvent(down); v.dispatchTouchEvent(up)
+        down.recycle(); up.recycle()
+    }
 
     override fun onSurfaceDestroyed(c: SurfaceContainer) = release()
 
@@ -67,6 +93,7 @@ class CarMapSurface(private val car: CarContext, private val name: String, priva
         owner?.destroy(); owner = null
         runCatching { presentation?.dismiss() }; presentation = null
         display?.release(); display = null
+        root = null; input.map = null
     }
 
     /** Lifecycle and saved state for the ComposeView, which lives outside any activity. */
@@ -81,4 +108,11 @@ class CarMapSurface(private val car: CarContext, private val name: String, priva
         fun resume() { reg.currentState = Lifecycle.State.RESUMED }
         fun destroy() { reg.currentState = Lifecycle.State.DESTROYED; store.clear() }
     }
+}
+
+/** Shared between the surface (the car's gestures) and the map content. */
+class CarInput {
+    var map: org.maplibre.android.maps.MapLibreMap? = null
+    /** The driver moved the map: stop following the car until Recenter. */
+    val freeLook = androidx.compose.runtime.mutableStateOf(false)
 }

@@ -1,5 +1,6 @@
 package dev.nullsect0r.blindspot.ui.map
 
+import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -58,6 +59,10 @@ data class RouteLine(val kind: OptionKind, val points: List<LatLon>, val chosen:
 sealed interface MapMove {
     data class To(val p: LatLon, val zoom: Double, val id: Long = System.nanoTime()) : MapMove
     data class Fit(val box: BBox, val paddingDp: Int = 64, val bottomDp: Int = 320, val id: Long = System.nanoTime()) : MapMove
+    /** Pan by screen pixels (a car screen's drag). */
+    data class ScrollBy(val dx: Float, val dy: Float, val id: Long = System.nanoTime()) : MapMove
+    /** Zoom by [delta] levels around a screen point (null = the centre). */
+    data class ZoomBy(val delta: Double, val x: Float? = null, val y: Float? = null, val id: Long = System.nanoTime()) : MapMove
 }
 
 data class MapData(
@@ -107,6 +112,10 @@ fun BsMap(
     bottomInsetDp: Int = 0,
     /** TextureView instead of SurfaceView: needed where the map is drawn into another surface (a car screen). */
     textureMode: Boolean = false,
+    /** The map once it exists (a car screen pans and zooms it directly from the car's gestures). */
+    onMap: (MapLibreMap) -> Unit = {},
+    /** Render scale over the screen density (car screens: bigger roads, labels and icons at arm's length). */
+    scale: Float = 1f,
 ) {
     val ctx = LocalContext.current
     val density = LocalDensity.current.density
@@ -117,12 +126,13 @@ fun BsMap(
     val long by rememberUpdatedState(onLongPress)
     val camTap by rememberUpdatedState(onCamera)
     val vp by rememberUpdatedState(onViewport)
+    val onMapReady by rememberUpdatedState(onMap)
     val camsById = remember { HashMap<String, Camera>() }
     val styleKey = data.style to data.pmtiles.map { it.path }
 
     val view = remember {
         MapLibre.getInstance(ctx.applicationContext)
-        MapView(ctx, MapLibreMapOptions.createFromAttributes(ctx).textureMode(textureMode).attributionEnabled(false).logoEnabled(false).compassEnabled(false)).apply {
+        MapView(ctx, MapLibreMapOptions.createFromAttributes(ctx).textureMode(textureMode).pixelRatio(ctx.resources.displayMetrics.density * scale).attributionEnabled(false).logoEnabled(false).compassEnabled(false)).apply {
             onCreate(null)
             getMapAsync { m ->
                 m.uiSettings.isRotateGesturesEnabled = true
@@ -148,6 +158,7 @@ fun BsMap(
                 }
                 m.cameraPosition = CameraPosition.Builder().target(LatLng(44.0, -120.5)).zoom(5.5).build()
                 map = m
+                onMapReady(m)
             }
         }
     }
@@ -172,7 +183,7 @@ fun BsMap(
         val m = map ?: return@LaunchedEffect
         style = null
         val json = if (data.pmtiles.isEmpty()) MapStyles.empty(data.style) else MapStyles.build(data.style, data.pmtiles)
-        m.setStyle(Style.Builder().fromJson(json)) { s -> addOverlays(s, density); style = s }
+        m.setStyle(Style.Builder().fromJson(json)) { s -> addOverlays(s, density * scale); style = s }
     }
 
     // Cameras (clustered to zoom 11).
@@ -227,7 +238,7 @@ fun BsMap(
                 addStringProperty("icon", when (i) { 0 -> "stop-S"; data.stops.lastIndex -> "stop-D"; else -> "stop-$i" })
             }
         } + listOfNotNull(data.pin?.let { p -> Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).apply { addStringProperty("icon", "pin") } })
-        data.stops.indices.forEach { i -> if (i in 1 until data.stops.lastIndex && s.getImage("stop-$i") == null) s.addImage("stop-$i", MapIcons.stop(density, 'V', "$i")) }
+        data.stops.indices.forEach { i -> if (i in 1 until data.stops.lastIndex && s.getImage("stop-$i") == null) s.addImage("stop-$i", MapIcons.stop(density * scale, 'V', "$i").at(density * scale)) }
         s.getSourceAs<GeoJsonSource>(SRC_STOPS)?.setGeoJson(FeatureCollection.fromFeatures(feats))
     }
 
@@ -263,6 +274,14 @@ fun BsMap(
         val m = map ?: return@LaunchedEffect
         if (style == null || move == null || move === appliedMove) return@LaunchedEffect
         appliedMove = move
+        when (val mv = move) {
+            is MapMove.ScrollBy -> { m.scrollBy(-mv.dx, -mv.dy, 0); return@LaunchedEffect }
+            is MapMove.ZoomBy -> {
+                val pt = if (mv.x != null && mv.y != null) android.graphics.Point(mv.x.toInt(), mv.y.toInt()) else null
+                m.animateCamera(if (pt != null) CameraUpdateFactory.zoomBy(mv.delta, pt) else CameraUpdateFactory.zoomBy(mv.delta), 200); return@LaunchedEffect
+            }
+            else -> {}
+        }
         // Follow mode leaves a camera padding (the car low on the screen); MapLibre keeps it and adds it to
         // the next fit, which pushed a whole-route overview off the screen. Start each move from none.
         m.moveCamera(CameraUpdateFactory.paddingTo(0.0, 0.0, 0.0, 0.0))
@@ -283,12 +302,14 @@ fun BsMap(
                     ), 300)
                 }
             }
-            null -> {}
+            else -> {}
         }
     }
 
+    // A bigger position arrow where asked (car screens): redraw the image itself at that size.
     LaunchedEffect(style, data.puckScale) {
-        style?.getLayer("me")?.setProperties(org.maplibre.android.style.layers.PropertyFactory.iconSize(data.puckScale))
+        val s = style ?: return@LaunchedEffect
+        if (data.puckScale != 1f) s.addImage("puck", MapIcons.puck(density * scale * data.puckScale).at(density * scale))
     }
 
     // Follow mode (navigation).
@@ -329,14 +350,17 @@ fun BsMap(
 
 private fun c(color: androidx.compose.ui.graphics.Color) = color.toArgb()
 
+/** MapLibre sizes an icon by its bitmap's density; mark ours with the scale they were drawn at. */
+private fun Bitmap.at(d: Float): Bitmap = apply { density = (d * android.util.DisplayMetrics.DENSITY_DEFAULT).toInt() }
+
 private fun addOverlays(s: Style, d: Float) {
     val t = Tokens
-    s.addImage("cam", MapIcons.camera(d))
-    s.addImage("cam-user", MapIcons.camera(d, user = true))
-    s.addImage("puck", MapIcons.puck(d))
-    s.addImage("stop-S", MapIcons.stop(d, 'S'))
-    s.addImage("stop-D", MapIcons.stop(d, 'D'))
-    s.addImage("pin", MapIcons.pin(d))
+    s.addImage("cam", MapIcons.camera(d).at(d))
+    s.addImage("cam-user", MapIcons.camera(d, user = true).at(d))
+    s.addImage("puck", MapIcons.puck(d).at(d))
+    s.addImage("stop-S", MapIcons.stop(d, 'S').at(d))
+    s.addImage("stop-D", MapIcons.stop(d, 'D').at(d))
+    s.addImage("pin", MapIcons.pin(d).at(d))
 
     s.addSource(GeoJsonSource(SRC_OUTLINE))
     s.addLayer(LineLayer("outline-line", SRC_OUTLINE).withProperties(lineColor(c(t.lineStrong)), lineWidth(1.5f), lineDasharray(arrayOf(4f, 3f))))

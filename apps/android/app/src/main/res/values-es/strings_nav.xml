@@ -28,4 +28,13 @@
     <string name="nav_lane_use">Usa este carril</string>
     <string name="nav_lane_other">Otro carril</string>
     <string name="nav_then">Luego</string>
+
+    <string name="car_recenter">Centrar</string>
+    <string name="car_done">Listo</string>
+    <string name="car_route_to">A %1$s</string>
+    <string name="car_route">Ruta</string>
+    <string name="car_clear">Borrar</string>
+    <string name="car_destinations">Destinos</string>
+    <string name="car_no_destinations">Aún no hay lugares guardados. Guarda Casa, Trabajo o lugares en el teléfono.</string>
+    <string name="car_planning">Planificando evitando cámaras…</string>
 </resources>

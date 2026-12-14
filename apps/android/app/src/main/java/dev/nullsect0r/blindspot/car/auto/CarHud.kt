@@ -1,0 +1,244 @@
+package dev.nullsect0r.blindspot.car.auto
+
+import android.graphics.Rect
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.VolumeOff
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material.icons.outlined.Navigation
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.Videocam
+import androidx.compose.material.icons.outlined.Work
+import androidx.compose.material.icons.outlined.ZoomOutMap
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.nullsect0r.blindspot.R
+import dev.nullsect0r.blindspot.core.nav.AlertLevel
+import dev.nullsect0r.blindspot.core.nav.CameraAlert
+import dev.nullsect0r.blindspot.core.nav.NavProgress
+import dev.nullsect0r.blindspot.core.avoid.RouteOption
+import dev.nullsect0r.blindspot.data.Units
+import dev.nullsect0r.blindspot.nav.Mode
+import dev.nullsect0r.blindspot.ui.Format
+import dev.nullsect0r.blindspot.ui.nav.ManeuverBanner
+import dev.nullsect0r.blindspot.ui.theme.BsButton
+import dev.nullsect0r.blindspot.ui.theme.BsIconButton
+import dev.nullsect0r.blindspot.ui.theme.ButtonKind
+import dev.nullsect0r.blindspot.ui.theme.Chip
+import dev.nullsect0r.blindspot.ui.theme.Readout
+import dev.nullsect0r.blindspot.ui.theme.Tokens
+import dev.nullsect0r.blindspot.ui.theme.Type
+
+/** Everything the car HUD shows, read from the shared navigation state. */
+data class CarHudState(
+    val mode: Mode,
+    val progress: NavProgress?,
+    val option: RouteOption?,
+    val destName: String?,
+    val alert: CameraAlert?,
+    val rerouting: Boolean,
+    val muted: Boolean,
+    val units: Units,
+    val camerasWithinMile: Int,
+    val following: Boolean,
+    val overview: Boolean,
+)
+
+/** What the car's buttons do (the screen wires them to the navigator). */
+interface CarHudActions {
+    fun mute()
+    fun end()
+    fun start()
+    fun clear()
+    fun home()
+    fun work()
+    fun freeDrive()
+    fun zoom(delta: Double)
+    fun recenter()
+    fun toggleOverview()
+}
+
+/**
+ * Blindspot's own interface on the car's main screen, in the app's style (Plex Mono, square corners, the
+ * phone's maneuver banner and alert): Android Auto's generic cards are not used. It stays inside the part
+ * of the screen the car leaves visible.
+ */
+@Composable
+fun CarHud(st: CarHudState, visible: Rect?, act: CarHudActions) {
+    val d = LocalDensity.current
+    val inset = with(d) { visible?.let { listOf(it.left.toDp(), it.top.toDp()) } } ?: listOf(0.dp, 0.dp)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val w = with(d) { visible?.width()?.toDp() } ?: maxWidth
+        val h = with(d) { visible?.height()?.toDp() } ?: maxHeight
+        Box(Modifier.padding(start = inset[0], top = inset[1]).size(w, h).padding(12.dp)) {
+            val panelW: Dp = (w * 0.5f).coerceIn(280.dp, 440.dp)
+            // Top-left: the camera alert over the next maneuver (or the free-drive / arrived banner).
+            Column(Modifier.align(Alignment.TopStart).widthIn(max = panelW), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                AnimatedVisibility(st.alert != null, enter = slideInVertically(tween(200)) { -it }, exit = slideOutVertically(tween(200)) { -it }) {
+                    st.alert?.let { AlertCard(it, st.units) }
+                }
+                when (st.mode) {
+                    Mode.NAVIGATING, Mode.ARRIVED -> ManeuverBanner(st.progress?.next ?: st.progress?.step, st.progress?.toManeuverM, st.progress?.afterNext, st.units, st.mode == Mode.ARRIVED)
+                    Mode.FREEDRIVE -> Row(Modifier.fillMaxWidth().background(Tokens.ink).border(1.dp, Tokens.line).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.DirectionsCar, null, Modifier.size(28.dp), tint = Tokens.bone); Spacer(Modifier.width(12.dp))
+                        Column { Text(stringResource(R.string.free_drive), style = Type.h2, color = Tokens.bone); Text(stringResource(R.string.nav_free_drive_sub), style = Type.small, color = Tokens.paper) }
+                    }
+                    else -> {}
+                }
+                if (st.rerouting) Chip(stringResource(R.string.nav_rerouting), icon = Icons.Outlined.Refresh, color = Tokens.bone)
+            }
+
+            // Right edge: zoom and recenter / overview.
+            Column(Modifier.align(Alignment.CenterEnd), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                BsIconButton(Icons.Outlined.Add, stringResource(R.string.home_zoom_in), { act.zoom(1.0) })
+                BsIconButton(Icons.Outlined.Remove, stringResource(R.string.home_zoom_out), { act.zoom(-1.0) })
+                if (st.mode == Mode.NAVIGATING) BsIconButton(if (st.overview) Icons.Outlined.Navigation else Icons.Outlined.ZoomOutMap,
+                    if (st.overview) stringResource(R.string.nav_follow) else stringResource(R.string.nav_overview), { act.toggleOverview() }, active = st.overview)
+                if (!st.following) BsIconButton(Icons.Outlined.MyLocation, stringResource(R.string.car_recenter), { act.recenter() })
+            }
+
+            // Bottom-left: the trip readouts and the controls, like the phone's bottom bar.
+            // (anchored to the screen's left edge: the visible area starts right of the car's Destinations button,
+            // which only sits at the top)
+            Column(Modifier.align(Alignment.BottomStart).offset(x = -inset[0]).widthIn(max = panelW).background(Tokens.ink).border(1.dp, Tokens.line).padding(12.dp)) {
+                when (st.mode) {
+                    Mode.NAVIGATING -> {
+                        st.progress?.let { p ->
+                            Row(Modifier.fillMaxWidth()) {
+                                Readout(stringResource(R.string.nav_arrive), eta(p.remainingS), Modifier.weight(1f), size = 20.dp)
+                                Readout(stringResource(R.string.nav_time), Format.duration(p.remainingS), Modifier.weight(1f), size = 20.dp)
+                                Readout(stringResource(R.string.nav_left), Format.distance(p.remainingM, st.units), Modifier.weight(1f), size = 20.dp)
+                            }
+                            Spacer(Modifier.height(10.dp))
+                        }
+                        Controls(st, act)
+                    }
+                    Mode.FREEDRIVE -> {
+                        Readout(stringResource(R.string.nav_cameras_within_mile), st.camerasWithinMile.toString(), size = 20.dp)
+                        Spacer(Modifier.height(10.dp))
+                        Controls(st, act)
+                    }
+                    Mode.ARRIVED -> BsButton(stringResource(R.string.car_done), act::end, Modifier.fillMaxWidth())
+                    Mode.PREVIEW -> st.option?.let { o ->
+                        Text(st.destName?.let { stringResource(R.string.car_route_to, it) } ?: stringResource(R.string.car_route), style = Type.h3, color = Tokens.bone, maxLines = 2)
+                        Spacer(Modifier.height(8.dp))
+                        Row(Modifier.fillMaxWidth()) {
+                            Readout(stringResource(R.string.plan_readout_cameras), o.cameras.toString(), Modifier.weight(1f), valueColor = if (o.cameras == 0) Tokens.bone else Tokens.danger, size = 20.dp)
+                            Readout(stringResource(R.string.plan_readout_time), Format.duration(o.route.durationS), Modifier.weight(1f), size = 20.dp)
+                            Readout(stringResource(R.string.plan_readout_distance), Format.distance(o.route.distanceM, st.units), Modifier.weight(1f), size = 20.dp)
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            BsButton(stringResource(R.string.plan_start), act::start, Modifier.weight(1f), icon = Icons.Outlined.Navigation)
+                            BsButton(stringResource(R.string.car_clear), act::clear, kind = ButtonKind.SECONDARY)
+                        }
+                    }
+                    else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        BsButton(stringResource(R.string.free_drive), act::freeDrive, Modifier.fillMaxWidth(), icon = Icons.Outlined.DirectionsCar)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            BsButton(stringResource(R.string.home_place_home), act::home, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.Home)
+                            BsButton(stringResource(R.string.home_place_work), act::work, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.Work)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Controls(st: CarHudState, act: CarHudActions) = Row(verticalAlignment = Alignment.CenterVertically) {
+    BsIconButton(if (st.muted) Icons.AutoMirrored.Outlined.VolumeOff else Icons.AutoMirrored.Outlined.VolumeUp,
+        if (st.muted) stringResource(R.string.unmute) else stringResource(R.string.mute), act::mute, active = st.muted)
+    Spacer(Modifier.weight(1f))
+    BsButton(stringResource(R.string.end), act::end, kind = ButtonKind.DANGER)
+}
+
+/** The phone's camera alert card. */
+@Composable
+fun AlertCard(a: CameraAlert, units: Units) {
+    val near = a.level == AlertLevel.NEAR
+    Row(Modifier.fillMaxWidth().background(if (near) Tokens.danger else Tokens.ink2).border(2.dp, Tokens.danger).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        val fg = if (near) Tokens.ink else Tokens.bone
+        Icon(Icons.Outlined.Videocam, null, Modifier.size(30.dp), tint = fg)
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text((a.camera.brand ?: stringResource(R.string.nav_camera)) + if (a.unavoidable) " · " + stringResource(R.string.nav_unavoidable) else "", style = Type.h3, color = fg)
+            Text(if (near) stringResource(R.string.nav_alert_ahead) else stringResource(R.string.nav_alert_in, Format.distance(a.distanceM, units)), style = Type.num(18.sp), color = fg)
+        }
+    }
+}
+
+/**
+ * The cluster's own readout, in the app's style: the next turn across the top (icon, distance, road) and the
+ * arrival line at the bottom, kept inside the area the car leaves free beside its gauges.
+ */
+@Composable
+fun ClusterHud(st: CarHudState, visible: Rect?) {
+    val d = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val left = with(d) { visible?.left?.toDp() } ?: 0.dp
+        val top = with(d) { visible?.top?.toDp() } ?: 0.dp
+        val w = with(d) { visible?.width()?.toDp() } ?: maxWidth
+        val h = with(d) { visible?.height()?.toDp() } ?: maxHeight
+        Box(Modifier.padding(start = left, top = top).size(w, h).padding(8.dp)) {
+            val p = st.progress
+            if (st.mode == Mode.NAVIGATING && p != null) {
+                val next = p.next ?: p.step
+                Row(Modifier.align(Alignment.TopCenter).background(Tokens.ink).border(1.dp, Tokens.line).padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Icon(dev.nullsect0r.blindspot.ui.nav.maneuverIcon(next), null, Modifier.size(30.dp), tint = Tokens.bone)
+                    Spacer(Modifier.width(10.dp))
+                    Text(Format.distance(p.toManeuverM, st.units), style = Type.num(22.sp), color = Tokens.bone)
+                    val road = listOfNotNull(next.ref, next.name).joinToString(" · ")
+                    if (road.isNotBlank()) { Spacer(Modifier.width(10.dp)); Text(road, style = Type.body, color = Tokens.paper, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
+                }
+                Row(Modifier.align(Alignment.BottomCenter).background(Tokens.ink).border(1.dp, Tokens.line).padding(horizontal = 14.dp, vertical = 6.dp)) {
+                    Text("${eta(p.remainingS)} · ${Format.duration(p.remainingS)} · ${Format.distance(p.remainingM, st.units)}", style = Type.num(16.sp), color = Tokens.bone, maxLines = 1, softWrap = false)
+                }
+            }
+            st.alert?.let { a -> Box(Modifier.align(Alignment.CenterStart).widthIn(max = w * 0.45f)) { AlertCard(a, st.units) } }
+            if (st.mode == Mode.FREEDRIVE) Row(Modifier.align(Alignment.TopCenter).background(Tokens.ink).border(1.dp, Tokens.line).padding(horizontal = 14.dp, vertical = 8.dp)) {
+                Text(stringResource(R.string.free_drive), style = Type.h3, color = Tokens.bone)
+            }
+        }
+    }
+}
+
+private fun eta(remainingS: Double): String {
+    val t = System.currentTimeMillis() + (remainingS * 1000).toLong()
+    return java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(t))
+}

@@ -28,4 +28,13 @@
     <string name="nav_lane_use">Use this lane</string>
     <string name="nav_lane_other">Other lane</string>
     <string name="nav_then">Then</string>
+
+    <string name="car_recenter">Recenter</string>
+    <string name="car_done">Done</string>
+    <string name="car_route_to">To %1$s</string>
+    <string name="car_route">Route</string>
+    <string name="car_clear">Clear</string>
+    <string name="car_destinations">Destinations</string>
+    <string name="car_no_destinations">No saved places yet. Save Home, Work or places on the phone.</string>
+    <string name="car_planning">Planning around cameras…</string>
 </resources>

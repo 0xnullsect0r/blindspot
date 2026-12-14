@@ -1,6 +1,7 @@
 package dev.nullsect0r.blindspot.car.auto
 
 import android.graphics.Rect
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,13 +20,39 @@ import dev.nullsect0r.blindspot.ui.map.MapMove
 import dev.nullsect0r.blindspot.ui.map.RouteLine
 import dev.nullsect0r.blindspot.ui.theme.BlindspotTheme
 
+/** What the screen does for the HUD's trip buttons; map controls (zoom, recenter, overview) stay in here. */
+interface CarTripOps {
+    fun mute()
+    fun end()
+    fun start()
+    fun clear()
+    fun home()
+    fun work()
+    fun freeDrive()
+}
+
 /**
- * Blindspot's map on a car screen, built like the phone's navigation map.
- * - Main screen: the whole route with its cameras while navigating (the overview); your position otherwise.
- * - Cluster: a driver's view: heading-up, tilted, the car low on the screen looking ahead, the route and cameras.
+ * Blindspot on a car screen: the phone's map component and, on top, Blindspot's own interface.
+ * - Main screen: the whole route with its cameras while navigating (Follow switches to the driver's view);
+ *   your position otherwise; drag and pinch to look around, Recenter to come back.
+ * - Cluster: a driver's view, heading-up and tilted with the car low, and a compact turn readout.
+ */
+/**
+ * The part of the main screen the map has to itself: the car's visible area minus Blindspot's left column
+ * (banner on top, trip panel below), so a fitted route never sits under them.
  */
 @Composable
-fun CarMap(g: Graph, cluster: Boolean, visible: Rect?) {
+private fun mapArea(visible: Rect?): Rect? {
+    val v = visible ?: return null
+    val d = androidx.compose.ui.platform.LocalDensity.current.density * CAR_SCALE
+    val panelPx = ((v.width() / d * 0.5f).coerceIn(280f, 440f) + 24f) * d
+    val buttonsPx = (48f + 24f) * d // the zoom / recenter column on the right
+    return if (v.width() - panelPx - buttonsPx > v.width() * 0.3f) Rect((v.left + panelPx).toInt(), v.top, (v.right - buttonsPx).toInt(), v.bottom)
+    else Rect(v.left, v.top, (v.right - buttonsPx).toInt(), v.bottom)
+}
+
+@Composable
+fun CarMap(g: Graph, cluster: Boolean, visible: Rect?, input: CarInput, ops: CarTripOps) {
     BlindspotTheme {
         val s by g.settings.state.collectAsState()
         val packs by g.packs.installed.collectAsState()
@@ -34,30 +61,68 @@ fun CarMap(g: Graph, cluster: Boolean, visible: Rect?) {
         val opt by g.nav.option.collectAsState()
         val stops by g.nav.stops.collectAsState()
         val fix by g.nav.fix.collectAsState()
+        val progress by g.nav.progress.collectAsState()
+        val alert by g.nav.alert.collectAsState()
+        val rerouting by g.nav.rerouting.collectAsState()
+        val muted by g.nav.muted.collectAsState()
+        val dest by g.nav.destName.collectAsState()
+        var freeLook by input.freeLook
         val routing = mode == Mode.NAVIGATING || mode == Mode.ARRIVED || mode == Mode.PREVIEW
-        // The cluster always follows the car; the main screen follows in free drive and before a trip.
-        val follow = cluster || (!routing && fix != null)
+        // Main screen: whole route by default while a route is shown; the cluster always follows.
+        var overview by remember { mutableStateOf(true) }
+        val showOverview = !cluster && routing && (overview || mode == Mode.PREVIEW)
+        val follow = !freeLook && !showOverview && fix != null
         var move by remember { mutableStateOf<MapMove?>(null) }
-        // Main screen while routing: fit the whole route into the part of the screen the car leaves visible.
-        LaunchedEffect(cluster, routing, opt, visible) {
-            if (cluster || !routing) return@LaunchedEffect
-            val pts = opt?.route?.points?.takeIf { it.size > 1 } ?: return@LaunchedEffect
-            move = MapMove.Fit(BBox(pts.minOf { it.lon }, pts.minOf { it.lat }, pts.maxOf { it.lon }, pts.maxOf { it.lat }), paddingDp = 40)
+        fun fitRoute() { opt?.route?.points?.takeIf { it.size > 1 }?.let { move = MapMove.Fit(BBox.of(it), paddingDp = 40) } }
+        // A new route, a new mode or a new visible area: show the whole route again (unless the driver is looking around).
+        LaunchedEffect(showOverview, opt, visible) { if (showOverview && !freeLook) fitRoute() }
+        // A trip starting or ending puts the view back on the car.
+        LaunchedEffect(mode) { freeLook = false }
+
+        Box(Modifier.fillMaxSize()) {
+            BsMap(
+                MapData(
+                    style = s.mapStyle,
+                    pmtiles = packs.map { g.packs.file(it.region, "basemap.pmtiles") }.filter { it.exists() },
+                    cameras = cams.cameras, zones = s.zones(), showCameras = s.showCameras, showCones = s.showCones,
+                    routes = opt?.takeIf { routing }?.let { listOf(RouteLine(it.kind, it.route.points, true)) } ?: emptyList(),
+                    routeCameraIds = opt?.takeIf { routing }?.hits?.map { it.camera.id }?.toSet() ?: emptySet(),
+                    stops = if (routing) stops.drop(1) else emptyList(),
+                    me = fix, follow = follow,
+                    followTilt = if (cluster) 60.0 else 45.0,
+                    visible = if (cluster) visible else mapArea(visible),
+                    puckScale = 1.6f,
+                ),
+                move, Modifier.fillMaxSize(), textureMode = true, scale = CAR_SCALE,
+                onMap = { input.map = it },
+            )
+            val st = CarHudState(
+                mode = mode, progress = progress, option = opt, destName = dest, alert = alert, rerouting = rerouting, muted = muted,
+                units = s.units, camerasWithinMile = fix?.let { f -> cams.index.camerasNear(f.pos, 1609.0).size } ?: 0,
+                following = (follow || showOverview) && !freeLook, overview = showOverview,
+            )
+            // Blindspot's interface, scaled for a screen read at arm's length.
+            val d = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density * (if (cluster) CLUSTER_SCALE else CAR_SCALE), d.fontScale)) {
+            if (cluster) ClusterHud(st, visible)
+            else CarHud(st, visible, object : CarHudActions {
+                override fun mute() = ops.mute()
+                override fun end() = ops.end()
+                override fun start() = ops.start()
+                override fun clear() = ops.clear()
+                override fun home() = ops.home()
+                override fun work() = ops.work()
+                override fun freeDrive() = ops.freeDrive()
+                override fun zoom(delta: Double) { move = MapMove.ZoomBy(delta); freeLook = true }
+                override fun recenter() { freeLook = false; if (showOverview) fitRoute() }
+                override fun toggleOverview() { overview = !overview; freeLook = false; if (overview) fitRoute() }
+            })
+            }
         }
-        BsMap(
-            MapData(
-                style = s.mapStyle,
-                pmtiles = packs.map { g.packs.file(it.region, "basemap.pmtiles") }.filter { it.exists() },
-                cameras = cams.cameras, zones = s.zones(), showCameras = s.showCameras, showCones = s.showCones,
-                routes = opt?.takeIf { routing }?.let { listOf(RouteLine(it.kind, it.route.points, true)) } ?: emptyList(),
-                routeCameraIds = opt?.takeIf { routing }?.hits?.map { it.camera.id }?.toSet() ?: emptySet(),
-                stops = if (routing) stops.drop(1) else emptyList(),
-                me = fix, follow = follow,
-                followTilt = if (cluster) 60.0 else 45.0,
-                visible = visible,
-                puckScale = 2.2f,
-            ),
-            move, Modifier.fillMaxSize(), textureMode = true,
-        )
     }
 }
+
+/** Car screens are read from further away than a phone: map and interface drawn this much larger. */
+const val CAR_SCALE = 1.45f
+/** The cluster is small and close to the driver's eye line: a smaller interface there. */
+const val CLUSTER_SCALE = 1.1f
