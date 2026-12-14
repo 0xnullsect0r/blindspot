@@ -1,0 +1,2 @@
+- Android Auto: search from the car (dictation any time, keyboard when parked), pick a result, choose Fastest or Fewest cameras, Start — no phone needed. "Hey Google, navigate to … with Blindspot" works too.
+- Route options: Fastest is always the quickest.
