@@ -1,0 +1,2 @@
+- Smooth position: the arrow and the map glide between GPS fixes instead of jumping once a second (phone and car).
+- Android Auto: the turn banner takes the top-left corner whenever Android Auto's icon is elsewhere; voice destinations with spaces work.

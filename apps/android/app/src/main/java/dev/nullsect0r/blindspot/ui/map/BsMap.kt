@@ -242,13 +242,38 @@ fun BsMap(
         s.getSourceAs<GeoJsonSource>(SRC_STOPS)?.setGeoJson(FeatureCollection.fromFeatures(feats))
     }
 
-    LaunchedEffect(style, data.me) {
+    // Your position, smoothed: GPS reports once a second, so the arrow (and the following camera) glide from the
+    // last fix to the new one over that second instead of jumping.
+    val shown = remember { arrayOf<Fix?>(null) }
+    val lastFixAt = remember { longArrayOf(0L) }
+    LaunchedEffect(style, data.me, data.follow, map) {
         val s = style ?: return@LaunchedEffect
         val f = data.me
-        s.getSourceAs<GeoJsonSource>(SRC_ME)?.setGeoJson(
-            if (f == null) FeatureCollection.fromFeatures(emptyList())
-            else FeatureCollection.fromFeature(Feature.fromGeometry(Point.fromLngLat(f.pos.lon, f.pos.lat)).apply { addNumberProperty("h", f.bearingDeg ?: 0.0) }),
-        )
+        val src = s.getSourceAs<GeoJsonSource>(SRC_ME) ?: return@LaunchedEffect
+        if (f == null) { src.setGeoJson(FeatureCollection.fromFeatures(emptyList())); shown[0] = null; return@LaunchedEffect }
+        val now = android.os.SystemClock.uptimeMillis()
+        val gap = if (lastFixAt[0] == 0L) 0L else now - lastFixAt[0]
+        lastFixAt[0] = now
+        val from = shown[0]
+        // A big jump (first fix, a teleport, a stale gap) is shown at once; a normal second is animated.
+        val far = from == null || dev.nullsect0r.blindspot.core.geo.Geo.distance(from.pos, f.pos) > 200 || gap > 3000
+        val dur = if (far) 0L else gap.coerceIn(250L, 1100L)
+        val start = now
+        val b0 = from?.bearingDeg ?: f.bearingDeg ?: 0.0
+        // Nearly stopped, GPS headings are noise: hold the last one (arrow and camera alike).
+        val b1 = if ((f.speedMps ?: 0.0) < 2.0) b0 else f.bearingDeg ?: b0
+        val db = ((b1 - b0 + 540) % 360) - 180
+        while (true) {
+            val t = if (dur == 0L) 1.0 else ((android.os.SystemClock.uptimeMillis() - start).toDouble() / dur).coerceIn(0.0, 1.0)
+            val pos = if (from == null || t >= 1.0) f.pos else LatLon(from.pos.lat + (f.pos.lat - from.pos.lat) * t, from.pos.lon + (f.pos.lon - from.pos.lon) * t)
+            val brg = (b0 + db * t + 360) % 360
+            val cur = f.copy(pos = pos, bearingDeg = brg)
+            shown[0] = cur
+            src.setGeoJson(FeatureCollection.fromFeature(Feature.fromGeometry(Point.fromLngLat(pos.lon, pos.lat)).apply { addNumberProperty("h", brg) }))
+            if (data.follow) map?.let { m -> followCamera(m, cur, data, view.width, view.height, animate = false) }
+            if (t >= 1.0) break
+            androidx.compose.runtime.withFrameNanos { }
+        }
     }
 
     LaunchedEffect(style, data.outlines) {
@@ -312,22 +337,11 @@ fun BsMap(
         if (data.puckScale != 1f) s.addImage("puck", MapIcons.puck(density * scale * data.puckScale).at(density * scale))
     }
 
-    // Follow mode (navigation).
-    LaunchedEffect(map, data.follow, data.me) {
+    // Follow mode (navigation): the camera rides the smoothed position (above); here, the move into it.
+    LaunchedEffect(map, data.follow) {
         val m = map ?: return@LaunchedEffect
-        val f = data.me ?: return@LaunchedEffect
-        if (!data.follow) return@LaunchedEffect
-        val h = view.height.takeIf { it > 0 } ?: return@LaunchedEffect
-        val w = view.width
-        val sp = f.speedMps ?: 0.0
-        val zoom = when { sp > 25 -> 15.0; sp > 15 -> 15.8; sp > 7 -> 16.4; else -> 16.8 }
-        // The car sits low in the visible part of the map, looking ahead.
-        val v = data.visible ?: android.graphics.Rect(0, 0, w, h)
-        val top = v.top + v.height() * 0.35
-        m.animateCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder()
-            .target(LatLng(f.pos.lat, f.pos.lon)).zoom(zoom)
-            .bearing(f.bearingDeg?.takeIf { sp > 2 } ?: m.cameraPosition.bearing)
-            .tilt(data.followTilt).padding(v.left.toDouble(), top, (w - v.right).coerceAtLeast(0).toDouble(), (h - v.bottom).coerceAtLeast(0).toDouble()).build()), 900)
+        val f = shown[0] ?: data.me ?: return@LaunchedEffect
+        if (data.follow) followCamera(m, f, data, view.width, view.height, animate = true)
     }
     LaunchedEffect(map, data.follow) {
         val m = map ?: return@LaunchedEffect
@@ -406,3 +420,20 @@ private fun addOverlays(s: Style, d: Float) {
     s.addLayer(SymbolLayer("me", SRC_ME).withProperties(iconImage("puck"), iconRotate(get("h")), iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP), iconAllowOverlap(true), iconIgnorePlacement(true)))
 }
 
+
+/** The driver's view: the car low in the visible part of the map, heading-up when moving, zoom by speed. */
+private fun followCamera(m: MapLibreMap, f: Fix, data: MapData, w: Int, h: Int, animate: Boolean) {
+    if (h <= 0) return
+    val sp = f.speedMps ?: 0.0
+    val zoom = when { sp > 25 -> 15.0; sp > 15 -> 15.8; sp > 7 -> 16.4; else -> 16.8 }
+    val v = data.visible ?: android.graphics.Rect(0, 0, w, h)
+    val top = v.top + v.height() * 0.35
+    val cur = m.cameraPosition
+    // Zoom eases toward the speed's level so it never jumps between fixes.
+    val z = if (animate) zoom else cur.zoom + (zoom - cur.zoom) * 0.08
+    val pos = CameraPosition.Builder()
+        .target(LatLng(f.pos.lat, f.pos.lon)).zoom(z)
+        .bearing(f.bearingDeg ?: cur.bearing) // already smoothed and held when stopped (see the position loop)
+        .tilt(data.followTilt).padding(v.left.toDouble(), top, (w - v.right).coerceAtLeast(0).toDouble(), (h - v.bottom).coerceAtLeast(0).toDouble()).build()
+    if (animate) m.animateCamera(CameraUpdateFactory.newCameraPosition(pos), 600) else m.moveCamera(CameraUpdateFactory.newCameraPosition(pos))
+}

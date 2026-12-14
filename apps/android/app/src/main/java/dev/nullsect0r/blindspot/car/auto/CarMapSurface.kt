@@ -38,6 +38,8 @@ class CarMapSurface(private val car: CarContext, private val name: String, priva
     private var owner: SurfaceOwner? = null
     /** The part of the surface not covered by the car's own cards. */
     private val visible: MutableState<Rect?> = mutableStateOf(null)
+    /** The area no car control ever covers (the visible area minus controls that come and go). */
+    val stable: MutableState<Rect?> = mutableStateOf(null)
 
     fun register() = car.getCarService(AppManager::class.java).setSurfaceCallback(this)
 
@@ -63,7 +65,8 @@ class CarMapSurface(private val car: CarContext, private val name: String, priva
         o.resume()
     }
 
-    override fun onVisibleAreaChanged(visibleArea: Rect) { visible.value = Rect(visibleArea) }
+    override fun onVisibleAreaChanged(visibleArea: Rect) { android.util.Log.i("BlindspotCar", "$name visible=$visibleArea"); visible.value = Rect(visibleArea) }
+    override fun onStableAreaChanged(stableArea: Rect) { android.util.Log.i("BlindspotCar", "$name stable=$stableArea"); stable.value = Rect(stableArea) }
 
     // Drag and pinch move the map directly; a drag also stops following the car until Recenter.
     override fun onScroll(distanceX: Float, distanceY: Float) { input.map?.scrollBy(-distanceX, -distanceY, 0); input.freeLook.value = true }

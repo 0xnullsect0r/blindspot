@@ -134,7 +134,11 @@ fun CarHud(st: CarHudState, visible: Rect?, act: CarHudActions, onPanel: (Rect) 
         Box(Modifier.padding(start = inset[0], top = inset[1]).size(w, h).padding(12.dp)) {
             val panelW: Dp = (w * 0.5f).coerceIn(280.dp, 440.dp)
             // Top-left: the camera alert over the next maneuver (or the free-drive / arrived banner).
-            Column(Modifier.align(Alignment.TopStart).widthIn(max = panelW)
+            // Android Auto keeps its one required control (the app icon) in a corner, and its visible area cuts a
+            // whole band for it. When the icon is on the right (visible area starts at the top-left), the banner
+            // takes the true top-left corner; when it's on the left, the banner sits right beside it.
+            val iconOnLeft = (visible?.left ?: 0) > with(d) { 40.dp.roundToPx() }
+            Column(Modifier.align(Alignment.TopStart).offset(y = if (iconOnLeft) 0.dp else -inset[1]).widthIn(max = panelW)
                 .onGloballyPositioned { c -> val b = c.boundsInRoot(); onBanner(if (b.height < 2f) null else Rect(b.left.toInt(), b.top.toInt(), b.right.toInt(), b.bottom.toInt())) },
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 AnimatedVisibility(st.alert != null, enter = slideInVertically(tween(200)) { -it }, exit = slideOutVertically(tween(200)) { -it }) {
