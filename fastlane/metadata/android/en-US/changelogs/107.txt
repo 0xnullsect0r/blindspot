@@ -1,0 +1,1 @@
+- Watched areas ask for notifications when you start watching, and say so when they're off.
