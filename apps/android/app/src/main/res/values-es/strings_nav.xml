@@ -37,4 +37,9 @@
     <string name="car_destinations">Destinos</string>
     <string name="car_no_destinations">Aún no hay lugares guardados. Guarda Casa, Trabajo o lugares en el teléfono.</string>
     <string name="car_planning">Planificando evitando cámaras…</string>
+
+    <string name="car_search">Buscar</string>
+    <string name="car_search_hint">Lugares, direcciones, código postal</string>
+    <string name="car_search_empty">Di o escribe a dónde. Aquí aparecen los lugares guardados y las búsquedas recientes.</string>
+    <string name="car_search_none">No se encontró nada para «%1$s»</string>
 </resources>

@@ -128,6 +128,12 @@
                 <category android:name="androidx.car.app.category.NAVIGATION" />
                 <category android:name="androidx.car.app.category.FEATURE_CLUSTER" />
             </intent-filter>
+            <!-- "Hey Google, navigate to … with Blindspot" and other apps' destinations. -->
+            <intent-filter>
+                <action android:name="androidx.car.app.action.NAVIGATE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="geo" />
+            </intent-filter>
         </service>
         <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />
         <meta-data android:name="androidx.car.app.minCarApiLevel" android:value="6" />

@@ -354,7 +354,7 @@ private fun PinPanel(pin: SearchResult, units: dev.nullsect0r.blindspot.data.Uni
     if (naming) PlaceNameDialog(pin.name, onDismiss = { naming = false }) { name ->
         naming = false
         val custom = name.isNotBlank() && name != pin.name
-        vm.savePlace(PlaceKind.FAVOURITE, name.ifBlank { pin.name }, pin.pos, if (custom) listOfNotNull(pin.name, pin.detail).joinToString(", ") else pin.detail)
+        vm.savePlace(PlaceKind.FAVOURITE, name.ifBlank { pin.name }, pin.pos, if (custom) pin.name else pin.detail)
     }
     Column(Modifier.padding(horizontal = 16.dp)) {
         Row(verticalAlignment = Alignment.Top) {

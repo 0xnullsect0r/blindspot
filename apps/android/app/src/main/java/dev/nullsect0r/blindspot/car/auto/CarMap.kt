@@ -29,6 +29,10 @@ interface CarTripOps {
     fun freeDrive()
     /** Plan around cameras to a place and start guidance. */
     fun go(lat: Double, lon: Double, name: String)
+    /** Android Auto's search screen (dictation any time, keyboard while parked). */
+    fun search()
+    /** Pick one of the planned route options (Fastest / Fewest cameras / Balanced). */
+    fun select(kind: dev.nullsect0r.blindspot.core.avoid.OptionKind)
 }
 
 /**
@@ -66,6 +70,7 @@ fun CarMap(g: Graph, cluster: Boolean, visible: Rect?, input: CarInput, ops: Car
         val rerouting by g.nav.rerouting.collectAsState()
         val muted by g.nav.muted.collectAsState()
         val dest by g.nav.destName.collectAsState()
+        val plan by g.nav.plan.collectAsState()
         var freeLook by input.freeLook
         // Saved places (Home, Work, named places like "School") then recent searches; nothing that isn't set.
         val saved by g.db.places().saved().collectAsState(emptyList())
@@ -110,6 +115,7 @@ fun CarMap(g: Graph, cluster: Boolean, visible: Rect?, input: CarInput, ops: Car
                 units = s.units, camerasWithinMile = fix?.let { f -> cams.index.camerasNear(f.pos, 1609.0).size } ?: 0,
                 following = (follow || showOverview) && !freeLook, overview = showOverview,
                 places = places, showPlaces = showPlaces,
+                options = plan?.options ?: emptyList(),
             )
             // Blindspot's interface, scaled for a screen read at arm's length.
             val d = androidx.compose.ui.platform.LocalDensity.current
@@ -126,6 +132,8 @@ fun CarMap(g: Graph, cluster: Boolean, visible: Rect?, input: CarInput, ops: Car
                 override fun toggleOverview() { overview = !overview; freeLook = false; if (overview) fitRoute() }
                 override fun toggleDestinations() { showPlaces = !showPlaces }
                 override fun go(p: CarPlace) { showPlaces = false; ops.go(p.lat, p.lon, p.title) }
+                override fun search() { showPlaces = false; ops.search() }
+                override fun select(kind: dev.nullsect0r.blindspot.core.avoid.OptionKind) = ops.select(kind)
             })
             }
         }

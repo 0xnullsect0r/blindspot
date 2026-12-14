@@ -23,8 +23,21 @@ class BlindspotCarAppService : CarAppService() {
 }
 
 class BlindspotSession(private val info: SessionInfo) : Session() {
+    private var main: CarNavScreen? = null
+
     override fun onCreateScreen(intent: Intent): Screen {
         val g = (carContext.applicationContext as App).graph
-        return if (info.displayType == SessionInfo.DISPLAY_TYPE_CLUSTER) ClusterScreen(carContext, g) else CarNavScreen(carContext, g)
+        if (info.displayType == SessionInfo.DISPLAY_TYPE_CLUSTER) return ClusterScreen(carContext, g)
+        return CarNavScreen(carContext, g).also { main = it; handle(intent) }
+    }
+
+    /** Voice ("navigate to … with Blindspot") and other apps arrive as CarContext.ACTION_NAVIGATE with a geo: URI. */
+    override fun onNewIntent(intent: Intent) = handle(intent)
+
+    private fun handle(intent: Intent) {
+        if (intent.action != androidx.car.app.CarContext.ACTION_NAVIGATE) return
+        val m = main ?: return
+        carContext.getCarService(androidx.car.app.ScreenManager::class.java).popToRoot()
+        m.navigateIntent(intent.data)
     }
 }

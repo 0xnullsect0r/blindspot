@@ -37,4 +37,9 @@
     <string name="car_destinations">Destinations</string>
     <string name="car_no_destinations">No saved places yet. Save Home, Work or places on the phone.</string>
     <string name="car_planning">Planning around cameras…</string>
+
+    <string name="car_search">Search</string>
+    <string name="car_search_hint">Places, addresses, ZIP</string>
+    <string name="car_search_empty">Say or type where to. Saved places and recent searches appear here.</string>
+    <string name="car_search_none">Nothing found for “%1$s”</string>
 </resources>

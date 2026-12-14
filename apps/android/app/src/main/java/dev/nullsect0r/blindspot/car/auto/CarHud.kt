@@ -1,5 +1,6 @@
 package dev.nullsect0r.blindspot.car.auto
 
+import androidx.compose.material.icons.outlined.Search
 import dev.nullsect0r.blindspot.data.PlaceKind
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.clickable
@@ -84,6 +85,8 @@ data class CarHudState(
     /** Home, Work, saved and recent places, for the Destinations panel. */
     val places: List<CarPlace> = emptyList(),
     val showPlaces: Boolean = false,
+    /** The planned options (Fastest / Fewest cameras / Balanced), for the preview. */
+    val options: List<RouteOption> = emptyList(),
 )
 
 /** A place the car can start a trip to. */
@@ -101,6 +104,8 @@ interface CarHudActions {
     fun toggleOverview()
     fun toggleDestinations()
     fun go(p: CarPlace)
+    fun search()
+    fun select(kind: dev.nullsect0r.blindspot.core.avoid.OptionKind)
 }
 
 /**
@@ -165,27 +170,38 @@ fun CarHud(st: CarHudState, visible: Rect?, act: CarHudActions) {
                     }
                     Mode.ARRIVED -> BsButton(stringResource(R.string.car_done), act::end, Modifier.fillMaxWidth())
                     Mode.PREVIEW -> st.option?.let { o ->
-                        Text(st.destName?.let { stringResource(R.string.car_route_to, it) } ?: stringResource(R.string.car_route), style = Type.h3, color = Tokens.bone, maxLines = 2)
+                        Text(st.destName?.let { stringResource(R.string.car_route_to, it) } ?: stringResource(R.string.car_route), style = Type.h3, color = Tokens.bone, maxLines = 2,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         Spacer(Modifier.height(8.dp))
-                        Row(Modifier.fillMaxWidth()) {
-                            Readout(stringResource(R.string.plan_readout_cameras), o.cameras.toString(), Modifier.weight(1f), valueColor = if (o.cameras == 0) Tokens.bone else Tokens.danger, size = 20.dp)
-                            Readout(stringResource(R.string.plan_readout_time), Format.duration(o.route.durationS), Modifier.weight(1f), size = 20.dp)
-                            Readout(stringResource(R.string.plan_readout_distance), Format.distance(o.route.distanceM, st.units), Modifier.weight(1f), size = 20.dp)
+                        // The options as on the phone: tap one to choose it; the chosen one is outlined in the accent.
+                        (st.options.ifEmpty { listOf(o) }).forEach { opt ->
+                            val chosen = opt.kind == o.kind
+                            Row(Modifier.fillMaxWidth().padding(bottom = 6.dp).border(if (chosen) 2.dp else 1.dp, if (chosen) Tokens.accentBright else Tokens.line)
+                                .clickable { act.select(opt.kind) }.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(optionLabel(opt.kind), style = Type.label, color = if (chosen) Tokens.accentBright else Tokens.paper, modifier = Modifier.weight(1f))
+                                Text(opt.cameras.toString(), style = Type.num(18.sp), color = if (opt.cameras == 0) Tokens.bone else Tokens.danger)
+                                Icon(Icons.Outlined.Videocam, null, Modifier.padding(start = 4.dp, end = 12.dp).size(18.dp), tint = Tokens.label)
+                                Text(Format.duration(opt.route.durationS), style = Type.num(18.sp), color = Tokens.bone)
+                            }
                         }
-                        Spacer(Modifier.height(10.dp))
+                        Text(Format.distance(o.route.distanceM, st.units), style = Type.small, color = Tokens.label)
+                        Spacer(Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             BsButton(stringResource(R.string.plan_start), act::start, Modifier.weight(1f), icon = Icons.Outlined.Navigation)
                             BsButton(stringResource(R.string.car_clear), act::clear, kind = ButtonKind.SECONDARY)
                         }
                     }
                     else -> if (st.showPlaces) Destinations(st, act) else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        BsButton(stringResource(R.string.free_drive), act::freeDrive, Modifier.fillMaxWidth(), icon = Icons.Outlined.DirectionsCar)
-                        // Shortcuts only for places that are set: Home, Work, then the first named places.
+                        // Where to: search (dictation any time, keyboard while parked), then saved places, then free drive.
+                        BsButton(stringResource(R.string.car_search), act::search, Modifier.fillMaxWidth(), icon = Icons.Outlined.Search)
                         val quick = st.places.filter { it.kind != PlaceKind.RECENT }.take(2)
                         if (quick.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             quick.forEach { p -> BsButton(placeTitle(p), { act.go(p) }, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = placeIcon(p.kind), dense = true) }
                         }
-                        if (st.places.size > quick.size) BsButton(stringResource(R.string.car_destinations), act::toggleDestinations, Modifier.fillMaxWidth(), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.Place)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            BsButton(stringResource(R.string.car_destinations), act::toggleDestinations, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.Place, dense = true)
+                            BsButton(stringResource(R.string.free_drive), act::freeDrive, Modifier.weight(1f), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.DirectionsCar, dense = true)
+                        }
                     }
                 }
             }
@@ -200,6 +216,7 @@ private fun Destinations(st: CarHudState, act: CarHudActions) = Column {
         dev.nullsect0r.blindspot.ui.theme.Label(stringResource(R.string.car_destinations), Modifier.weight(1f))
         BsIconButton(Icons.Outlined.Close, stringResource(R.string.common_close), act::toggleDestinations, filled = false)
     }
+    BsButton(stringResource(R.string.car_search), act::search, Modifier.fillMaxWidth().padding(bottom = 6.dp), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.Search, dense = true)
     if (st.places.isEmpty()) Text(stringResource(R.string.car_no_destinations), style = Type.small, color = Tokens.paper, modifier = Modifier.padding(vertical = 8.dp))
     st.places.take(6).forEach { p ->
         dev.nullsect0r.blindspot.ui.theme.Rule()
@@ -217,6 +234,13 @@ private fun Destinations(st: CarHudState, act: CarHudActions) = Column {
 private fun placeIcon(k: PlaceKind) = when (k) { PlaceKind.HOME -> Icons.Outlined.Home; PlaceKind.WORK -> Icons.Outlined.Work; PlaceKind.RECENT -> Icons.Outlined.History; else -> Icons.Outlined.Place }
 
 /** Home and Work by their role; everything else by the name it was saved under ("School"). */
+@Composable
+private fun optionLabel(k: dev.nullsect0r.blindspot.core.avoid.OptionKind) = when (k) {
+    dev.nullsect0r.blindspot.core.avoid.OptionKind.FASTEST -> stringResource(R.string.plan_option_fastest)
+    dev.nullsect0r.blindspot.core.avoid.OptionKind.FEWEST -> stringResource(R.string.plan_option_fewest)
+    else -> stringResource(R.string.plan_option_balanced)
+}
+
 @Composable
 private fun placeTitle(p: CarPlace) = when (p.kind) {
     PlaceKind.HOME -> stringResource(R.string.home_place_home)

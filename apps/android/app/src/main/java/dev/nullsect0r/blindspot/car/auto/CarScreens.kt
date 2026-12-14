@@ -121,9 +121,28 @@ class CarNavScreen(car: CarContext, private val g: Graph) : Screen(car), CarTrip
 
     override fun freeDrive() { NavService.send(carContext, NavService.ACTION_FREE_DRIVE) }
     override fun go(lat: Double, lon: Double, name: String) = planTo(LatLon(lat, lon), name)
+    override fun search() { screenManager.push(CarSearchScreen(carContext, g, this)) }
+    override fun select(kind: dev.nullsect0r.blindspot.core.avoid.OptionKind) { g.nav.plan.value?.option(kind)?.let { g.nav.option.value = it } }
+
+    /**
+     * Android Auto's navigate intent: "Hey Google, navigate to Powell's with Blindspot", or another app handing
+     * over a destination. Coordinates start at once; a name is searched offline and its best match started.
+     */
+    fun navigateIntent(uri: android.net.Uri?) {
+        val text = uri?.toString() ?: return
+        dev.nullsect0r.blindspot.core.search.Coordinates.geo(text)?.takeIf { it.lat != 0.0 || it.lon != 0.0 }?.let { planTo(it, carContext.getString(R.string.car_route)); return }
+        // geo: URIs are opaque (Uri.getQueryParameter throws on them): read q= from the text.
+        val q = text.substringAfter("q=", "").substringBefore('&').takeIf { it.isNotBlank() } ?: return
+        val query = android.net.Uri.decode(q).substringBefore('(').trim().ifBlank { q }
+        lifecycleScope.launch {
+            val near = g.nav.fix.value?.pos
+            val hit = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { g.search.search(query, near, 1).firstOrNull() }.getOrNull() }
+            if (hit == null) toast(carContext.getString(R.string.car_search_none, query)) else planTo(hit.pos, hit.name)
+        }
+    }
 
     /** Plans on the phone, around cameras as the phone does, and starts guidance. */
-    fun planTo(dest: LatLon, name: String) {
+    fun planTo(dest: LatLon, name: String, start: Boolean = true) {
         planning?.cancel()
         planning = lifecycleScope.launch {
             val me = g.nav.fix.value ?: run { toast(carContext.getString(R.string.home_waiting_gps)); return@launch }
@@ -135,7 +154,8 @@ class CarNavScreen(car: CarContext, private val g: Graph) : Screen(car), CarTrip
                 g.nav.stops.value = listOf(me.pos, dest)
                 g.nav.destName.value = name
                 g.nav.mode.value = Mode.PREVIEW
-                NavService.send(carContext, NavService.ACTION_NAVIGATE)
+                // Saved places and voice start at once (as Google Maps does); a search result shows its options first.
+                if (start) NavService.send(carContext, NavService.ACTION_NAVIGATE)
             }.onFailure { toast(it.message ?: carContext.getString(R.string.plan_no_route)) }
         }
     }
@@ -164,6 +184,7 @@ class ClusterScreen(car: CarContext, private val g: Graph) : Screen(car) {
     private object NoOps : CarTripOps {
         override fun mute() {}; override fun end() {}; override fun start() {}; override fun clear() {}
         override fun freeDrive() {}; override fun go(lat: Double, lon: Double, name: String) {}
+        override fun search() {}; override fun select(kind: dev.nullsect0r.blindspot.core.avoid.OptionKind) {}
     }
 }
 
