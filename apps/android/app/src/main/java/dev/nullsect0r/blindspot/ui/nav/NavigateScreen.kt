@@ -180,19 +180,6 @@ private fun eta(remainingS: Double): String {
     return java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(t))
 }
 
-fun maneuverIcon(s: Step?): ImageVector = when {
-    s == null -> Icons.Outlined.Navigation
-    s.type == "arrive" -> Icons.Outlined.Flag
-    s.type == "roundabout" || s.type == "rotary" || s.type == "exit roundabout" -> Icons.Outlined.RotateRight
-    s.modifier == "uturn" -> Icons.Outlined.UTurnLeft
-    s.modifier == "sharp left" || s.modifier == "left" -> Icons.Outlined.TurnLeft
-    s.modifier == "sharp right" || s.modifier == "right" -> Icons.Outlined.TurnRight
-    s.modifier == "slight left" -> Icons.Outlined.TurnSlightLeft
-    s.modifier == "slight right" -> Icons.Outlined.TurnSlightRight
-    s.type == "merge" -> Icons.Outlined.Merge
-    s.type == "fork" -> Icons.Outlined.ForkRight
-    else -> Icons.Outlined.Straight
-}
 
 /** The maneuver banner: ≥ 40 sp distance in Plex Mono, the action and road; shifts rather than jumps. */
 // The banner slides when the maneuver changes (the key); its content reads live distance, not the key.

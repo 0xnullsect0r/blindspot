@@ -1,6 +1,6 @@
 package dev.nullsect0r.blindspot.routing
 
-import dev.nullsect0r.blindspot.R
+import dev.nullsect0r.blindspot.navkit.R
 import android.content.Context
 import dev.nullsect0r.blindspot.core.avoid.AvoidancePlanner
 import dev.nullsect0r.blindspot.core.avoid.NoRouteException

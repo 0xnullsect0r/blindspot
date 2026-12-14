@@ -15,8 +15,8 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import dev.nullsect0r.blindspot.App
-import dev.nullsect0r.blindspot.R
+import dev.nullsect0r.blindspot.NavkitHost
+import dev.nullsect0r.blindspot.navkit.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -32,20 +32,20 @@ import java.io.InputStream
  * Valhalla tiles unpacked into the shared tile tree. A tampered file or manifest is rejected.
  */
 class PackWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
-    private val app get() = applicationContext as App
+    private val host get() = applicationContext as NavkitHost
     private val region get() = inputData.getString(KEY_REGION)!!
 
     override suspend fun getForegroundInfo(): ForegroundInfo = foreground(0, 0, "Starting")
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        val g = app.graph
-        val store = g.packs
-        val base = g.settings.now.packServer.trimEnd('/') + "/"
+        val g = host
+        val store = g.navkitPacks
+        val base = g.navkitPackServer.trimEnd('/') + "/"
         val dir = store.dir(region).apply { mkdirs() }
         try {
             setForeground(foreground(0, 0, applicationContext.getString(R.string.packs_checking)))
-            val manifestBytes = g.http.get(base + "$region/manifest.json")
-            val sig = g.http.get(base + "$region/manifest.json.sig").decodeToString()
+            val manifestBytes = g.navkitHttp.get(base + "$region/manifest.json")
+            val sig = g.navkitHttp.get(base + "$region/manifest.json.sig").decodeToString()
             if (!PackStore.verifySignature(PackStore.publicKey(applicationContext), manifestBytes, sig)) throw PackException(applicationContext.getString(R.string.packs_bad_signature))
             val manifest = store.json.decodeFromString<Manifest>(manifestBytes.decodeToString())
             if (manifest.region != region) throw PackException(applicationContext.getString(R.string.packs_wrong_region))
@@ -62,7 +62,7 @@ class PackWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                 val target = File(dir, name)
                 if (target.exists() && target.length() == pf.size && File(dir, "$name.ok").readTextOrNull() == pf.sha256) { done += pf.size; continue }
                 val part = File(dir, "$name.part")
-                g.http.download(base + "$region/$name", part, pf.size) { got ->
+                g.navkitHttp.download(base + "$region/$name", part, pf.size) { got ->
                     setProgressAsync(workDataOf(KEY_DONE to done + got, KEY_TOTAL to total, KEY_FILE to name))
                     notifyProgress(done + got, total, name)
                 }
@@ -78,7 +78,7 @@ class PackWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
             // Shared ZIP table (optional on the server).
             runCatching {
                 val zip = store.zipDb
-                if (!zip.exists()) { zip.parentFile?.mkdirs(); g.http.download(base + "us/zip.sqlite", File(zip.path + ".part"), null) {}; File(zip.path + ".part").renameTo(zip) }
+                if (!zip.exists()) { zip.parentFile?.mkdirs(); g.navkitHttp.download(base + "us/zip.sqlite", File(zip.path + ".part"), null) {}; File(zip.path + ".part").renameTo(zip) }
             }
             // Unpack the Valhalla tiles.
             val tar = File(dir, "valhalla.tar")
@@ -94,7 +94,7 @@ class PackWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
             File(dir, ".installed").writeText(manifest.build)
             store.refresh()
             g.onPacksChanged()
-            runCatching { g.http.get(base + "$region/status.json").let { File(dir, "status.json").writeBytes(it) } }
+            runCatching { g.navkitHttp.get(base + "$region/status.json").let { File(dir, "status.json").writeBytes(it) } }
             DeltaWorker.runNow(applicationContext)
             Result.success()
         } catch (e: PackException) {
@@ -115,10 +115,10 @@ class PackWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
 
     private fun notification(done: Long, total: Long, what: String): NotificationCompat.Builder {
         ensureChannel(applicationContext)
-        val name = inputData.getString(KEY_NAME) ?: app.graph.packs.bundledRegions.firstOrNull { it.id == region }?.name ?: region
+        val name = inputData.getString(KEY_NAME) ?: host.navkitPacks.bundledRegions.firstOrNull { it.id == region }?.name ?: region
         val pct = if (total > 0) (done * 100 / total).toInt() else 0
         return NotificationCompat.Builder(applicationContext, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(host.navkitNotificationIcon)
             .setContentTitle("$name · $what")
             .setContentText(if (total > 0) applicationContext.getString(R.string.packs_progress_mb, mb(done), mb(total)) else "")
             .setProgress(100, pct, total <= 0)

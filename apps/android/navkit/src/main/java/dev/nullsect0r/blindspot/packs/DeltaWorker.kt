@@ -10,7 +10,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import dev.nullsect0r.blindspot.App
+import dev.nullsect0r.blindspot.NavkitHost
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -23,30 +23,28 @@ import java.util.concurrent.TimeUnit
  */
 class DeltaWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        val g = (applicationContext as App).graph
-        val base = g.settings.now.packServer.trimEnd('/') + "/"
+        val g = applicationContext as NavkitHost
+        val base = g.navkitPackServer.trimEnd('/') + "/"
         var changed = false
         var failed = false
-        for (m in g.packs.installed.value) {
-            val dir = g.packs.dir(m.region)
+        for (m in g.navkitPacks.installed.value) {
+            val dir = g.navkitPacks.dir(m.region)
             val name = "cameras-${m.region}.delta.json.gz"
             val etagFile = File(dir, "$name.etag")
             try {
-                val res = g.http.getIfChanged(base + "${m.region}/$name", etagFile.takeIf { it.exists() }?.readText())
+                val res = g.navkitHttp.getIfChanged(base + "${m.region}/$name", etagFile.takeIf { it.exists() }?.readText())
                 if (res != null) {
                     File(dir, "$name.part").writeBytes(res.first)
                     File(dir, "$name.part").renameTo(File(dir, name))
                     res.second?.let { etagFile.writeText(it) }
                     changed = true
                 }
-                runCatching { File(dir, "status.json").writeBytes(g.http.get(base + "${m.region}/status.json")) }
+                runCatching { File(dir, "status.json").writeBytes(g.navkitHttp.get(base + "${m.region}/status.json")) }
             } catch (e: Exception) {
                 failed = true
             }
         }
-        if (changed) g.cameras.reload()
-        g.watched.check()
-        g.lastRefresh.value = System.currentTimeMillis()
+        g.onCameraDeltasFetched(changed)
         if (failed && runAttemptCount < 3) Result.retry() else Result.success()
     }
 
