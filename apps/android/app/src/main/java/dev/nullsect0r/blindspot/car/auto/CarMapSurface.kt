@@ -68,16 +68,65 @@ class CarMapSurface(private val car: CarContext, private val name: String, priva
     override fun onVisibleAreaChanged(visibleArea: Rect) { android.util.Log.i("BlindspotCar", "$name visible=$visibleArea"); visible.value = Rect(visibleArea) }
     override fun onStableAreaChanged(stableArea: Rect) { android.util.Log.i("BlindspotCar", "$name stable=$stableArea"); stable.value = Rect(stableArea) }
 
-    // Drag and pinch move the map directly; a drag also stops following the car until Recenter.
-    override fun onScroll(distanceX: Float, distanceY: Float) { input.map?.scrollBy(-distanceX, -distanceY, 0); input.freeLook.value = true }
-    override fun onFling(velocityX: Float, velocityY: Float) {}
+    // The driver's gestures move the map directly, on the main thread, as they arrive. The first one hands the
+    // map over from following the car (the follow loop checks input.userMoved every frame, so it never pulls
+    // the camera back mid-gesture); Recenter hands it back.
+    private var fling: android.animation.ValueAnimator? = null
+
+    private fun takeOver(m: org.maplibre.android.maps.MapLibreMap) {
+        fling?.cancel(); fling = null
+        if (!input.userMoved) { m.cancelTransitions(); input.userMoved = true }
+        input.freeLook.value = true
+    }
+
+    override fun onScroll(distanceX: Float, distanceY: Float) {
+        val m = input.map ?: return
+        if (DEBUG) android.util.Log.d("BlindspotCar", "scroll $distanceX,$distanceY")
+        takeOver(m)
+        m.scrollBy(-distanceX, -distanceY, 0)
+    }
+
+    /** A fling keeps the map moving and slows it down, as a phone map does. */
+    override fun onFling(velocityX: Float, velocityY: Float) {
+        val m = input.map ?: return
+        if (DEBUG) android.util.Log.d("BlindspotCar", "fling $velocityX,$velocityY")
+        takeOver(m)
+        var last = 0f
+        val dur = 700L
+        val vx = velocityX.coerceIn(-6000f, 6000f); val vy = velocityY.coerceIn(-6000f, 6000f)
+        // Distance covered by a decelerating fling: v·t·(1 - t/2T), integrated per frame.
+        fling = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = dur
+            interpolator = android.view.animation.DecelerateInterpolator(1.6f)
+            addUpdateListener { a ->
+                val f = a.animatedValue as Float
+                val step = f - last; last = f
+                val k = dur / 1000f * 0.45f
+                input.map?.scrollBy(vx * k * step, vy * k * step, 0)
+            }
+            start()
+        }
+    }
+
     override fun onScale(focusX: Float, focusY: Float, scaleFactor: Float) {
         val m = input.map ?: return
-        // The host sends -1 for a double tap (zoom in one level); otherwise a pinch factor.
-        val delta = if (scaleFactor == -1f) 1.0 else Math.log(scaleFactor.toDouble()) / Math.log(2.0)
-        val pt = if (focusX >= 0 && focusY >= 0) android.graphics.Point(focusX.toInt(), focusY.toInt()) else null
-        if (pt != null) m.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.zoomBy(delta, pt)) else m.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.zoomBy(delta))
-        input.freeLook.value = true
+        if (DEBUG) android.util.Log.d("BlindspotCar", "scale $focusX,$focusY x$scaleFactor")
+        if (scaleFactor <= 0f || scaleFactor.isNaN()) return
+        takeOver(m)
+        // A pinch arrives as a factor per step (ScaleGestureDetector style); a double tap as a single factor of 2.
+        val delta = (Math.log(scaleFactor.toDouble()) / Math.log(2.0)).coerceIn(-2.0, 2.0)
+        val by = (m.cameraPosition.zoom + delta).coerceIn(m.minZoomLevel, m.maxZoomLevel) - m.cameraPosition.zoom
+        // About the fingers' midpoint (negative focus: the host means the centre).
+        // Zoom, then put the pinched point back under the fingers. MapLibre's own zoom-about-a-point drifts when
+        // the camera has padding (follow mode leaves some, to keep the car low): ~100 m per step at street zoom.
+        val focus = if (focusX >= 0 && focusY >= 0) android.graphics.PointF(focusX, focusY) else null
+        val geo = focus?.let { m.projection.fromScreenLocation(it) }
+        m.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.zoomBy(by))
+        if (focus != null && geo != null) {
+            val now = m.projection.toScreenLocation(geo)
+            m.scrollBy(focus.x - now.x, focus.y - now.y, 0)
+            if (DEBUG) android.util.Log.d("BlindspotCar", "zoom %.3f focusDrift %.1fm".format(m.cameraPosition.zoom, geo.distanceTo(m.projection.fromScreenLocation(focus))))
+        }
     }
 
     /** A tap on the car screen becomes a touch on Blindspot's own controls (they are ordinary Compose buttons). */
@@ -96,7 +145,7 @@ class CarMapSurface(private val car: CarContext, private val name: String, priva
         owner?.destroy(); owner = null
         runCatching { presentation?.dismiss() }; presentation = null
         display?.release(); display = null
-        root = null; input.map = null
+        root = null; input.map = null; fling?.cancel(); fling = null
     }
 
     /** Lifecycle and saved state for the ComposeView, which lives outside any activity. */
@@ -116,6 +165,12 @@ class CarMapSurface(private val car: CarContext, private val name: String, priva
 /** Shared between the surface (the car's gestures) and the map content. */
 class CarInput {
     var map: org.maplibre.android.maps.MapLibreMap? = null
-    /** The driver moved the map: stop following the car until Recenter. */
+    /** The driver moved the map: stop following the car until Recenter (state, for the interface). */
     val freeLook = androidx.compose.runtime.mutableStateOf(false)
+    /** The same, read every frame by the follow loop (set before the interface recomposes). */
+    @Volatile var userMoved = false
+    /** Recenter: the map follows again. */
+    fun release() { userMoved = false; freeLook.value = false }
 }
+
+private val DEBUG = dev.nullsect0r.blindspot.BuildConfig.DEBUG

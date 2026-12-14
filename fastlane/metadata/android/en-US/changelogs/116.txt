@@ -1,0 +1,1 @@
+- Android Auto: pinch, drag and fling on the map are smooth — the pinched point stays under your fingers, the map no longer snaps back mid-gesture or gets pulled back by follow mode, and a fling glides; Recenter brings the driver's view back.

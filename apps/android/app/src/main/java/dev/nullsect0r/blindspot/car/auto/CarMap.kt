@@ -101,9 +101,9 @@ fun CarMap(g: Graph, cluster: Boolean, visible: Rect?, input: CarInput, ops: Car
         var move by remember { mutableStateOf<MapMove?>(null) }
         fun fitRoute() { opt?.route?.points?.takeIf { it.size > 1 }?.let { move = MapMove.Fit(BBox.of(it), paddingDp = 40) } }
         // A new route, a new mode or a new visible area: show the whole route again (unless the driver is looking around).
-        LaunchedEffect(showOverview, opt, visible, panel, banner) { if (showOverview && !freeLook) fitRoute() }
+        LaunchedEffect(showOverview, opt, visible?.width()?.div(200), visible?.height()?.div(200), panel?.height()?.div(40), banner?.bottom?.div(40)) { if (showOverview && !input.userMoved) fitRoute() }
         // A trip starting or ending puts the view back on the car.
-        LaunchedEffect(mode) { freeLook = false }
+        LaunchedEffect(mode) { input.release() }
 
         Box(Modifier.fillMaxSize()) {
             BsMap(
@@ -121,6 +121,7 @@ fun CarMap(g: Graph, cluster: Boolean, visible: Rect?, input: CarInput, ops: Car
                 ),
                 move, Modifier.fillMaxSize(), textureMode = true, scale = CAR_SCALE,
                 onMap = { input.map = it },
+                followAllowed = { !input.userMoved },
             )
             val st = CarHudState(
                 mode = mode, progress = progress, option = opt, destName = dest, alert = alert, rerouting = rerouting, muted = muted,
@@ -140,9 +141,9 @@ fun CarMap(g: Graph, cluster: Boolean, visible: Rect?, input: CarInput, ops: Car
                 override fun start() = ops.start()
                 override fun clear() = ops.clear()
                 override fun freeDrive() = ops.freeDrive()
-                override fun zoom(delta: Double) { move = MapMove.ZoomBy(delta); freeLook = true }
-                override fun recenter() { freeLook = false; if (showOverview) fitRoute() }
-                override fun toggleOverview() { overview = !overview; freeLook = false; if (overview) fitRoute() }
+                override fun zoom(delta: Double) { input.userMoved = true; freeLook = true; move = MapMove.ZoomBy(delta) }
+                override fun recenter() { input.release(); if (showOverview) fitRoute() }
+                override fun toggleOverview() { overview = !overview; input.release(); if (overview) fitRoute() }
                 override fun toggleDestinations() { showPlaces = !showPlaces }
                 override fun go(p: CarPlace) { showPlaces = false; ops.go(p.lat, p.lon, p.title) }
                 override fun search() { showPlaces = false; ops.search() }

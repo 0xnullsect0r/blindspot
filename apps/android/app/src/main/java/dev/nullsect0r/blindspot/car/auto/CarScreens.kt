@@ -55,6 +55,7 @@ class CarNavScreen(car: CarContext, private val g: Graph) : Screen(car), CarTrip
 
     init {
         surface.register()
+        if (dev.nullsect0r.blindspot.BuildConfig.DEBUG) GestureReplay.attach(car, surface, lifecycle)
         lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
             override fun onStart(owner: androidx.lifecycle.LifecycleOwner) = watchLocation(true)
             override fun onStop(owner: androidx.lifecycle.LifecycleOwner) = watchLocation(false)

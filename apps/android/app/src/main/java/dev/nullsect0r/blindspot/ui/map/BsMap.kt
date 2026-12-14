@@ -114,6 +114,8 @@ fun BsMap(
     textureMode: Boolean = false,
     /** The map once it exists (a car screen pans and zooms it directly from the car's gestures). */
     onMap: (MapLibreMap) -> Unit = {},
+    /** Checked every frame before the camera follows: false while the driver is moving the map. */
+    followAllowed: () -> Boolean = { true },
     /** Render scale over the screen density (car screens: bigger roads, labels and icons at arm's length). */
     scale: Float = 1f,
 ) {
@@ -127,6 +129,8 @@ fun BsMap(
     val camTap by rememberUpdatedState(onCamera)
     val vp by rememberUpdatedState(onViewport)
     val onMapReady by rememberUpdatedState(onMap)
+    val followGate by rememberUpdatedState(followAllowed)
+    val followNow by rememberUpdatedState(data.follow)
     val camsById = remember { HashMap<String, Camera>() }
     val styleKey = data.style to data.pmtiles.map { it.path }
 
@@ -246,7 +250,7 @@ fun BsMap(
     // last fix to the new one over that second instead of jumping.
     val shown = remember { arrayOf<Fix?>(null) }
     val lastFixAt = remember { longArrayOf(0L) }
-    LaunchedEffect(style, data.me, data.follow, map) {
+    LaunchedEffect(style, data.me, map) {
         val s = style ?: return@LaunchedEffect
         val f = data.me
         val src = s.getSourceAs<GeoJsonSource>(SRC_ME) ?: return@LaunchedEffect
@@ -270,7 +274,7 @@ fun BsMap(
             val cur = f.copy(pos = pos, bearingDeg = brg)
             shown[0] = cur
             src.setGeoJson(FeatureCollection.fromFeature(Feature.fromGeometry(Point.fromLngLat(pos.lon, pos.lat)).apply { addNumberProperty("h", brg) }))
-            if (data.follow) map?.let { m -> followCamera(m, cur, data, view.width, view.height, animate = false) }
+            if (followNow && followGate()) map?.let { m -> followCamera(m, cur, data, view.width, view.height, animate = false) }
             if (t >= 1.0) break
             androidx.compose.runtime.withFrameNanos { }
         }
@@ -341,13 +345,9 @@ fun BsMap(
     LaunchedEffect(map, data.follow) {
         val m = map ?: return@LaunchedEffect
         val f = shown[0] ?: data.me ?: return@LaunchedEffect
-        if (data.follow) followCamera(m, f, data, view.width, view.height, animate = true)
+        if (data.follow && followGate()) followCamera(m, f, data, view.width, view.height, animate = true)
     }
-    LaunchedEffect(map, data.follow) {
-        val m = map ?: return@LaunchedEffect
-        m.uiSettings.isTiltGesturesEnabled = false
-        if (!data.follow) m.animateCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder(m.cameraPosition).tilt(0.0).padding(0.0, 0.0, 0.0, 0.0).build()), 300)
-    }
+    LaunchedEffect(map) { map?.uiSettings?.isTiltGesturesEnabled = false }
 
     AndroidView({ view }, modifier)
     // Report the viewport for cones.
