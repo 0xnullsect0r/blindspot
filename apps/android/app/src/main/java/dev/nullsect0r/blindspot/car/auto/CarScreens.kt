@@ -129,17 +129,17 @@ class CarNavScreen(car: CarContext, private val g: Graph) : Screen(car), CarTrip
      * over a destination. Coordinates start at once; a name is searched offline and its best match started.
      */
     fun navigateIntent(uri: android.net.Uri?) {
-        val text = uri?.toString() ?: return
-        dev.nullsect0r.blindspot.core.search.Coordinates.geo(text)?.takeIf { it.lat != 0.0 || it.lon != 0.0 }?.let { planTo(it, carContext.getString(R.string.car_route)); return }
-        // geo: URIs are opaque (Uri.getQueryParameter throws on them): read q= from the text.
-        val q = text.substringAfter("q=", "").substringBefore('&').takeIf { it.isNotBlank() } ?: return
-        val query = android.net.Uri.decode(q).substringBefore('(').trim().ifBlank { q }
-        lifecycleScope.launch {
-            val near = g.nav.fix.value?.pos
-            val hit = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { g.search.search(query, near, 1).firstOrNull() }.getOrNull() }
-            if (hit == null) toast(carContext.getString(R.string.car_search_none, query)) else planTo(hit.pos, hit.name)
+        when (val t = CarIntents.parse(uri?.toString())) {
+            is CarIntents.At -> planTo(t.pos, t.label ?: carContext.getString(R.string.car_route))
+            is CarIntents.Find -> lifecycleScope.launch {
+                val near = g.nav.fix.value?.pos
+                val hit = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { g.search.search(t.query, near, 1).firstOrNull() }.getOrNull() }
+                if (hit == null) toast(carContext.getString(R.string.car_search_none, t.query)) else planTo(hit.pos, hit.name)
+            }
+            null -> {}
         }
     }
+
 
     /** Plans on the phone, around cameras as the phone does, and starts guidance. */
     fun planTo(dest: LatLon, name: String, start: Boolean = true) {
