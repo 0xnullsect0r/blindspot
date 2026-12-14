@@ -45,6 +45,8 @@
     <string name="cameras_edit_state_done">listo</string>
     <string name="cameras_edit_state_failed">falló</string>
     <string name="cameras_watch_intro">Recibe una notificación cuando se agregue o se quite una cámara cerca de un lugar. Se revisa en el teléfono después de cada actualización de cámaras.</string>
+    <string name="cameras_watch_notify_off">Las notificaciones están desactivadas: los cambios solo aparecen en el registro de abajo.</string>
+    <string name="cameras_watch_notify_allow">Permitir</string>
     <string name="cameras_watch_no_places">Primero guarda un lugar (Casa, Trabajo o un pin) y luego vigílalo aquí.</string>
     <string name="cameras_watch_within">Vigilar a menos de %1$s</string>
     <string name="cameras_watching">Vigilando</string>

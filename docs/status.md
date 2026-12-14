@@ -77,7 +77,7 @@ no Google packages), **L** = verified live. Open items are listed at the end.
 | 51 | Pattern of life | Trips & exposure (encrypted) | E |
 | 52 | Offline maps | Everything | E |
 | 53 | OSM add/fix/delete | Done; queued offline; client registered | code (not yet exercised against OSM) |
-| 54 | Watched areas + change log | Done | code |
+| 54 | Watched areas + change log | Done; asks for notifications when you start watching, a banner (to the app's notification settings) when they're off | E: watched a saved place, marked a camera within 1 mi → change log "Added" and the notification "1 new camera" |
 | 55 | Explainers | Learn screen + site /learn | E, L |
 | 56 | ZIP cameras within 10 mi | Done | E |
 | 57 | State and city pages | Site | L |

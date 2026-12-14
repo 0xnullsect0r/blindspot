@@ -45,6 +45,8 @@
     <string name="cameras_edit_state_failed">failed</string>
     <!-- Watch tab -->
     <string name="cameras_watch_intro">Get a notification when a camera is added or removed near a place. Checked on the phone after each camera refresh.</string>
+    <string name="cameras_watch_notify_off">Notifications are off, so changes only appear in the change log below.</string>
+    <string name="cameras_watch_notify_allow">Allow</string>
     <string name="cameras_watch_no_places">Save a place (Home, Work or a pin) first, then watch it here.</string>
     <string name="cameras_watch_within">Watch within %1$s</string>
     <string name="cameras_watching">Watching</string>

@@ -138,13 +138,34 @@ private fun WatchTab() {
     val changes by g.db.cameras().changes().collectAsStateWithLifecycle(emptyList())
     val s by g.settings.state.collectAsStateWithLifecycle()
     var name by remember { mutableStateOf("") }
+    // Notifications are asked for here, when they're needed (onboarding asks too, but may have been declined).
+    fun notifyAllowed() = android.os.Build.VERSION.SDK_INT < 33 ||
+        androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    var canNotify by remember { mutableStateOf(notifyAllowed()) }
+    val askNotify = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { canNotify = it }
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) canNotify = notifyAllowed() }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
     Column(Modifier.padding(horizontal = 16.dp)) {
         Text(stringResource(R.string.cameras_watch_intro), style = Type.body, color = Tokens.paper)
+        if (areas.isNotEmpty() && !canNotify) {
+            Spacer(Modifier.height(8.dp))
+            Banner(stringResource(R.string.cameras_watch_notify_off), Icons.Outlined.NotificationsOff, action = stringResource(R.string.cameras_watch_notify_allow),
+                onAction = {
+                    // The app's notification settings: works even after "Don't ask again".
+                    ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                })
+        }
         Spacer(Modifier.height(12.dp))
         val saved by g.db.places().saved().collectAsStateWithLifecycle(emptyList())
         if (saved.isEmpty()) Text(stringResource(R.string.cameras_watch_no_places), style = Type.small, color = Tokens.label)
         saved.filter { p -> areas.none { Geo.distance(dev.nullsect0r.blindspot.core.geo.LatLon(it.lat, it.lon), dev.nullsect0r.blindspot.core.geo.LatLon(p.lat, p.lon)) < 50 } }.forEach { p ->
             ListRow(p.name, subtitle = stringResource(R.string.cameras_watch_within, Format.distance(1609.0, s.units)), icon = Icons.Outlined.AddCircleOutline, onClick = {
+                if (!canNotify && android.os.Build.VERSION.SDK_INT >= 33) askNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                 scope.launch { g.db.cameras().upsertArea(WatchedArea(name = p.name, lat = p.lat, lon = p.lon, radiusM = 1609.0)); g.watched.check() }
             })
             Rule()
