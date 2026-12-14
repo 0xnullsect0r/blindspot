@@ -37,7 +37,7 @@ us/zip.sqlite                           ZCTA centroids, shared by every pack
              "search.sqlite": {…}, "cameras.geojson.gz": {…} } }
 ```
 
-The app pins the Ed25519 public key (`app/src/main/assets/pack-key.pub`), rejects a manifest
+The app pins the Ed25519 public key (`navkit/src/main/assets/pack-key.pub`), rejects a manifest
 whose signature fails, and rejects any file whose size or sha256 differs. Deltas are not in the
 manifest (they change hourly); they are small, schema-checked, and only ever add or remove
 cameras. Packs with the same `valhalla_build` can be combined for cross-state routes; the app
@@ -97,3 +97,10 @@ Cameras in a pack (and its deltas) are those inside the state bbox + 10 km, like
 Retention: the latest build plus one previous. The previous build is kept under
 `<region>/previous/` with the same layout (manifest, signature and files) for rollback; the app
 never reads it.
+
+## Other apps
+
+Lapboard (`dev.nullsect0r.lapboard`) uses the same packs through `navkit` (docs/spec/library.md),
+from the same server and with the same signature check. It identifies itself as
+`User-Agent: Lapboard/<version>` (Blindspot sends `Blindspot-Android/<version>`), so the two apps'
+traffic can be told apart in the server logs. Neither app sends anything about the user or location.
