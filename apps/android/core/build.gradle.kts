@@ -1,4 +1,4 @@
-// Pure Kotlin: the camera model, geometry, the avoidance planner, scoring, feeds, GPX,
+// Pure Kotlin: the avoidance planner, navigation, GPX,
 // search parsing and the Valhalla request/response JSON. No Android, so it is tested on the JVM.
 plugins {
     id("org.jetbrains.kotlin.jvm")
@@ -12,6 +12,8 @@ java {
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
+    // The camera model, feed, merge, geometry, index, zones and scoring (the engine/ included build).
+    api("dev.nullsect0r:blindspot-engine")
     api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
     testImplementation(kotlin("test"))
