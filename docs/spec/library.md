@@ -41,7 +41,7 @@ interface NavkitHost {
 
 and builds the objects itself: `PackStore(ctx)`, `Http(userAgent)` (each app sends its own
 User-Agent so the pack server can tell them apart: `Blindspot-Android/<v>`, `Lapboard/<v>`),
-`RoutingService(ctx, packs)`, `SearchRepo(packs)`, `CameraRepo(ctx, packs, userCameras, scope)`.
+`RoutingService(ctx, packs)`, `SearchRepo(packs)`, `CameraRepo(ctx, packs, userCameras, scope, extraCameras = { emptyList() })` (`extraCameras`: feed cameras the app gets elsewhere, merged like the feed files; Blindspot passes Ghost Kit's fixed pins).
 `PackWorker.start(ctx, region)` downloads a region; WorkManager's `SystemForegroundService` must be
 declared with `foregroundServiceType="dataSync"` in the app's manifest.
 
