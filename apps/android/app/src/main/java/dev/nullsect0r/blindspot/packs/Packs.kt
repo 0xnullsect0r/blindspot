@@ -40,6 +40,9 @@ data class Manifest(
 ) {
     val box get() = BBox(bbox[0], bbox[1], bbox[2], bbox[3])
     val totalSize get() = files.values.sumOf { it.size }
+    /** Built from its own data (`valhalla_build` = `<build>-<region>`, docs/spec/packs.md), e.g. Alaska,
+     *  Hawaii, Puerto Rico: never combined with another pack, so never "mixed" with one either. */
+    val standalone get() = valhalla_build?.endsWith("-$region") == true
 }
 
 @Serializable
@@ -81,7 +84,7 @@ class PackStore(private val ctx: Context) {
     }.sortedBy { it.name }
 
     /** Builds in use; more than one means cross-state routes may fail (the UI offers Update all). */
-    fun mixedBuilds(): Boolean = installed.value.mapNotNull { it.valhalla_build ?: it.build }.toSet().size > 1
+    fun mixedBuilds(): Boolean = mixedBuilds(installed.value)
 
     fun status(region: String): RegionStatus? = file(region, "status.json").takeIf { it.exists() }?.let { runCatching { json.decodeFromString<RegionStatus>(it.readText()) }.getOrNull() }
 
@@ -100,6 +103,11 @@ class PackStore(private val ctx: Context) {
     fun usedBytes(): Long = root.walkTopDown().filter { it.isFile }.sumOf { it.length() } + tilesDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
 
     companion object {
+        /** More than one shared (US-wide) build among [packs]. Standalone packs don't count: they share no
+         *  roads with any other pack, and Update all couldn't make them match. */
+        fun mixedBuilds(packs: List<Manifest>): Boolean =
+            packs.filterNot { it.standalone }.map { it.valhalla_build ?: it.build }.toSet().size > 1
+
         /** The pipeline's Ed25519 public key (pipeline/keys/pack-key.pub), pinned in the app. */
         fun publicKey(ctx: Context): ByteArray = Base64.decode(ctx.assets.open("pack-key.pub").use { it.readBytes() }.decodeToString().trim(), Base64.DEFAULT)
 

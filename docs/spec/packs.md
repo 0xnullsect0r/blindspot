@@ -83,7 +83,9 @@ timezone data. The tar is written by `valhalla_build_extract`: an uncompressed t
 in place as `mjolnir.tile_extract` (memory-mapped) or unpacked as `mjolnir.tile_dir`.
 `valhalla_build` is the US build id (a date) when the pack was cut from the US-wide build. A
 pack built from its own state data instead has `valhalla_build` = `<build>-<region>`
-(`2026-12-13-oregon`), which never equals another pack's, so the app treats it as uncombinable.
+(`2026-12-13-oregon`), which never equals another pack's, so the app treats it as uncombinable. Such
+standalone packs (Alaska, Hawaii and Puerto Rico, which the US-wide build doesn't cover) are left out of
+the mixed-builds warning: they share no roads with other packs, and Update all couldn't make them match.
 
 ## Builds
 
