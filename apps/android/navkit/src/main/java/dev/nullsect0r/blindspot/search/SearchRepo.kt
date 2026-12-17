@@ -34,8 +34,9 @@ data class SearchResult(
  */
 class SearchRepo(private val packs: PackStore) {
     // SQLCipher's SQLite needs its native library loaded before the first open; load it here so every
-    // app using navkit gets it (Lapboard's first offline search crashed without it). Loading twice is a no-op.
-    init { System.loadLibrary("sqlcipher") }
+    // app using navkit gets it (Lapboard's first offline search crashed without it). Loading twice is a
+    // no-op. JVM tests have no native library: there the first open fails instead, as before.
+    init { runCatching { System.loadLibrary("sqlcipher") } }
 
     private val open = HashMap<String, SQLiteDatabase>()
 
