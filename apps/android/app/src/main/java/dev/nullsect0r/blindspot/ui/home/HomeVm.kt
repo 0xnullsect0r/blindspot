@@ -242,6 +242,7 @@ class HomeVm(app: Application) : AndroidViewModel(app) {
             try {
                 val settings = g.settings.now
                 val plan = g.routing.plan(s.map { it.pos!! }, g.cameras.loadedIndex(), settings.plan()) { st -> planUi.value = PlanUi.Working(st) }
+                    .let { dev.nullsect0r.blindspot.ghostkit.GhostKitLink.preferAround(it, dev.nullsect0r.blindspot.ghostkit.GhostKitLink.sightings.value) }
                 planUi.value = PlanUi.Ready(plan, plan.selected)
                 g.nav.plan.value = plan
                 g.nav.option.value = plan.chosen

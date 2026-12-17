@@ -20,12 +20,16 @@
     <!-- Car Bluetooth auto start: only to recognise the car the user picked. -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <!-- Ghost Kit link (on the phone only): its pins, its live alerts, and telling it when we navigate. It is a
+         signature permission, so it is granted only when both apps are signed with the same key. -->
+    <uses-permission android:name="dev.nullsect0r.ghostkit.permission.LINK" />
     <!-- Only apps signed with Blindspot's key may bind the car-display service. -->
     <permission android:name="dev.nullsect0r.blindspot.permission.CAR_DISPLAY" android:protectionLevel="signature" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
 
     <queries>
+        <package android:name="dev.nullsect0r.ghostkit" />
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
         <intent><action android:name="android.intent.action.VIEW" /><data android:mimeType="application/gpx+xml" /></intent>
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>

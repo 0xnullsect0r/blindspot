@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ghost Kit link: alerts and sightings from the Ghost Kit app, when it is installed. -->
+<resources>
+    <string name="ghostkit_alert_title">Ghost Kit: %1$s nearby</string>
+    <string name="ghostkit_alert_sub">%1$s · %2$d%% sure</string>
+    <string name="ghostkit_cat_tracker">tracker</string>
+    <string name="ghostkit_cat_police">police gear</string>
+    <string name="ghostkit_cat_drone">drone</string>
+    <string name="ghostkit_cat_camera">camera</string>
+    <string name="ghostkit_cat_audio">audio sensor</string>
+    <string name="ghostkit_cat_other">device of interest</string>
+</resources>

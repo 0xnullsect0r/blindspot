@@ -85,6 +85,7 @@ fun NavigateScreen(onExit: () -> Unit) {
                 routeCameraIds = opt?.hits?.map { it.camera.id }?.toSet() ?: emptySet(),
                 stops = navStops.drop(1),
                 me = fix, follow = !overview,
+                sightings = dev.nullsect0r.blindspot.ghostkit.GhostKitLink.sightings.collectAsStateWithLifecycle().value,
             ),
             move, Modifier.fillMaxSize(),
         )
@@ -107,6 +108,8 @@ fun NavigateScreen(onExit: () -> Unit) {
                     }
                 }
             }
+            val gk by dev.nullsect0r.blindspot.ghostkit.GhostKitLink.alert.collectAsStateWithLifecycle()
+            gk?.let { dev.nullsect0r.blindspot.ghostkit.GhostKitAlertRow(it) }
             if (mode == Mode.NAVIGATING || mode == Mode.ARRIVED) ManeuverBanner(p?.next ?: p?.step, p?.toManeuverM, p?.afterNext, s.units, mode == Mode.ARRIVED)
             if (mode == Mode.FREEDRIVE) Row(Modifier.fillMaxWidth().background(Tokens.ink).border(1.dp, Tokens.line).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.DirectionsCar, null, Modifier.size(28.dp), tint = Tokens.bone); Spacer(Modifier.width(12.dp))

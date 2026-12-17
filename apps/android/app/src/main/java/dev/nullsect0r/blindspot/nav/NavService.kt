@@ -92,6 +92,7 @@ class NavService : LifecycleService() {
         trip = TripLog(g, if (free) "freedrive" else "navigate", if (free) null else st.destName.value?.let { getString(R.string.trip_title_to, it) }).also { t -> lifecycleScope.launch { t.start() } }
         st.gpsWaiting.value = true
         loc.start({ onFix(it) }, { st.satellites.value = it })
+        dev.nullsect0r.blindspot.ghostkit.GhostKitLink.navStarted(this)
     }
 
     private fun onFix(f: Fix) {
@@ -196,6 +197,7 @@ class NavService : LifecycleService() {
 
     private fun stopAll(keepState: Boolean = false) {
         loc.stop()
+        dev.nullsect0r.blindspot.ghostkit.GhostKitLink.navStopped(this)
         rerouteJob?.cancel()
         trip?.let { t -> g.scope.launch { t.finish() } }
         trip = null

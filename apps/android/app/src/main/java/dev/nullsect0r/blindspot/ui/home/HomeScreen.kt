@@ -153,6 +153,7 @@ fun HomeScreen(vm: HomeVm, go: (String) -> Unit, onNavigate: () -> Unit) {
         me = fix,
         outlines = if (packs.isEmpty()) listOfNotNull(viewport?.center?.let { g.packs.regionAt(it)?.box } ?: g.packs.bundledRegions.firstOrNull { it.id == suggestedRegion() }?.box) else emptyList(),
         markPreview = marking,
+        sightings = dev.nullsect0r.blindspot.ghostkit.GhostKitLink.sightings.collectAsStateWithLifecycle().value,
     )
     val inView = remember(viewport, visibleCams) { viewport?.box?.let { b -> visibleCams.count { b.contains(it.pos) } } ?: 0 }
 
