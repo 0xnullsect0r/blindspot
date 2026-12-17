@@ -9,7 +9,8 @@ It never writes signed files (manifest, pack files) or index.json.
 Environment:
   PACKS_DIR         packs root (default /data)
   GHOSTKIT_FEED     URL or path of Ghost Kit's feed (optional)
-  GHOSTKIT_TOKEN    GitLab token for a private GHOSTKIT_FEED URL (optional; sent as PRIVATE-TOKEN)
+  GHOSTKIT_TOKEN    GitLab token for a private GHOSTKIT_FEED URL (optional; sent as PRIVATE-TOKEN;
+                    leave unset for the public GitHub feed)
   DEFLOCK_URLS      comma-separated deflock-data GeoJSON URLs (default: US hourly)
   (--loop runs once at start, then every INTERVAL_SECONDS; without it, one run and exit)
   INTERVAL_SECONDS  with --loop: seconds between runs, aligned to the clock (default 3600)

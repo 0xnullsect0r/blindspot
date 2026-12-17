@@ -190,11 +190,13 @@ Compose service (for `~/aricummings.com/deploy/compose.yml`):
 - Network: outbound HTTPS to `data.dontgetflocked.com` (and the Overpass mirrors as fallback,
   and the Ghost Kit URL if set). No inbound ports.
 - Resources: one run downloads ~31 MB and peaks around 300 MB RSS; it takes ~10–20 s.
-- Ghost Kit's repo (`gitlab.aricummings.com/0xnullsect0r/ghost-kit`) is private, so the raw URL
-  `https://gitlab.aricummings.com/0xnullsect0r/ghost-kit/-/raw/main/feeds/ghostkit-cameras.geojson`
-  needs `GHOSTKIT_TOKEN` (a read_repository token, sent as `PRIVATE-TOKEN`), or mount the file and
-  set `GHOSTKIT_FEED` to its path. With neither, the job runs on OSM cameras alone. The feed is
-  empty today.
+- Ghost Kit's feed is public (the research repo `github.com/0xnullsect0r/ghost-kit-research`; the
+  name `ghost-kit` on GitHub belongs to the Ghost Kit app, not this feed):
+  `GHOSTKIT_FEED=https://raw.githubusercontent.com/0xnullsect0r/ghost-kit-research/main/feeds/ghostkit-cameras.geojson`,
+  no token (production sets it through `BLINDSPOT_GHOSTKIT_FEED` since 2026-12-17). A local path
+  works too. Unset or unreachable, the job runs on OSM cameras alone. The feed is empty today.
+  `GHOSTKIT_TOKEN` is only for a private GitLab copy (sent as `PRIVATE-TOKEN`); leave it unset for
+  the public URL.
 - Logs: one line per region (`oregon: {'cameras': 812, 'added': 3, 'removed': 1}`).
 
 ## Tests
