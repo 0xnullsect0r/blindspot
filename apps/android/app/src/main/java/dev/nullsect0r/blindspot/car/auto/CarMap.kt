@@ -4,6 +4,7 @@ import android.graphics.Rect
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -115,6 +116,7 @@ fun CarMap(g: Graph, cluster: Boolean, visible: Rect?, input: CarInput, ops: Car
                     routeCameraIds = opt?.takeIf { routing }?.hits?.map { it.camera.id }?.toSet() ?: emptySet(),
                     stops = if (routing) stops.drop(1) else emptyList(),
                     me = fix, follow = follow,
+                    sightings = dev.nullsect0r.blindspot.ghostkit.GhostKitLink.sightings.collectAsStateWithLifecycle().value,
                     followTilt = if (cluster) 60.0 else 45.0,
                     visible = if (cluster) visible else mapArea(visible, panel, banner),
                     puckScale = 1.6f,

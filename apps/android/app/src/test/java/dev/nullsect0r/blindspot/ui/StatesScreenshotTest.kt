@@ -361,6 +361,27 @@ class StatesScreenshotTest {
         shot("nav_waiting_gps_no_tts_es")
     }
 
+    private val gkAlert = dev.nullsect0r.blindspot.ghostkit.GhostAlert("police", "Axon", "Body camera / TASER", 0.9, "BWCDEVICE in the advert", 0)
+
+    /** A Ghost Kit alert under the maneuver banner (the Ghost Kit link, docs/spec/app-link.md there). */
+    @Test fun nav_ghostkit_alert() {
+        phone(fill = false) {
+            dev.nullsect0r.blindspot.ghostkit.GhostKitAlertRow(gkAlert)
+            ManeuverBanner(turn, 320.0, steps[2], Units.IMPERIAL, arrived = false)
+        }
+        compose.onNodeWithText(str(R.string.ghostkit_alert_title, str(R.string.ghostkit_cat_police))).assertIsDisplayed()
+        shot("nav_ghostkit_alert")
+    }
+
+    @Config(qualifiers = PHONE_ES)
+    @Test fun nav_ghostkit_alert_es() {
+        phone(fill = false) {
+            dev.nullsect0r.blindspot.ghostkit.GhostKitAlertRow(gkAlert)
+            ManeuverBanner(turn, 320.0, steps[2], Units.IMPERIAL, arrived = false)
+        }
+        shot("nav_ghostkit_alert_es")
+    }
+
     @Test fun nav_maneuver_font_200() {
         // Font scale 200% (a11y.md): the ≥ 40 sp distance and the instruction must not clip.
         phone(fill = false) {

@@ -84,6 +84,8 @@ class CameraRepo(private val ctx: Context, private val packs: PackStore, private
         for (f in feedsDir.listFiles().orEmpty()) runCatching {
             val r = CameraFeed.parse(f.readText()); skipped += r.skipped; other += r.cameras
         }
+        // Ghost Kit's confirmed fixed pins (on-device link; empty when Ghost Kit isn't there), source ghostkit.
+        other += dev.nullsect0r.blindspot.ghostkit.GhostKitLink.fixed.value
         val user = db.cameras().userCamerasNow().map { it.toCamera() }
         val merged = Merge.merge(dedupOsm, other.distinctBy { it.id }, user)
         return CameraSet(merged, zones, CameraIndex(merged, zones), System.currentTimeMillis(), skipped)

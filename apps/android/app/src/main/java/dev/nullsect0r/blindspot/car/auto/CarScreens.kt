@@ -75,6 +75,10 @@ class CarNavScreen(car: CarContext, private val g: Graph) : Screen(car), CarTrip
                 updateTrip()
             }
         }
+        // Ghost Kit alerts while driving (docs/spec/app-link.md in Ghost Kit): the host's own alert card.
+        lifecycleScope.launch {
+            dev.nullsect0r.blindspot.ghostkit.GhostKitLink.alert.collect { a -> if (a != null) dev.nullsect0r.blindspot.ghostkit.GhostKitCarAlert.show(carContext, a) }
+        }
         lifecycleScope.launch {
             @OptIn(kotlinx.coroutines.FlowPreview::class)
             combine(g.nav.progress, g.nav.rerouting) { p, r -> p?.toManeuverM?.div(10)?.toInt() to (p?.stepIndex to r) }
@@ -150,6 +154,7 @@ class CarNavScreen(car: CarContext, private val g: Graph) : Screen(car), CarTrip
             toast(carContext.getString(R.string.car_planning))
             runCatching {
                 val plan = g.routing.plan(listOf(me.pos, dest), g.cameras.loadedIndex(), g.settings.state.value.plan(), me.bearingDeg)
+                    .let { dev.nullsect0r.blindspot.ghostkit.GhostKitLink.preferAround(it, dev.nullsect0r.blindspot.ghostkit.GhostKitLink.sightings.value) }
                 g.nav.plan.value = plan
                 g.nav.option.value = plan.chosen
                 g.nav.stops.value = listOf(me.pos, dest)

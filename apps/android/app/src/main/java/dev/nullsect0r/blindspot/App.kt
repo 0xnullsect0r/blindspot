@@ -52,6 +52,8 @@ class Graph(val app: App) {
         }
         scope.launch { settings.state.map { it.refreshHours to it.refreshOnMobile }.distinctUntilChanged().collect { (h, m) -> DeltaWorker.schedule(app, h, m) } }
         cameras.reload()
+        // Ghost Kit's pins (fixed cameras into the merge, sightings for the map and soft avoidance); a no-op without it.
+        dev.nullsect0r.blindspot.ghostkit.GhostKitLink.start(app) { cameras.reload() }
         scope.launch { dev.nullsect0r.blindspot.trips.TripLog.prune(this@Graph) }
         scope.launch {
             settings.state.map { it.carDisplayOn }.distinctUntilChanged().collect { on ->

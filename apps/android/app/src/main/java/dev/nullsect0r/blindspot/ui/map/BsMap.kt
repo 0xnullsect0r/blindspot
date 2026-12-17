@@ -88,6 +88,8 @@ data class MapData(
     val visible: android.graphics.Rect? = null,
     /** Your-position marker size: car screens run at a low density, where the phone's size looks tiny. */
     val puckScale: Float = 1f,
+    /** Ghost Kit's live sightings (mobile pins): soft zones, drawn as dashed rings until they expire. */
+    val sightings: List<dev.nullsect0r.blindspot.ghostkit.Sighting> = emptyList(),
 )
 
 data class Viewport(val center: LatLon, val zoom: Double, val box: BBox, val bearing: Double)
@@ -99,6 +101,7 @@ private const val SRC_STOPS = "stops"
 private const val SRC_ME = "me"
 private const val SRC_OUTLINE = "outline"
 private const val SRC_MARK = "mark"
+private const val SRC_GK = "gk-sightings"
 
 @Composable
 fun BsMap(
@@ -280,6 +283,13 @@ fun BsMap(
         }
     }
 
+    LaunchedEffect(style, data.sightings) {
+        val s = style ?: return@LaunchedEffect
+        s.getSourceAs<GeoJsonSource>(SRC_GK)?.setGeoJson(FeatureCollection.fromFeatures(data.sightings.map { g ->
+            Feature.fromGeometry(Polygon.fromLngLats(listOf((0..36).map { i -> dev.nullsect0r.blindspot.core.geo.Geo.destination(g.pos, i * 10.0, g.radiusM).let { Point.fromLngLat(it.lon, it.lat) } })))
+        }))
+    }
+
     LaunchedEffect(style, data.outlines) {
         val s = style ?: return@LaunchedEffect
         s.getSourceAs<GeoJsonSource>(SRC_OUTLINE)?.setGeoJson(FeatureCollection.fromFeatures(data.outlines.map { b ->
@@ -378,6 +388,10 @@ private fun addOverlays(s: Style, d: Float) {
 
     s.addSource(GeoJsonSource(SRC_OUTLINE))
     s.addLayer(LineLayer("outline-line", SRC_OUTLINE).withProperties(lineColor(c(t.lineStrong)), lineWidth(1.5f), lineDasharray(arrayOf(4f, 3f))))
+
+    s.addSource(GeoJsonSource(SRC_GK))
+    s.addLayer(FillLayer("gk-fill", SRC_GK).withProperties(fillColor(c(t.bone)), fillOpacity(0.08f)))
+    s.addLayer(LineLayer("gk-line", SRC_GK).withProperties(lineColor(c(t.bone)), lineWidth(1.5f), lineDasharray(arrayOf(2f, 2f))))
 
     s.addSource(GeoJsonSource(SRC_CONES))
     s.addLayer(FillLayer("cones-fill", SRC_CONES).withProperties(fillColor(c(t.danger)), fillOpacity(switchCase(get("onRoute"), literal(0.32f), literal(0.16f)))).apply { minZoom = 12f })
