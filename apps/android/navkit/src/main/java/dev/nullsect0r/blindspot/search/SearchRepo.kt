@@ -33,6 +33,10 @@ data class SearchResult(
  * SQLite is used because the platform one lacks FTS5; pack files are not encrypted.
  */
 class SearchRepo(private val packs: PackStore) {
+    // SQLCipher's SQLite needs its native library loaded before the first open; load it here so every
+    // app using navkit gets it (Lapboard's first offline search crashed without it). Loading twice is a no-op.
+    init { System.loadLibrary("sqlcipher") }
+
     private val open = HashMap<String, SQLiteDatabase>()
 
     private fun db(f: File): SQLiteDatabase? = synchronized(open) {
