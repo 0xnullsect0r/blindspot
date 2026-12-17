@@ -108,9 +108,14 @@ fun PlanPanel(vm: HomeVm, s: AppSettings) {
             Column(Modifier.weight(1f)) {
                 stops.forEachIndexed { i, st ->
                     val stopCd = stringResource(R.string.plan_stop_cd, stopLabel(ctx, i, stops.size), st.name.ifBlank { stringResource(R.string.plan_stop_not_set) })
+                    val removable = stops.size > 2 && i in 1 until stops.lastIndex
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 52.dp).border(1.dp, Tokens.line)
-                            .combinedClickable(onClick = { vm.picking.value = i }, onLongClick = { if (stops.size > 2 && i in 1 until stops.lastIndex) vm.removeStop(i) })
+                            .combinedClickable(
+                                onClickLabel = stringResource(R.string.plan_stop_change), onClick = { vm.picking.value = i },
+                                onLongClickLabel = if (removable) stringResource(R.string.plan_remove_stop, i) else null,
+                                onLongClick = if (removable) ({ vm.removeStop(i) }) else null,
+                            )
                             .padding(horizontal = 12.dp)
                             .semantics { contentDescription = stopCd },
                         verticalAlignment = Alignment.CenterVertically,

@@ -1,4 +1,4 @@
-# Status against the plan (2026-12-13)
+# Status against the plan (2026-12-16)
 
 Evidence: **T** = automated test, **E** = verified on the GMS-free emulator (AOSP x86_64, API 35,
 no Google packages), **L** = verified live. Open items are listed at the end.
@@ -43,7 +43,7 @@ no Google packages), **L** = verified live. Open items are listed at the end.
 | 17 | Address/place search offline | Done | E |
 | 18 | Reverse geocode | Done | E |
 | 19 | Search UX | Done | E |
-| 20 | Fly-to by result type | Done | code (`SearchResult.zoom`) |
+| 20 | Fly-to by result type | Done | T (FlyToZoomTest) |
 | 21 | Start/destination + swap + vias | Done | E |
 | 22 | Map pick crosshair + banner | Done | E |
 | 23 | Two-plus routes, privacy auto-selected | Fastest / Fewest / Balanced | T, E |
@@ -70,7 +70,7 @@ no Google packages), **L** = verified live. Open items are listed at the end.
 | 44 | CarPlay/Android Auto | Android Auto (main screen + instrument cluster, Car App Library) and the car-display contract; CarPlay out | E: Android Auto's desktop head unit with a cluster display (store/screenshots/android-auto/): main screen whole-route overview + turn card + ETA, cluster tilted follow view; E (contract) |
 | 45 | GPX export with name | Done | T |
 | 46 | Open in OsmAnd / Organic Maps | GPX "Open in" (Blindspot excluded), a message when neither is installed | E (without either app installed; 0ffd81f) |
-| 47 | Share links, QR | Done (site `/r` page in progress) | T |
+| 47 | Share links, QR | Done, plus the site's `/r` page for people without the app | T, L |
 | 48 | Saved places, Home/Work, recents | Done | E |
 | 49 | Shortcuts | App shortcuts + QS tile | E: tile, free-drive shortcut (cold start) and Home/Work shortcuts on the emulator; fixed a background-start crash, a cold-start crash and an ANR on the way (112cf24) |
 | 50 | No accounts or analytics | Done; no-GMS guard | T |
@@ -86,7 +86,7 @@ no Google packages), **L** = verified live. Open items are listed at the end.
 
 ## Open
 
-- A TalkBack walk-through on a device (an emulator audit found no unlabelled controls; segmented buttons and Learn's links raised to 48 dp).
+- A TalkBack walk-through on a device (an emulator audit found no unlabelled controls; segmented buttons and Learn's links raised to 48 dp). Every screenshot-tested state also passes Google's Accessibility Test Framework (Roborazzi's ATF check under Robolectric, failing on warnings; `A11yProbeTest` proves the check still bites). It found, and 2026-12-16 fixed: the From/To fields said "Tap to change" on top of TalkBack's own action (now an action label "change", and "remove stop" on long press for vias), and every region row's button read just "Pause"/"Download" (now "Pause Oregon" etc.).
 - Screenshot tests (Roborazzi on Robolectric, `app/src/test/.../StatesScreenshotTest.kt`, PNGs in `app/src/test/screenshots`, verified in CI): onboarding's three steps, no pack (en, es), offline chip + mixed builds + location denied banners, planning, no route, missing region, over budget (en, es), unavoidable cameras, waiting for GPS + no TTS with the maneuver banner (en, es, 200% font), arrived, downloading / waiting / failed / offline / mixed builds on Regions, crash, empty recents, trips and marks; each also asserts its copy and 48 dp actions. Not covered: anything drawn by MapLibre (the map itself, the no-pack region outline, unavoidable cameras on the map, the route lines), which doesn't render under Robolectric; whole screens that open the SQLCipher database or WorkManager (Trips, Cameras, Regions, Home) are covered through their state composables, not end to end. Found by them, and fixed in 34543ab: the EXTRA readout clipped "+200%" (the readouts now wrap); no-route reasons came from :core in English (now app strings, es too); Home's no-pack button never showed the size (it now reads the server index).
 - OSM edit round trip against the dev server (needs a dev-server OAuth client).
 - More states: 24 published from the shared 2026-12-13 tileset (OR, WA, ID, NV, CA, AZ, UT, TX, FL, NY, PA, IL, OH, GA, NC, MI, NJ, VA, CO, MA, TN, IN, MO, MD; `~/blindspot-build/all.sh`, most populous first). It stopped before Wisconsin to keep ≥ 15 GB free on the web host (16 GB left of 166 GB). The other 25 (WI, MN, SC, AL, LA, KY, OK, CT, IA, AR, KS, MS, NM, NE, WV, NH, ME, MT, RI, DE, SD, ND, VT, WY, DC; ~20 GB) need more room; Alaska, Hawaii and Puerto Rico also need a Geofabrik download.

@@ -133,8 +133,12 @@ internal fun RegionRow(r: RegionInfo, available: Boolean, suggested: Boolean, ru
                 )
             }
             when {
-                running != null -> BsButton(stringResource(R.string.regions_pause), onPause, kind = ButtonKind.SECONDARY)
-                available -> BsButton(if (failed != null) stringResource(R.string.common_retry) else stringResource(R.string.common_download), onDownload, kind = ButtonKind.GHOST, icon = Icons.Outlined.Download)
+                running != null -> BsButton(stringResource(R.string.regions_pause), onPause, Modifier.spoken(stringResource(R.string.regions_pause_cd, r.name)), kind = ButtonKind.SECONDARY)
+                available -> BsButton(
+                    if (failed != null) stringResource(R.string.common_retry) else stringResource(R.string.common_download), onDownload,
+                    Modifier.spoken(stringResource(if (failed != null) R.string.regions_retry_cd else R.string.regions_download_cd, r.name)),
+                    kind = ButtonKind.GHOST, icon = Icons.Outlined.Download,
+                )
             }
         }
         if (running != null) Progress(running)
@@ -156,7 +160,7 @@ private fun InstalledRow(m: Manifest, pub: RegionInfo?, running: WorkInfo?, came
                 if (outdated) Text(stringResource(R.string.regions_update_available, pub!!.build!!), style = Type.small, color = Tokens.accentBright)
             }
             if (running == null) {
-                if (outdated) BsButton(stringResource(R.string.common_update), onUpdate, kind = ButtonKind.SECONDARY)
+                if (outdated) BsButton(stringResource(R.string.common_update), onUpdate, Modifier.spoken(stringResource(R.string.regions_update_cd, m.name)), kind = ButtonKind.SECONDARY)
                 BsIconButton(Icons.Outlined.DeleteOutline, stringResource(R.string.regions_delete_cd, m.name), { confirm = true }, filled = false, tint = Tokens.paper)
             }
         }
@@ -176,3 +180,6 @@ private fun relativeTime(iso: String): String = runCatching {
         java.time.Instant.parse(iso).toEpochMilli(), System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS,
     ).toString().replaceFirstChar { it.lowercase() }
 }.getOrDefault(iso)
+
+/** What TalkBack says for a row's button: the action and the region ("Pause Oregon"), not just "Pause" in every row. */
+private fun Modifier.spoken(text: String) = semantics { contentDescription = text }

@@ -36,6 +36,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
@@ -43,7 +44,11 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Data
 import androidx.work.WorkInfo
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.RoborazziATFAccessibilityCheckOptions
+import com.github.takahirom.roborazzi.RoborazziATFAccessibilityChecker
 import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.checkRoboAccessibility
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.nullsect0r.blindspot.App
 import dev.nullsect0r.blindspot.CrashScreen
@@ -112,6 +117,7 @@ private const val PHONE_TALL_ES = "es-w411dp-h1500dp-xxhdpi"
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(application = Application::class, sdk = [35], qualifiers = PHONE)
+@OptIn(ExperimentalRoborazziApi::class)
 class StatesScreenshotTest {
     @get:Rule val compose = createComposeRule()
 
@@ -125,11 +131,15 @@ class StatesScreenshotTest {
 
     // ---- Harness ------------------------------------------------------------------------------
 
+    private val a11y = RoborazziATFAccessibilityCheckOptions(failureLevel = RoborazziATFAccessibilityChecker.CheckLevel.Warning)
     private val options = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.005f))
 
     private fun shot(name: String, node: SemanticsNodeInteraction = compose.onNodeWithTag(FRAME)) {
         compose.waitForIdle()
         node.captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = options)
+        // Each state also passes Google's Accessibility Test Framework (labels, touch targets, contrast
+        // measured on the rendered pixels, clipped text), failing on warnings too.
+        compose.onRoot().checkRoboAccessibility(a11y, options)
     }
 
     /** A phone screen in the app's theme: ink ground, content from the top (or filling it). */

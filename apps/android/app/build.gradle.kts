@@ -167,6 +167,8 @@ dependencies {
     val roborazzi = "1.82.0"
     testImplementation("io.github.takahirom.roborazzi:roborazzi:$roborazzi")
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:$roborazzi")
+    // Google's Accessibility Test Framework on every designed state, under Robolectric (PLAN §9).
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-accessibility-check:$roborazzi")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     androidTestImplementation(bom)
     androidTestImplementation("androidx.test.ext:junit:1.3.0")

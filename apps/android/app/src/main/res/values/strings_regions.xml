@@ -27,6 +27,11 @@
     <string name="regions_pause">Pause</string>
     <string name="regions_cameras_refreshed">Cameras refreshed %1$s</string>
     <string name="regions_update_available">Update available (build %1$s)</string>
+    <!-- Spoken names for each row's button, so TalkBack users know which region it acts on. -->
+    <string name="regions_pause_cd">Pause %1$s</string>
+    <string name="regions_download_cd">Download %1$s</string>
+    <string name="regions_retry_cd">Retry %1$s</string>
+    <string name="regions_update_cd">Update %1$s</string>
     <string name="regions_delete_cd">Delete %1$s</string>
     <string name="regions_delete_confirm">Delete %1$s?</string>
     <string name="regions_keep">Keep</string>

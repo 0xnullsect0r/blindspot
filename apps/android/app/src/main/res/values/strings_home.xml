@@ -92,7 +92,9 @@
     <string name="plan_exposure_medium">Medium</string>
     <string name="plan_exposure_high">High</string>
     <string name="plan_exposure_extreme">Extreme</string>
-    <string name="plan_stop_cd">%1$s: %2$s. Tap to change.</string>
+    <string name="plan_stop_cd">%1$s: %2$s</string>
+    <!-- TalkBack: "Double-tap to change" (the action is announced, not part of the description). -->
+    <string name="plan_stop_change">change</string>
     <string name="plan_stop_not_set">not set</string>
     <string name="plan_label_from">From</string>
     <string name="plan_label_to">To</string>

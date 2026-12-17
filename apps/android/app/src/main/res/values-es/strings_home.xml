@@ -92,7 +92,8 @@
     <string name="plan_exposure_medium">Media</string>
     <string name="plan_exposure_high">Alta</string>
     <string name="plan_exposure_extreme">Extrema</string>
-    <string name="plan_stop_cd">%1$s: %2$s. Toca para cambiar.</string>
+    <string name="plan_stop_cd">%1$s: %2$s</string>
+    <string name="plan_stop_change">cambiar</string>
     <string name="plan_stop_not_set">sin definir</string>
     <string name="plan_label_from">Desde</string>
     <string name="plan_label_to">Hasta</string>
