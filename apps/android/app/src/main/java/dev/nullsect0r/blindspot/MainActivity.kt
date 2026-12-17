@@ -64,6 +64,13 @@ class MainActivity : ComponentActivity() {
     private val vm: HomeVm by viewModels()
     private val routeTo = Channel<String>(Channel.CONFLATED)
 
+    override fun onResume() {
+        super.onResume()
+        // Ghost Kit installed while Blindspot was running: start the link now (a no-op once started or without it).
+        val g = (application as App).graph
+        dev.nullsect0r.blindspot.ghostkit.GhostKitLink.start(this) { g.cameras.reload() }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(SystemBarStyle.dark(Tokens.ink.toArgb()), SystemBarStyle.dark(Tokens.ink.toArgb()))
         super.onCreate(savedInstanceState)
