@@ -1,0 +1,2 @@
+- Maps for every state: all 50 states, Washington, D.C. and Puerto Rico can be downloaded. Alaska, Hawaii and Puerto Rico no longer trigger the "mixed builds" warning.
+- TalkBack: the From and To fields no longer say "tap to change" twice, and each region's Pause/Download button says which region it's for.
