@@ -38,6 +38,9 @@ class GhostKitLinkTest {
         assertEquals(0.8, fixed.single().confidence) // OSM wins on duplicates in the merge
         assertEquals(listOf("gk:mobile"), mobile.map { it.id }) // the expired one is gone
         assertEquals(200.0, mobile.single().radiusM)
+        // last_seen feeds the in-car alert's "2 h ago"; the pin carries it into the alerter.
+        assertEquals(now, mobile.single().toPin().lastSeenMs)
+        assertEquals(now + 86_400_000, mobile.single().toPin().expiresAtMs)
     }
 
     @Test fun garbageIsIgnored() {

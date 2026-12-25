@@ -6,6 +6,7 @@ import dev.nullsect0r.blindspot.core.geo.LatLon
 import dev.nullsect0r.blindspot.core.nav.CameraAlert
 import dev.nullsect0r.blindspot.core.nav.Fix
 import dev.nullsect0r.blindspot.core.nav.NavProgress
+import dev.nullsect0r.blindspot.core.nav.PinAlert
 import kotlinx.coroutines.flow.MutableStateFlow
 
 enum class Mode { IDLE, PREVIEW, NAVIGATING, FREEDRIVE, ARRIVED }
@@ -21,6 +22,8 @@ class NavState {
     val progress = MutableStateFlow<NavProgress?>(null)
     val fix = MutableStateFlow<Fix?>(null)
     val alert = MutableStateFlow<CameraAlert?>(null)
+    /** A Ghost Kit sighting on the route ahead (docs/spec/navigation.md), shown on the phone and the car. */
+    val pinAlert = MutableStateFlow<PinAlert?>(null)
     val rerouting = MutableStateFlow(false)
     val muted = MutableStateFlow(false)
     val gpsWaiting = MutableStateFlow(false)
