@@ -9,4 +9,29 @@
     <string name="ghostkit_cat_camera">camera</string>
     <string name="ghostkit_cat_audio">audio sensor</string>
     <string name="ghostkit_cat_other">device of interest</string>
+    <!-- In-car alerts for Ghost Kit sightings (mobile pins) on the route ahead. -->
+    <string name="ghostkit_pin_title">Ghost Kit sighting: %1$s</string>
+    <string name="ghostkit_pin_ahead">%1$s ahead</string>
+    <string name="ghostkit_pin_ahead_seen">%1$s ahead · %2$s</string>
+    <string name="ghostkit_ago_now">just now</string>
+    <string name="ghostkit_ago_min">%d min ago</string>
+    <string name="ghostkit_ago_h">%d h ago</string>
+    <string name="ghostkit_ago_d">%d d ago</string>
+    <string name="ghostkit_pin_speech">Ghost Kit sighting, %1$s, %2$s ahead.</string>
+    <string name="ghostkit_pin_speech_seen">Ghost Kit sighting, %1$s, %3$s, %2$s ahead.</string>
+    <string name="ghostkit_spoken_now">just now</string>
+    <plurals name="ghostkit_spoken_min">
+        <item quantity="one">%d minute ago</item>
+        <item quantity="other">%d minutes ago</item>
+    </plurals>
+    <plurals name="ghostkit_spoken_h">
+        <item quantity="one">%d hour ago</item>
+        <item quantity="other">%d hours ago</item>
+    </plurals>
+    <plurals name="ghostkit_spoken_d">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
+    <string name="settings_ghostkit_pin_alerts">Ghost Kit sightings ahead</string>
+    <string name="settings_ghostkit_pin_alerts_sub">Alert once when the route passes a recent Ghost Kit sighting</string>
 </resources>

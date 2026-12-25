@@ -382,6 +382,32 @@ class StatesScreenshotTest {
         shot("nav_ghostkit_alert_es")
     }
 
+    private val pinNow = 1_766_000_000_000L
+    private val pinAlert = dev.nullsect0r.blindspot.core.nav.PinAlert(
+        dev.nullsect0r.blindspot.core.nav.Pin("gk:1", start, "police", 200.0, pinNow - 2 * 3_600_000, pinNow + 86_400_000), 600.0, 1800.0)
+
+    /** A Ghost Kit sighting on the route ahead, in the same place as the live alert (docs/spec/navigation.md). */
+    @Test fun nav_ghostkit_pin_alert() {
+        phone(fill = false) {
+            dev.nullsect0r.blindspot.ghostkit.GhostKitPinAlertRow(pinAlert, 600.0, Units.METRIC, pinNow)
+            ManeuverBanner(turn, 320.0, steps[2], Units.METRIC, arrived = false)
+        }
+        compose.onNodeWithText(str(R.string.ghostkit_pin_title, str(R.string.ghostkit_cat_police)), substring = true).assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithText(str(R.string.ghostkit_pin_ahead_seen, "600 m", str(R.string.ghostkit_ago_h, 2)), substring = true).assertIsDisplayed()
+        shot("nav_ghostkit_pin_alert")
+    }
+
+    @Config(qualifiers = PHONE_ES)
+    @Test fun nav_ghostkit_pin_alert_es() {
+        phone(fill = false) {
+            dev.nullsect0r.blindspot.ghostkit.GhostKitPinAlertRow(pinAlert, 600.0, Units.METRIC, pinNow)
+            ManeuverBanner(turn, 320.0, steps[2], Units.METRIC, arrived = false)
+        }
+        compose.onNodeWithText(str(R.string.ghostkit_pin_ahead_seen, "600 m", str(R.string.ghostkit_ago_h, 2)), substring = true).assertIsDisplayed()
+        shot("nav_ghostkit_pin_alert_es")
+    }
+
     @Test fun nav_maneuver_font_200() {
         // Font scale 200% (a11y.md): the ≥ 40 sp distance and the instruction must not clip.
         phone(fill = false) {
