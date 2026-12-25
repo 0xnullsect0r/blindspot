@@ -90,6 +90,8 @@ class PackWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                 tar.delete()
                 File(dir, "valhalla.tar.ok").delete()
             }
+            // The signature too, so Ghost Kit can check this manifest with its own key (ghost-kit app-link.md §5).
+            File(dir, "manifest.json.sig").writeText(sig)
             File(dir, "manifest.json").writeBytes(manifestBytes)
             File(dir, ".installed").writeText(manifest.build)
             store.refresh()

@@ -176,6 +176,15 @@
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
 
+        <!-- Downloaded region packs, read-only, for Ghost Kit only (signature permission; ghost-kit
+             docs/spec/app-link.md §5), so it doesn't download the same map again. -->
+        <provider
+            android:name=".ghostkit.GhostKitPackProvider"
+            android:authorities="dev.nullsect0r.blindspot.packs"
+            android:exported="true"
+            android:readPermission="dev.nullsect0r.ghostkit.permission.LINK"
+            android:writePermission="dev.nullsect0r.ghostkit.permission.LINK" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"
