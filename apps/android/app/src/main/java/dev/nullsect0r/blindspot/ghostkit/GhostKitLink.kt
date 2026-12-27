@@ -17,6 +17,7 @@ import dev.nullsect0r.blindspot.core.geo.LatLon
 import dev.nullsect0r.blindspot.core.geo.LocalFrame
 import dev.nullsect0r.blindspot.core.geo.Planar
 import dev.nullsect0r.blindspot.core.model.Camera
+import dev.nullsect0r.blindspot.core.nav.Pin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.Json
@@ -27,7 +28,10 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
 /** A Ghost Kit sighting (a mobile pin: a patrol car, a drone, a tracker) for the map and soft avoidance. */
-data class Sighting(val id: String, val pos: LatLon, val category: String, val radiusM: Double, val expiresAt: Long?)
+data class Sighting(val id: String, val pos: LatLon, val category: String, val radiusM: Double, val expiresAt: Long?, val lastSeen: Long? = null) {
+    /** For the in-car alerts of sightings on the route ahead. */
+    fun toPin() = Pin(id, pos, category, radiusM, lastSeen, expiresAt)
+}
 
 /** A live Ghost Kit alert, shown on the navigation screen and in Android Auto. */
 data class GhostAlert(val category: String, val vendor: String, val device: String, val confidence: Double, val reason: String, val timeMs: Long)
@@ -97,7 +101,8 @@ object GhostKitLink {
             val expires = p["expires_at"]?.jsonPrimitive?.longOrNull
             if (expires != null && expires <= nowMs) continue
             if (p["kind"]?.jsonPrimitive?.content == "mobile") {
-                mobile += Sighting(c.id, c.pos, p["category"]?.jsonPrimitive?.content ?: "other", p["radius_m"]?.jsonPrimitive?.doubleOrNull ?: 100.0, expires)
+                mobile += Sighting(c.id, c.pos, p["category"]?.jsonPrimitive?.content ?: "other", p["radius_m"]?.jsonPrimitive?.doubleOrNull ?: 100.0, expires,
+                    p["last_seen"]?.jsonPrimitive?.longOrNull)
             } else fixed += c.copy(confidence = 0.8)
         }
         return fixed to mobile

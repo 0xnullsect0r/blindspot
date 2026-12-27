@@ -55,6 +55,8 @@ data class AppSettings(
     val quietStartMin: Int = 0,
     val quietEndMin: Int = 0,
     val showSpeed: Boolean = true,
+    /** In-car alerts for Ghost Kit sightings on the route ahead (only when Ghost Kit is linked). */
+    val ghostKitPinAlerts: Boolean = true,
     // Drive
     val btAutoStartAddress: String? = null,
     val btAutoStartName: String? = null,

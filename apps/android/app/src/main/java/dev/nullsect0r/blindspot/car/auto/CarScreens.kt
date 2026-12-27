@@ -79,6 +79,10 @@ class CarNavScreen(car: CarContext, private val g: Graph) : Screen(car), CarTrip
         lifecycleScope.launch {
             dev.nullsect0r.blindspot.ghostkit.GhostKitLink.alert.collect { a -> if (a != null) dev.nullsect0r.blindspot.ghostkit.GhostKitCarAlert.show(carContext, a) }
         }
+        // Ghost Kit sightings on the route ahead (once per pin per trip, decided by NavService).
+        lifecycleScope.launch {
+            g.nav.pinAlert.collect { a -> if (a != null) dev.nullsect0r.blindspot.ghostkit.GhostKitCarAlert.showPin(carContext, a, g.settings.state.value.units) }
+        }
         lifecycleScope.launch {
             @OptIn(kotlinx.coroutines.FlowPreview::class)
             combine(g.nav.progress, g.nav.rerouting) { p, r -> p?.toManeuverM?.div(10)?.toInt() to (p?.stepIndex to r) }

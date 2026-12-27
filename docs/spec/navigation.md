@@ -18,5 +18,13 @@ UI needed custom code anyway. The route JSON stays Ferrostar-compatible should w
 - Alerts (`core/nav/Alerts.kt`): far (default 1300 ft) and near (400 ft) once per camera, per-brand
   mute, quiet hours (visual + haptic only), chime/beep/none, separate volume. Free drive: cameras
   within the far distance and ±40° of the heading.
+- Ghost Kit sightings ahead (`core/nav/PinAlerts.kt`, only with Ghost Kit linked; Settings > Alerts,
+  on by default): mobile pins within their radius (max 200 m) of the route line are placed along it
+  like camera hits; each alerts once per trip (re-routes keep the memory) when it is between 0 and
+  max(far distance, 30 s at the current speed, capped at 1.6 km) ahead and hasn't expired. Behind,
+  off the route or expired: no alert. Same conventions as a camera alert (haptic, alert sound,
+  voice, quiet hours, mute): "Ghost Kit sighting, police gear, 2 hours ago, half a mile ahead". On
+  the phone a polite live-region row under the camera alert (live distance, gone when passed or
+  after 20 s); in Android Auto the host's alert card, like Ghost Kit's live alerts.
 - Foreground service (location type) with an ongoing, lock-screen-visible notification: next
   maneuver, next camera, ETA; Mute and End actions.

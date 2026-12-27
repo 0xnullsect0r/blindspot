@@ -9,4 +9,32 @@
     <string name="ghostkit_cat_camera">cámara</string>
     <string name="ghostkit_cat_audio">sensor de audio</string>
     <string name="ghostkit_cat_other">dispositivo de interés</string>
+    <!-- Alertas en el coche por avistamientos de Ghost Kit (pines móviles) en la ruta. -->
+    <string name="ghostkit_pin_title">Avistamiento de Ghost Kit: %1$s</string>
+    <string name="ghostkit_pin_ahead">a %1$s</string>
+    <string name="ghostkit_pin_ahead_seen">a %1$s · %2$s</string>
+    <string name="ghostkit_ago_now">hace un momento</string>
+    <string name="ghostkit_ago_min">hace %d min</string>
+    <string name="ghostkit_ago_h">hace %d h</string>
+    <string name="ghostkit_ago_d">hace %d d</string>
+    <string name="ghostkit_pin_speech">Avistamiento de Ghost Kit, %1$s, a %2$s.</string>
+    <string name="ghostkit_pin_speech_seen">Avistamiento de Ghost Kit, %1$s, %3$s, a %2$s.</string>
+    <string name="ghostkit_spoken_now">hace un momento</string>
+    <plurals name="ghostkit_spoken_min">
+        <item quantity="one">hace %d minuto</item>
+        <item quantity="many">hace %d minutos</item>
+        <item quantity="other">hace %d minutos</item>
+    </plurals>
+    <plurals name="ghostkit_spoken_h">
+        <item quantity="one">hace %d hora</item>
+        <item quantity="many">hace %d horas</item>
+        <item quantity="other">hace %d horas</item>
+    </plurals>
+    <plurals name="ghostkit_spoken_d">
+        <item quantity="one">hace %d día</item>
+        <item quantity="many">hace %d días</item>
+        <item quantity="other">hace %d días</item>
+    </plurals>
+    <string name="settings_ghostkit_pin_alerts">Avistamientos de Ghost Kit en la ruta</string>
+    <string name="settings_ghostkit_pin_alerts_sub">Avisa una vez cuando la ruta pasa por un avistamiento reciente de Ghost Kit</string>
 </resources>

@@ -110,6 +110,8 @@ fun NavigateScreen(onExit: () -> Unit) {
             }
             val gk by dev.nullsect0r.blindspot.ghostkit.GhostKitLink.alert.collectAsStateWithLifecycle()
             gk?.let { dev.nullsect0r.blindspot.ghostkit.GhostKitAlertRow(it) }
+            val pin by g.nav.pinAlert.collectAsStateWithLifecycle()
+            pin?.let { pa -> dev.nullsect0r.blindspot.ghostkit.GhostKitPinAlertRow(pa, p?.let { pa.alongM - it.alongM } ?: pa.distanceM, s.units, System.currentTimeMillis()) }
             if (mode == Mode.NAVIGATING || mode == Mode.ARRIVED) ManeuverBanner(p?.next ?: p?.step, p?.toManeuverM, p?.afterNext, s.units, mode == Mode.ARRIVED)
             if (mode == Mode.FREEDRIVE) Row(Modifier.fillMaxWidth().background(Tokens.ink).border(1.dp, Tokens.line).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.DirectionsCar, null, Modifier.size(28.dp), tint = Tokens.bone); Spacer(Modifier.width(12.dp))

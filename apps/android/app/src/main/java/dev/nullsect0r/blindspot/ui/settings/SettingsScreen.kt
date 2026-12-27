@@ -94,6 +94,10 @@ fun SettingsScreen(onBack: () -> Unit, go: (String) -> Unit) {
                 brands.forEach { b -> ToggleRow(b, b !in s.mutedBrands, { on -> set { it.copy(mutedBrands = if (on) it.mutedBrands - b else it.mutedBrands + b) } }) }
             }
             ToggleRow(stringResource(R.string.settings_show_speed), s.showSpeed, { v -> set { it.copy(showSpeed = v) } })
+            // Only with Ghost Kit linked (docs/spec/navigation.md): alerts for its sightings on the route ahead.
+            if (remember { dev.nullsect0r.blindspot.ghostkit.GhostKitLink.available(ctx) })
+                ToggleRow(stringResource(R.string.settings_ghostkit_pin_alerts), s.ghostKitPinAlerts, { v -> set { it.copy(ghostKitPinAlerts = v) } },
+                    subtitle = stringResource(R.string.settings_ghostkit_pin_alerts_sub), icon = Icons.Outlined.Visibility)
 
             Section(stringResource(R.string.settings_section_drive))
             BluetoothPicker(s.btAutoStartAddress, s.btAutoStartName) { addr, name -> set { it.copy(btAutoStartAddress = addr, btAutoStartName = name) } }
