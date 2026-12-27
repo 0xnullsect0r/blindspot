@@ -1,0 +1,2 @@
+- With Ghost Kit linked: an alert (phone and Android Auto) when a Ghost Kit sighting is on the route ahead, once per trip; toggle in Settings > Alerts.
+- Ghost Kit can reuse the maps Blindspot already downloaded instead of downloading them again.
