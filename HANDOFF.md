@@ -63,8 +63,9 @@ Fixed in v0.1.22 (from the code, not re-walked on the emulator; `ReadoutSemantic
   speed / limit chips are one stop each ("Speed 0 mph", "Speed limit 20"), instead of ~8 stops.
 
 Open:
-- Note: the MapLibre surface is one focus stop with MapLibre's generic description, and long-press (drop a
-  pin, add a stop) has no TalkBack custom action.
+- Note: the MapLibre surface is one focus stop with MapLibre's generic description. Long-press (drop a pin,
+  add a stop) now has a TalkBack custom action on the map, "Drop a pin at the map centre" / "Add a stop at the
+  map centre" (v0.1.23; builds and tests pass, not yet tried in TalkBack's actions menu).
 
 ### Needs a real phone (could not be checked on the emulator)
 - What TalkBack actually says and when: real TTS wording, verbosity, earcons, timing (speech wasn't captured).

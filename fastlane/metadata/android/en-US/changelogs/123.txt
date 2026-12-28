@@ -1,0 +1,1 @@
+- TalkBack: the map has an action to drop a pin (or add a stop while editing a route) at the map centre, the same as a long press.

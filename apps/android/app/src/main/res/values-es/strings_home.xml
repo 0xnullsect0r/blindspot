@@ -41,6 +41,8 @@
     <string name="search_no_matches">No hay resultados para “%1$s”. Prueba con una calle, una ciudad, un código postal o coordenadas.</string>
 
     <string name="pin_dropped">Pin colocado</string>
+    <string name="map_action_pin">Colocar un pin en el centro del mapa</string>
+    <string name="map_action_via">Añadir una parada en el centro del mapa</string>
     <string name="pin_away">a %1$s</string>
     <string name="pin_directions">Cómo llegar</string>
     <string name="pin_mark_camera">Marcar cámara</string>

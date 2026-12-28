@@ -44,6 +44,8 @@
 
     <!-- Dropped pin panel. -->
     <string name="pin_dropped">Dropped pin</string>
+    <string name="map_action_pin">Drop a pin at the map centre</string>
+    <string name="map_action_via">Add a stop at the map centre</string>
     <string name="pin_away">%1$s away</string>
     <string name="pin_directions">Directions</string>
     <string name="pin_mark_camera">Mark camera</string>
