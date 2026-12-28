@@ -34,9 +34,9 @@ RepoType: git
 Repo: https://github.com/0xnullsect0r/blindspot.git
 
 Builds:
-  - versionName: 0.1.20
-    versionCode: 120
-    commit: v0.1.20
+  - versionName: 0.1.21
+    versionCode: 121
+    commit: v0.1.21
     subdir: apps/android/app
     sudo:
       - apt-get update
@@ -49,8 +49,8 @@ Builds:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9.]+$
-CurrentVersion: 0.1.20
-CurrentVersionCode: 120
+CurrentVersion: 0.1.21
+CurrentVersionCode: 121
 ```
 
 Notes for the reviewer:
