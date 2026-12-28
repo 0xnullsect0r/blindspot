@@ -149,7 +149,7 @@ class MainActivity : ComponentActivity() {
             }
             data?.scheme == "geo" -> {
                 val p = Coordinates.geo(data.toString())
-                val q = data.getQueryParameter("q") ?: data.schemeSpecificPart.substringAfter("q=", "").takeIf { it.isNotBlank() }
+                val q = geoQuery(data)
                 if (p != null) vm.directionsTo(p, q?.substringAfter('(')?.substringBefore(')')?.takeIf { it.isNotBlank() } ?: getString(R.string.shared_place))
                 else if (q != null) vm.onQuery(Uri.decode(q))
             }
@@ -185,3 +185,6 @@ class MainActivity : ComponentActivity() {
         const val ACTION_WORK = "dev.nullsect0r.blindspot.GO_WORK"
     }
 }
+
+/** The `q=` of a `geo:` link ("geo:45.5,-122.6?q=45.5,-122.6(Label)"). geo: URIs are opaque, so Uri.getQueryParameter throws on them. */
+internal fun geoQuery(uri: Uri): String? = uri.schemeSpecificPart?.substringAfter("q=", "")?.takeIf { it.isNotBlank() }

@@ -1,0 +1,2 @@
+- TalkBack reads arrival time, trip time and distance left as one value each, instead of character by character.
+- Opening a geo: link (from another app, including Ghost Kit) no longer crashes Blindspot.

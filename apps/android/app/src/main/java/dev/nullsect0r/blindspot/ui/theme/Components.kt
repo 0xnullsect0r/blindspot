@@ -53,6 +53,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -357,7 +358,8 @@ fun StateView(icon: ImageVector, title: String, body: String, modifier: Modifier
 @Composable
 fun RollingText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
     val m = LocalMotion.current
-    Row(modifier) {
+    // One glyph per character on screen; one spoken value for TalkBack ("8:12 PM", not "8", ":", "1", ...).
+    Row(modifier.clearAndSetSemantics { contentDescription = text }) {
         text.forEachIndexed { i, ch ->
             AnimatedContent(
                 targetState = ch,
@@ -367,7 +369,7 @@ fun RollingText(text: String, style: TextStyle, color: Color, modifier: Modifier
                         (slideOutVertically(tween(m.large)) { if (up) -it else it } + fadeOut(tween(m.large)))
                 },
                 label = "digit$i",
-            ) { c -> Text(c.toString(), style = style, color = color) }
+            ) { c -> Text(c.toString(), Modifier.clearAndSetSemantics {}, style = style, color = color) }
         }
     }
 }
@@ -375,7 +377,7 @@ fun RollingText(text: String, style: TextStyle, color: Color, modifier: Modifier
 /** A label above a big mono number (readouts in sheets and the nav screen). */
 @Composable
 fun Readout(label: String, value: String, modifier: Modifier = Modifier, valueColor: Color = T.bone, size: Dp = 22.dp) {
-    Column(modifier) {
+    Column(modifier.semantics(mergeDescendants = true) {}) {
         Label(label)
         RollingText(value, Type.num(androidx.compose.ui.unit.TextUnit(size.value, androidx.compose.ui.unit.TextUnitType.Sp)), valueColor)
     }
