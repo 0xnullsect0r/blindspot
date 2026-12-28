@@ -1,0 +1,1 @@
+- Ghost Kit sighting alerts stay correct after a re-route: the distance follows the new route, and the alert goes away if the new route avoids the sighting.
