@@ -30,7 +30,7 @@ State as of 2026-12-27. Milestones and evidence: `docs/status.md`. Plan: `PLAN.m
 
 ## TalkBack check (emulator, 2026-12-27)
 
-**Result: plan → navigate → end works with TalkBack; two defects fixed (v0.1.21), three open.**
+**Result: plan → navigate → end works with TalkBack; D1 and D5 fixed in v0.1.21, D2–D4 in v0.1.22.**
 
 Setup: AVD `blindspot-aa-play` (Play image, API 35, 1080x2400 @ 420 dpi), Android Accessibility Suite
 15.0.0.639625893 with Google TTS, githubDebug at d1e1f1e, Oregon pack, `adb emu geo fix` in Portland.
@@ -53,13 +53,16 @@ Fixed (with `ReadoutSemanticsTest`):
   URI, MainActivity). This includes Ghost Kit's routing hand-off (app-link §4). Now `geoQuery()` reads `q=`
   from the scheme-specific part.
 
+Fixed in v0.1.22 (from the code, not re-walked on the emulator; `ReadoutSemanticsTest` covers D4):
+- **D2, moderate (sighted users too):** search suggestion rows and the "Tap the map to set destination"
+  banner were laid out under the full-height Plan sheet (invisible, a tap hit the sheet, TalkBack focused
+  them). The sheet now drops to its minimum while a search query or a map pick is active.
+- **D3, minor:** Zoom in/out, Point north and My location stayed focusable under the full sheet; they are not
+  composed while the sheet is full (phone layout).
+- **D4, minor:** the nav banner is one merged live heading ("250 ft, Turn right onto …, Then, …") and the
+  speed / limit chips are one stop each ("Speed 0 mph", "Speed limit 20"), instead of ~8 stops.
+
 Open:
-- **D2, moderate (sighted users too):** search suggestion rows (and "Tap the map to set destination") are laid
-  out under the full-height Plan sheet: invisible, a tap hits the sheet, yet TalkBack focuses them; the
-  first row is clipped to 35 dp. Expected: results above the sheet (or the sheet collapses), rows ≥ 48 dp.
-- **D3, minor:** Zoom out (clipped to 48x43 dp) and My location stay focusable while the full sheet covers them.
-- **D4, minor:** nav banner and speed/limit chips are separate focus stops ("THEN", street; "LIMIT", "20";
-  "MPH"): ~8 swipes where 3 would do. Merge each group.
 - Note: the MapLibre surface is one focus stop with MapLibre's generic description, and long-press (drop a
   pin, add a stop) has no TalkBack custom action.
 

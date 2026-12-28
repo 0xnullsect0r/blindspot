@@ -1,0 +1,2 @@
+- Search results are no longer hidden behind the full route sheet: the sheet steps aside while you search or pick a point on the map.
+- TalkBack: the turn banner and the speed and limit signs each read as one item.

@@ -174,6 +174,12 @@ fun HomeScreen(vm: HomeVm, go: (String) -> Unit, onNavigate: () -> Unit) {
             }
         }
 
+        // Search results and the tap-the-map banner sit above the map, under the sheet: make room for them
+        // (a full sheet hid them, yet TalkBack still focused them).
+        LaunchedEffect(query.isNotBlank(), picking != null) {
+            if (!wide && (query.isNotBlank() || picking != null) && vm.sheet.value != Sheet.MIN) vm.sheet.value = Sheet.MIN
+        }
+
         // Top: search, menu, chips.
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp).then(if (wide) Modifier.widthIn(max = 420.dp) else Modifier)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -223,8 +229,8 @@ fun HomeScreen(vm: HomeVm, go: (String) -> Unit, onNavigate: () -> Unit) {
             }
         }
 
-        // Right-hand controls.
-        Column(Modifier.align(Alignment.CenterEnd).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Right-hand controls (not while the full sheet covers them: TalkBack would focus hidden buttons).
+        if (wide || sheet != Sheet.FULL) Column(Modifier.align(Alignment.CenterEnd).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             BsIconButton(Icons.Outlined.Add, stringResource(R.string.home_zoom_in), { viewport?.let { vm.move.value = MapMove.To(it.center, it.zoom + 1) } })
             BsIconButton(Icons.Outlined.Remove, stringResource(R.string.home_zoom_out), { viewport?.let { vm.move.value = MapMove.To(it.center, it.zoom - 1) } })
             if ((viewport?.bearing ?: 0.0) != 0.0) BsIconButton(Icons.Outlined.Explore, stringResource(R.string.home_point_north), { viewport?.let { vm.move.value = MapMove.To(it.center, it.zoom) } })

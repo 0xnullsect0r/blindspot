@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -129,7 +130,7 @@ fun NavigateScreen(onExit: () -> Unit) {
         // Speed and limit, bottom-left above the bar.
         if (s.showSpeed) Row(Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 170.dp).navigationBarsPadding(), verticalAlignment = Alignment.Bottom) {
             val speedCd = stringResource(R.string.nav_speed_cd, fix?.speedMps?.let { Format.speed(it, s.units) } ?: stringResource(R.string.nav_speed_unknown), Format.speedUnit(s.units))
-            Column(Modifier.background(Tokens.ink2).border(1.dp, Tokens.line).padding(10.dp).semantics { contentDescription = speedCd }) {
+            Column(Modifier.background(Tokens.ink2).border(1.dp, Tokens.line).padding(10.dp).clearAndSetSemantics { contentDescription = speedCd }) {
                 Text(fix?.speedMps?.let { Format.speed(it, s.units) } ?: "–", style = Type.num(30.sp), color = Tokens.bone)
                 Label(Format.speedUnit(s.units))
             }
@@ -137,7 +138,7 @@ fun NavigateScreen(onExit: () -> Unit) {
                 Spacer(Modifier.width(8.dp))
                 val over = (fix?.speedMps ?: 0.0) * 3.6 > lim + 3
                 val limitCd = stringResource(R.string.nav_speed_limit_cd, Format.speedLimit(lim, s.units))
-                Column(Modifier.background(Tokens.bone).border(3.dp, if (over) Tokens.danger else Tokens.ink).padding(horizontal = 10.dp, vertical = 6.dp).semantics { contentDescription = limitCd },
+                Column(Modifier.background(Tokens.bone).border(3.dp, if (over) Tokens.danger else Tokens.ink).padding(horizontal = 10.dp, vertical = 6.dp).clearAndSetSemantics { contentDescription = limitCd },
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stringResource(R.string.nav_limit), style = Type.label, color = Tokens.ink)
                     Text(Format.speedLimit(lim, s.units), style = Type.num(26.sp), color = Tokens.ink)
@@ -193,7 +194,7 @@ internal fun ManeuverBanner(step: Step?, distM: Double?, after: Step?, units: de
     AnimatedContent(step?.shapeIndex to arrived, transitionSpec = {
         (slideInHorizontally(tween(m.medium)) { it / 3 } + fadeIn(tween(m.medium))) togetherWith (slideOutHorizontally(tween(m.medium)) { -it / 3 } + fadeOut(tween(m.small)))
     }, label = "maneuver") { _ ->
-        Column(Modifier.fillMaxWidth().background(Tokens.ink).border(1.dp, Tokens.line).padding(16.dp).semantics { heading(); liveRegion = LiveRegionMode.Polite }) {
+        Column(Modifier.fillMaxWidth().background(Tokens.ink).border(1.dp, Tokens.line).padding(16.dp).semantics(mergeDescendants = true) { heading(); liveRegion = LiveRegionMode.Polite }) {
             if (arrived) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.Flag, null, Modifier.size(48.dp), tint = Tokens.bone); Spacer(Modifier.width(12.dp))
