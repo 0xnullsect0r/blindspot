@@ -91,5 +91,4 @@ no Google packages), **L** = verified live. Open items are listed at the end.
 - OSM edit round trip against the dev server (needs a dev-server OAuth client).
 - Ghost Kit's feed: public since 2026-12-17 (`0xnullsect0r/ghost-kit-research` on GitHub) and wired into the live camera job (`BLINDSPOT_GHOSTKIT_FEED`, no token); still empty, so the cameras are OSM's alone until it fills.
 - Live traffic (#6): not shipped, by the plan's default (no free, private, keyless source); Ari can approve an opt-in provider.
-- Keys: release keystore and pack-signing key need an offline backup (Proton Pass refused the write).
 - Pixel (LineageOS + microG) run: verified on a GMS-free emulator only so far.
