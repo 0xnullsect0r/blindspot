@@ -27,13 +27,13 @@ object GhostKitCarAlert {
 
     /** A Ghost Kit sighting on the route ahead, the same card. */
     fun showPin(car: CarContext, a: PinAlert, units: Units, nowMs: Long = System.currentTimeMillis()) {
-        runCatching {
-            car.getCarService(AppManager::class.java).showAlert(
-                Alert.Builder(id++, CarText.create(GhostKitText.pinTitle(car, a)), GhostKitLink.ALERT_SHOW_MS)
-                    .setSubtitle(CarText.create(GhostKitText.pinLine(car, a.distanceM, a.pin.lastSeenMs, units, nowMs))).build(),
-            )
-        }
+        runCatching { car.getCarService(AppManager::class.java).showAlert(pinAlert(car, a, units, nowMs, id++)) }
     }
+
+    /** The card [showPin] shows: "Ghost Kit sighting: police gear", "600 m ahead · 2 h ago", for 20 s. */
+    fun pinAlert(ctx: Context, a: PinAlert, units: Units, nowMs: Long, alertId: Int): Alert =
+        Alert.Builder(alertId, CarText.create(GhostKitText.pinTitle(ctx, a)), GhostKitLink.ALERT_SHOW_MS)
+            .setSubtitle(CarText.create(GhostKitText.pinLine(ctx, a.distanceM, a.pin.lastSeenMs, units, nowMs))).build()
 }
 
 object GhostKitText {
