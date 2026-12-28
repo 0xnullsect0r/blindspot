@@ -25,6 +25,7 @@ UI needed custom code anyway. The route JSON stays Ferrostar-compatible should w
   off the route or expired: no alert. Same conventions as a camera alert (haptic, alert sound,
   voice, quiet hours, mute): "Ghost Kit sighting, police gear, 2 hours ago, half a mile ahead". On
   the phone a polite live-region row under the camera alert (live distance, gone when passed or
-  after 20 s); in Android Auto the host's alert card, like Ghost Kit's live alerts.
+  after 20 s; a re-route re-places it on the new route, or drops it if the new route misses the
+  pin); in Android Auto the host's alert card, like Ghost Kit's live alerts.
 - Foreground service (location type) with an ongoing, lock-screen-visible notification: next
   maneuver, next camera, ETA; Mute and End actions.

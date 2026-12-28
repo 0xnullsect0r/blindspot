@@ -22,12 +22,9 @@ import dev.nullsect0r.blindspot.core.nav.CameraAlert
 import dev.nullsect0r.blindspot.core.nav.Fix
 import dev.nullsect0r.blindspot.core.nav.Navigator
 import dev.nullsect0r.blindspot.core.nav.PinAlert
-import dev.nullsect0r.blindspot.core.nav.PinAlerter
-import dev.nullsect0r.blindspot.core.nav.PinHit
-import dev.nullsect0r.blindspot.core.avoid.Route
+import dev.nullsect0r.blindspot.core.nav.PinAlertTracker
 import dev.nullsect0r.blindspot.ghostkit.GhostKitLink
 import dev.nullsect0r.blindspot.ghostkit.GhostKitText
-import dev.nullsect0r.blindspot.ghostkit.Sighting
 import dev.nullsect0r.blindspot.trips.TripLog
 import dev.nullsect0r.blindspot.ui.Format
 import kotlinx.coroutines.Job
@@ -47,10 +44,7 @@ class NavService : LifecycleService() {
     private var navigator: Navigator? = null
     private val alerter = Alerter()
     /** Ghost Kit sightings on the route ahead: once per pin per trip. */
-    private val pinAlerter = PinAlerter()
-    private var pinHits: List<PinHit> = emptyList()
-    private var pinRoute: Route? = null
-    private var pinSource: List<Sighting>? = null
+    private val pins = PinAlertTracker()
     private var trip: TripLog? = null
     private var rerouteJob: Job? = null
     private var lastReroute = 0L
@@ -90,7 +84,7 @@ class NavService : LifecycleService() {
         trip?.let { t -> lifecycleScope.launch { t.finish() } }
         alerter.reset(); arrivedSpoken = false; reached.clear()
         alerter.settings = g.settings.now.alerts()
-        pinAlerter.reset(); pinAlerter.minLeadM = alerter.settings.farM; pinRoute = null; st.pinAlert.value = null
+        pins.reset(); pins.alerter.minLeadM = alerter.settings.farM; st.pinAlert.value = null; st.pinAheadM.value = null
         voice.volume = g.settings.now.alertVolume
         if (free) {
             navigator = null
@@ -124,8 +118,12 @@ class NavService : LifecycleService() {
             p.speak?.let(::say)
             val unav = st.plan.value?.unavoidable?.map { it.camera.id }?.toSet() ?: emptySet()
             alert = alerter.onRoute(p.camerasAhead.map { it.first.camera to it.second }, unav)
-            if (!p.offRoute) pinAlerter.onRoute(pinHitsFor(nav.route), p.alongM, f.speedMps, System.currentTimeMillis())?.let(::onPinAlert)
-            st.pinAlert.value?.let { pa -> if (p.alongM > pa.alongM) st.pinAlert.value = null } // passed it
+            // Ghost Kit sightings: none without Ghost Kit (no sightings) or with the setting off.
+            val sightings = if (g.settings.now.ghostKitPinAlerts) GhostKitLink.sightings.value else emptyList()
+            val pu = pins.onFix(nav.route, nav.route.points, sightings, { sightings.map { it.toPin() } }, p.alongM, f.speedMps, p.offRoute, System.currentTimeMillis())
+            st.pinAheadM.value = pu.aheadM
+            pu.fired?.let(::onPinAlert)
+            st.pinAlert.value = pu.shown
             if (p.arrived && !arrivedSpoken) {
                 arrivedSpoken = true
                 st.mode.value = Mode.ARRIVED
@@ -148,19 +146,6 @@ class NavService : LifecycleService() {
         lifecycleScope.launch { delay(8000); if (g.nav.alert.value === a) g.nav.alert.value = null }
     }
 
-    /**
-     * The route's Ghost Kit sightings, recomputed when the route (a re-route) or the sightings change. Empty without
-     * Ghost Kit (no sightings) or with the setting off, so nothing alerts.
-     */
-    private fun pinHitsFor(route: Route): List<PinHit> {
-        val sightings = if (g.settings.now.ghostKitPinAlerts) GhostKitLink.sightings.value else emptyList()
-        if (route !== pinRoute || sightings !== pinSource) {
-            pinHits = PinAlerter.hits(route.points, sightings.map { it.toPin() })
-            pinRoute = route; pinSource = sightings
-        }
-        return pinHits
-    }
-
     /** Same conventions as a camera alert (haptic, the alert sound, voice; quiet hours and mute respected). */
     private fun onPinAlert(a: PinAlert) {
         g.nav.pinAlert.value = a
@@ -171,7 +156,7 @@ class NavService : LifecycleService() {
             voice.chime(s.alertSound)
             if (s.voiceOn) say(GhostKitText.pinSpeech(this, a, s.units, System.currentTimeMillis()))
         }
-        lifecycleScope.launch { delay(GhostKitLink.ALERT_SHOW_MS); if (g.nav.pinAlert.value === a) g.nav.pinAlert.value = null }
+        lifecycleScope.launch { delay(GhostKitLink.ALERT_SHOW_MS); pins.dismiss(a); if (g.nav.pinAlert.value === a) { g.nav.pinAlert.value = null; g.nav.pinAheadM.value = null } }
     }
 
     private fun say(text: String, urgent: Boolean = false) {
@@ -247,6 +232,7 @@ class NavService : LifecycleService() {
         g.nav.progress.value = null
         g.nav.alert.value = null
         g.nav.pinAlert.value = null
+        g.nav.pinAheadM.value = null
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
     }

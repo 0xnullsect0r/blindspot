@@ -24,6 +24,8 @@ class NavState {
     val alert = MutableStateFlow<CameraAlert?>(null)
     /** A Ghost Kit sighting on the route ahead (docs/spec/navigation.md), shown on the phone and the car. */
     val pinAlert = MutableStateFlow<PinAlert?>(null)
+    /** The shown pin's live distance ahead on the current route (re-placed after a re-route). */
+    val pinAheadM = MutableStateFlow<Double?>(null)
     val rerouting = MutableStateFlow(false)
     val muted = MutableStateFlow(false)
     val gpsWaiting = MutableStateFlow(false)
