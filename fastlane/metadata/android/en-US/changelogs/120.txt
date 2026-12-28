@@ -1,0 +1,1 @@
+- OpenStreetMap editing: correcting a camera no longer garbles its existing tags that contain "&", "<", ">" or quotes (for example an operator named "Smith & Jones PD").

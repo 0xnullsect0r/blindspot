@@ -107,6 +107,23 @@ object Osm {
     private fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace("\"", "&quot;").replace(">", "&gt;")
     private fun tagXml(t: Map<String, String>) = t.entries.joinToString("") { "<tag k=\"${esc(it.key)}\" v=\"${esc(it.value)}\"/>" }
 
+    /** A node as `GET /api/0.6/node/<id>` returns it. Tag keys and values are XML-decoded, so [tagXml] re-encodes them exactly. */
+    data class NodeXml(val version: String, val lat: String, val lon: String, val tags: Map<String, String>)
+
+    fun parseNode(xml: String): NodeXml {
+        val head = Regex("""<node\b[^>]*>""").find(xml)!!.value
+        fun attr(name: String) = Regex("""\b$name="([^"]*)"""").find(head)!!.groupValues[1]
+        val tags = Regex("""<tag k="([^"]*)" v="([^"]*)"\s*/>""").findAll(xml).associate { unescape(it.groupValues[1]) to unescape(it.groupValues[2]) }
+        return NodeXml(attr("version"), attr("lat"), attr("lon"), tags)
+    }
+
+    private fun unescape(s: String) = Regex("""&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);""").replace(s) { m ->
+        when (val e = m.groupValues[1]) {
+            "amp" -> "&"; "lt" -> "<"; "gt" -> ">"; "quot" -> "\""; "apos" -> "'"
+            else -> String(Character.toChars(if (e.startsWith("#x")) e.drop(2).toInt(16) else e.drop(1).toInt()))
+        }
+    }
+
     fun upload(ctx: Context, e: OsmEdit): Long {
         val http = (ctx.applicationContext as App).graph.http.client
         fun call(r: Request): String = http.newCall(r).execute().use { if (!it.isSuccessful) throw IOException("OSM ${it.code}: ${it.body?.string()?.take(200)}"); it.body!!.string() }
@@ -117,19 +134,14 @@ object Osm {
                 "add" -> return call(req(ctx, "node/create").put("<osm><node changeset=\"$cs\" lat=\"${e.lat}\" lon=\"${e.lon}\">${tagXml(tags)}</node></osm>".toRequestBody(XML)).build()).trim().toLong().also { }
                 "fix" -> {
                     val id = e.osmNodeId!!
-                    val cur = call(req(ctx, "node/$id").get().build())
-                    val version = Regex("""version="(\d+)"""").find(cur)!!.groupValues[1]
-                    val lat = Regex("""lat="([-\d.]+)"""").find(cur)!!.groupValues[1]; val lon = Regex("""lon="([-\d.]+)"""").find(cur)!!.groupValues[1]
-                    val old = Regex("""<tag k="([^"]*)" v="([^"]*)"/>""").findAll(cur).associate { it.groupValues[1] to it.groupValues[2] }
-                    call(req(ctx, "node/$id").put("<osm><node id=\"$id\" changeset=\"$cs\" version=\"$version\" lat=\"$lat\" lon=\"$lon\">${tagXml(old + tags)}</node></osm>".toRequestBody(XML)).build())
+                    val n = parseNode(call(req(ctx, "node/$id").get().build()))
+                    call(req(ctx, "node/$id").put("<osm><node id=\"$id\" changeset=\"$cs\" version=\"${n.version}\" lat=\"${n.lat}\" lon=\"${n.lon}\">${tagXml(n.tags + tags)}</node></osm>".toRequestBody(XML)).build())
                     return id
                 }
                 "delete" -> {
                     val id = e.osmNodeId!!
-                    val cur = call(req(ctx, "node/$id").get().build())
-                    val version = Regex("""version="(\d+)"""").find(cur)!!.groupValues[1]
-                    val lat = Regex("""lat="([-\d.]+)"""").find(cur)!!.groupValues[1]; val lon = Regex("""lon="([-\d.]+)"""").find(cur)!!.groupValues[1]
-                    call(req(ctx, "node/$id").delete("<osm><node id=\"$id\" changeset=\"$cs\" version=\"$version\" lat=\"$lat\" lon=\"$lon\"/></osm>".toRequestBody(XML)).build())
+                    val n = parseNode(call(req(ctx, "node/$id").get().build()))
+                    call(req(ctx, "node/$id").delete("<osm><node id=\"$id\" changeset=\"$cs\" version=\"${n.version}\" lat=\"${n.lat}\" lon=\"${n.lon}\"/></osm>".toRequestBody(XML)).build())
                     return id
                 }
                 else -> error("Unknown edit ${e.kind}")

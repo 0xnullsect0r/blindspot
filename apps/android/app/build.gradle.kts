@@ -76,7 +76,8 @@ android {
             // Debug builds edit the OSM development server, never the live map.
             buildConfigField("String", "OSM_API", "\"https://master.apis.dev.openstreetmap.org\"")
             buildConfigField("String", "OSM_WEB", "\"https://master.apis.dev.openstreetmap.org\"")
-            buildConfigField("String", "OSM_CLIENT_ID", "\"${System.getenv("OSM_DEV_CLIENT_ID") ?: ""}\"")
+            // Public OAuth 2 client (PKCE, no secret) "Blindspot (dev)" registered on the dev server (account blindspot-dev-test, app 1781).
+            buildConfigField("String", "OSM_CLIENT_ID", "\"${System.getenv("OSM_DEV_CLIENT_ID") ?: "I4EXqb5ZLzggD9Cb9K5_iIotnVi0vOOdg8UOudaPu7U"}\"")
             // A local pack server for emulator tests (e.g. http://10.0.2.2:8765/).
             System.getenv("BLINDSPOT_DEV_PACKS")?.let { buildConfigField("String", "PACK_SERVER", "\"$it\"") }
         }
