@@ -78,3 +78,31 @@ Open:
 - Lock screen and shade: TalkBack reading the ongoing-navigation notification and its Mute/End actions.
 - TalkBack on the phone during Android Auto projection.
 - Screen-off and Doze behaviour of announcements on a long drive.
+
+## One-hour network capture (emulator, 2026-12-27)
+
+**Result: while navigating and while idle the phone sent nothing; the app only talks to
+blindspot.aricummings.com.** (PLAN M9: "traffic only to the pack server (plus OSM while editing), and none
+while navigating".)
+
+Setup: AVD `blindspot` (AOSP API 35, no Google apps), the v0.1.21 GitHub release APK (x86_64) over the
+installed release with Oregon/Washington packs, emulator `-tcpdump` (all of the phone's traffic), 20:48–21:47
+PST. Phases: cold start + Home idle 10 min → plan (geo: link) → navigate 11 min along SE Hawthorne with
+`geo fix` every second → (Android's system_server watchdog restarted the OS at 21:12: `android.fg` blocked in
+its location ListenerMultiplexer, an emulator/Android fault triggered by the fix flood, not the app) →
+navigate again 8 min → End → idle 5 min. Summarised with a small pcap parser (DNS names, TLS SNI,
+destinations of packets the phone sent).
+
+| Phase | Sent by the phone |
+|---|---|
+| Cold start + Home idle, 10 min | 3 mDNS packets (Android), nothing else |
+| Plan + navigating, 11 min | nothing |
+| Navigating again, 8 min | nothing |
+| After End, idle 5 min | nothing |
+| Boot and the OS restart | Android: connectivitycheck.gstatic.com, www.google.com, time.android.com (+ NTP), remoteprovisioning.googleapis.com; the app: blindspot.aricummings.com only (after the restart; its update check offered 0.1.22 then) |
+
+Not covered: OSM editing traffic (api.openstreetmap.org; exercised separately on the dev server, above) and
+a pack download (blindspot.aricummings.com, the same host). The Google hosts are AOSP's own connectivity,
+time and provisioning checks; the app has no Google libraries (no-GMS guard in CI), but a pcap can't attribute
+packets per app.
+
