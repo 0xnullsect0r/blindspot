@@ -64,8 +64,11 @@ Fixed in v0.1.22 (from the code, not re-walked on the emulator; `ReadoutSemantic
 
 Open:
 - Note: the MapLibre surface is one focus stop with MapLibre's generic description. Long-press (drop a pin,
-  add a stop) now has a TalkBack custom action on the map, "Drop a pin at the map centre" / "Add a stop at the
-  map centre" (v0.1.23; builds and tests pass, not yet tried in TalkBack's actions menu).
+  add a stop) has a TalkBack action on the map, "Drop a pin at the map centre" / "Add a stop at the map
+  centre". v0.1.23 put it on the Compose node, which TalkBack never offered (it focuses the MapView inside);
+  v0.1.24 adds it to the MapView (`ViewCompat.addAccessibilityAction`). Verified with TalkBack 15 on the Play
+  emulator 2026-12-28: map focused → TalkBack menu → Actions → "Drop a pin at the map centre" → the pin sheet
+  opened ("Southwest Madison Street, Portland", Directions / Save / Mark camera).
 
 ### Needs a real phone (could not be checked on the emulator)
 - What TalkBack actually says and when: real TTS wording, verbosity, earcons, timing (speech wasn't captured).

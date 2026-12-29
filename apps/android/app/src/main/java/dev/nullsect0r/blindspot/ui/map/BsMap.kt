@@ -121,6 +121,8 @@ fun BsMap(
     followAllowed: () -> Boolean = { true },
     /** Render scale over the screen density (car screens: bigger roads, labels and icons at arm's length). */
     scale: Float = 1f,
+    /** TalkBack can't long-press: an accessibility action with this label on the map view long-presses its centre. */
+    longPressActionLabel: String? = null,
 ) {
     val ctx = LocalContext.current
     val density = LocalDensity.current.density
@@ -360,6 +362,15 @@ fun BsMap(
     LaunchedEffect(map) { map?.uiSettings?.isTiltGesturesEnabled = false }
 
     AndroidView({ view }, modifier)
+    // On the MapView itself: TalkBack focuses the view, not the Compose node around it.
+    DisposableEffect(view, longPressActionLabel) {
+        val id = longPressActionLabel?.let { label ->
+            androidx.core.view.ViewCompat.addAccessibilityAction(view, label) { _, _ ->
+                map?.cameraPosition?.target?.let { t -> long(LatLon(t.latitude, t.longitude)); true } ?: false
+            }
+        }
+        onDispose { id?.let { androidx.core.view.ViewCompat.removeAccessibilityAction(view, it) } }
+    }
     // Report the viewport for cones.
     LaunchedEffect(map) {
         val m = map ?: return@LaunchedEffect

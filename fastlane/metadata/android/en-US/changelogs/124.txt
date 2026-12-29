@@ -1,0 +1,1 @@
+- TalkBack: the map's "Drop a pin at the map centre" action now appears in TalkBack's Actions menu (0.1.23 added it where TalkBack didn't look).

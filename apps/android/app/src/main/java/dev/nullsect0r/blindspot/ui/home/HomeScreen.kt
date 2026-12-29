@@ -27,8 +27,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -160,15 +158,16 @@ fun HomeScreen(vm: HomeVm, go: (String) -> Unit, onNavigate: () -> Unit) {
     val inView = remember(viewport, visibleCams) { viewport?.box?.let { b -> visibleCams.count { b.contains(it.pos) } } ?: 0 }
 
     Box(Modifier.fillMaxSize().background(Tokens.ink)) {
-        // TalkBack has no long press on the map: the same action on the map centre, from the actions menu.
+        // TalkBack has no long press on the map: the same action on the map centre, from TalkBack's actions.
         val mapAction = stringResource(if (stops.size >= 2 && stops.all { it.pos != null }) R.string.map_action_via else R.string.map_action_pin)
         BsMap(
             mapData, move,
-            Modifier.fillMaxSize().semantics { customActions = listOf(CustomAccessibilityAction(mapAction) { viewport?.center?.let { vm.onLongPress(it); true } ?: false }) },
+            Modifier.fillMaxSize(),
             onTap = { vm.onMapTap(it) },
             onLongPress = { vm.onLongPress(it) },
             onCamera = { vm.selectedCamera.value = it; vm.pin.value = null; vm.sheet.value = Sheet.PEEK },
             onViewport = { vm.viewport.value = it },
+            longPressActionLabel = mapAction,
         )
 
         // Picking crosshair.
