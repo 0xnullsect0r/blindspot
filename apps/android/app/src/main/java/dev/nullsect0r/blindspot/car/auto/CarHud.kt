@@ -49,6 +49,10 @@ import androidx.compose.material.icons.outlined.ZoomOutMap
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -73,6 +77,19 @@ import dev.nullsect0r.blindspot.ui.theme.Chip
 import dev.nullsect0r.blindspot.ui.theme.Readout
 import dev.nullsect0r.blindspot.ui.theme.Tokens
 import dev.nullsect0r.blindspot.ui.theme.Type
+
+/**
+ * How much of the car's screen the HUD may take. The "where to" panel is about [PANEL_DP] tall and at least
+ * [MIN_PANEL_W_DP] wide (in the HUD's dp, after [CAR_SCALE]); where it would cover more than half of the
+ * visible map in either direction, it folds into one button in the bottom-left. Android Auto shrinks the
+ * visible area when its sidebar or media card is open, so the same car can switch between the two.
+ */
+object CarLayout {
+    const val PANEL_DP = 260f
+    const val MIN_PANEL_W_DP = 280f
+
+    fun compact(visibleWDp: Float, visibleHDp: Float): Boolean = PANEL_DP > visibleHDp / 2 || MIN_PANEL_W_DP > visibleWDp / 2
+}
 
 /** Everything the car HUD shows, read from the shared navigation state. */
 data class CarHudState(
@@ -133,6 +150,9 @@ fun CarHud(st: CarHudState, visible: Rect?, act: CarHudActions, onPanel: (Rect) 
         val h = with(d) { visible?.height()?.toDp() } ?: maxHeight
         Box(Modifier.padding(start = inset[0], top = inset[1]).size(w, h).padding(12.dp)) {
             val panelW: Dp = (w * 0.5f).coerceIn(280.dp, 440.dp)
+            val compact = CarLayout.compact(w.value, h.value)
+            // Opened by the compact button; folds again whenever the trip state changes (a destination was picked).
+            var expanded by remember(st.mode) { mutableStateOf(false) }
             // Top-left: the camera alert over the next maneuver (or the free-drive / arrived banner).
             // Android Auto keeps its one required control (the app icon) in a corner, and its visible area cuts a
             // whole band for it. When the icon is on the right (visible area starts at the top-left), the banner
@@ -224,7 +244,15 @@ fun CarHud(st: CarHudState, visible: Rect?, act: CarHudActions, onPanel: (Rect) 
                             BsButton(stringResource(R.string.car_clear), act::clear, kind = ButtonKind.SECONDARY)
                         }
                     }
-                    else -> if (st.showPlaces) Destinations(st, act) else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // A small screen (or one shared with Android Auto's media card) keeps the map: one button that
+                    // opens the panel and a control on the panel that folds it back.
+                    else -> if (compact && !expanded && !st.showPlaces) {
+                        BsButton(stringResource(R.string.car_where_to), { expanded = true }, icon = Icons.Outlined.Search, dense = true)
+                    } else if (st.showPlaces) Destinations(st, act, if (compact) 3 else 6) else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (compact) Row(verticalAlignment = Alignment.CenterVertically) {
+                            dev.nullsect0r.blindspot.ui.theme.Label(stringResource(R.string.car_where_to), Modifier.weight(1f))
+                            BsIconButton(Icons.Outlined.Close, stringResource(R.string.common_close), { expanded = false }, filled = false)
+                        }
                         // Where to: search (dictation any time, keyboard while parked), then saved places, then free drive.
                         BsButton(stringResource(R.string.car_search), act::search, Modifier.fillMaxWidth(), icon = Icons.Outlined.Search)
                         val quick = st.places.filter { it.kind != PlaceKind.RECENT }.take(2)
@@ -248,14 +276,14 @@ fun CarHud(st: CarHudState, visible: Rect?, act: CarHudActions, onPanel: (Rect) 
 
 /** Saved and recent places in the app's style: numbered-free rows on rules, a close control on the label. */
 @Composable
-private fun Destinations(st: CarHudState, act: CarHudActions) = Column {
+private fun Destinations(st: CarHudState, act: CarHudActions, rows: Int) = Column {
     Row(verticalAlignment = Alignment.CenterVertically) {
         dev.nullsect0r.blindspot.ui.theme.Label(stringResource(R.string.car_destinations), Modifier.weight(1f))
         BsIconButton(Icons.Outlined.Close, stringResource(R.string.common_close), act::toggleDestinations, filled = false)
     }
     BsButton(stringResource(R.string.car_search), act::search, Modifier.fillMaxWidth().padding(bottom = 6.dp), kind = ButtonKind.SECONDARY, icon = Icons.Outlined.Search, dense = true)
     if (st.places.isEmpty()) Text(stringResource(R.string.car_no_destinations), style = Type.small, color = Tokens.paper, modifier = Modifier.padding(vertical = 8.dp))
-    st.places.take(6).forEach { p ->
+    st.places.take(rows).forEach { p ->
         dev.nullsect0r.blindspot.ui.theme.Rule()
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { act.go(p) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(placeIcon(p.kind), null, Modifier.size(22.dp), tint = Tokens.paper)
