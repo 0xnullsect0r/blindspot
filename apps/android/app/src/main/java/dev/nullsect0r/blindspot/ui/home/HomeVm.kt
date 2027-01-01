@@ -25,6 +25,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -147,6 +148,30 @@ class HomeVm(app: Application) : AndroidViewModel(app) {
         stops.value = listOf(Stop(me, if (me != null) str(R.string.home_my_location) else ""), Stop(p, name))
         if (me == null) picking.value = 0
         replan()
+    }
+
+    /**
+     * A navigation request (Assistant's "navigate to …", a google.navigation: or geo: link): a place name is searched
+     * offline and its best match taken; then the route is planned around cameras and guidance starts once it's
+     * ready. No position yet: the plan waits for a start, as Directions does. Nothing found: the search box shows it.
+     */
+    fun navigateTo(t: dev.nullsect0r.blindspot.car.auto.CarIntents.Target) {
+        viewModelScope.launch {
+            val (pos, name) = when (t) {
+                is dev.nullsect0r.blindspot.car.auto.CarIntents.At -> t.pos to (t.label ?: str(R.string.shared_place))
+                is dev.nullsect0r.blindspot.car.auto.CarIntents.Find -> {
+                    val near = g.nav.fix.value?.pos ?: viewport.value?.center
+                    val hit = withContext(Dispatchers.IO) { runCatching { g.search.search(t.query, near, 1).firstOrNull() }.getOrNull() }
+                        ?: run { onQuery(t.query); return@launch }
+                    hit.pos to hit.name
+                }
+            }
+            directionsTo(pos, name)
+            if (g.nav.fix.value == null) return@launch
+            planUi.value = PlanUi.Working(PlanStage.FindingFastest)
+            val done = kotlinx.coroutines.withTimeoutOrNull(180_000) { planUi.first { it is PlanUi.Ready || it is PlanUi.Failed } }
+            if (done is PlanUi.Ready) start()
+        }
     }
 
     fun startPlanning() {

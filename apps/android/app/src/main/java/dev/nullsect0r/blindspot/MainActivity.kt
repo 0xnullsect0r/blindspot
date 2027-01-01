@@ -147,12 +147,9 @@ class MainActivity : ComponentActivity() {
                     vm.planStops(l.stops.mapIndexed { idx, p -> p to l.names.getOrNull(idx) }, l.option)
                 }
             }
-            data?.scheme == "geo" -> {
-                val p = Coordinates.geo(data.toString())
-                val q = geoQuery(data)
-                if (p != null) vm.directionsTo(p, q?.substringAfter('(')?.substringBefore(')')?.takeIf { it.isNotBlank() } ?: getString(R.string.shared_place))
-                else if (q != null) vm.onQuery(Uri.decode(q))
-            }
+            // "Directions to …" from Assistant or another app: find it, plan around cameras, start guidance.
+            data?.scheme == "geo" || data?.scheme == "google.navigation" ->
+                dev.nullsect0r.blindspot.car.auto.CarIntents.parse(data.toString())?.let { vm.navigateTo(it) }
             i.action == Intent.ACTION_VIEW && data != null -> importGpx(data)
             i.action == Intent.ACTION_SEND -> {
                 val stream = androidx.core.content.IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java)
