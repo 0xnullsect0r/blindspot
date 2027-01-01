@@ -47,8 +47,10 @@ warns about mixed builds and offers Update all.
 
 ```sql
 CREATE TABLE place(id INTEGER PRIMARY KEY, name TEXT, kind TEXT, lat REAL, lon REAL,
-                   rank INTEGER, city TEXT, street TEXT, housenumber TEXT, postcode TEXT);
+                   rank INTEGER, city TEXT, street TEXT, housenumber TEXT, postcode TEXT, cat TEXT);
 -- kind: state | city | town | village | hamlet | suburb | street | address | poi
+-- cat: a POI's main tag as key=value (amenity=fuel, shop=supermarket), else NULL; added 2026-12-31
+CREATE INDEX place_cat ON place(cat) WHERE cat IS NOT NULL;
 CREATE VIRTUAL TABLE place_fts USING fts5(name, city, street, content='place', content_rowid='id',
                                           tokenize='unicode61 remove_diacritics 2');
 CREATE TABLE addr(lat REAL, lon REAL, label TEXT);   -- reverse geocode, with an index on a grid cell
@@ -66,6 +68,9 @@ CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
   `WHERE CAST(lat * 100 AS INTEGER) BETWEEN :cy - 1 AND :cy + 1 AND CAST(lon * 100 AS INTEGER)
   BETWEEN :cx - 1 AND :cx + 1` with `cy = (int)(lat * 100)`, `cx = (int)(lon * 100)` (truncation
   toward zero, as SQLite's CAST does), then order by distance.
+- `cat`: the first of `amenity`, `shop`, `tourism`, `leisure`, `craft`, `healthcare`. The app's category
+  searches ("food", "gas", "coffee near me") match it where present; packs built before it have no
+  `cat` column and are searched by the words and brands in POI names instead (`PoiCategory`).
 - `meta`: `schema` (`blindspot-search/1`), `region`, `build`, `osm_timestamp`, `addr_cell_deg`,
   `count_<kind>`.
 

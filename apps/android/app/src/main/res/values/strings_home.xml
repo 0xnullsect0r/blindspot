@@ -40,7 +40,7 @@
 
     <!-- Search results. -->
     <string name="search_no_pack">Download a region to search offline. Coordinates and plus codes work anywhere.</string>
-    <string name="search_no_matches">No matches for “%1$s”. Try a street, a town, a ZIP or coordinates.</string>
+    <string name="search_no_matches">No matches for “%1$s”. Try a name, a category like food or gas, a street, a town or a ZIP.</string>
 
     <!-- Dropped pin panel. -->
     <string name="pin_dropped">Dropped pin</string>
@@ -173,4 +173,29 @@
     <string name="place_name_title">Save place</string>
     <string name="place_name_label">Name</string>
     <string name="place_name_hint">School, gym, a friend…</string>
+    <string name="search_hint_poi">Search food, gas, places, addresses</string>
+    <string name="search_cat_food">Food</string>
+    <string name="search_cat_pizza">Pizza</string>
+    <string name="search_cat_coffee">Coffee</string>
+    <string name="search_cat_gas">Gas</string>
+    <string name="search_cat_charging">Charging</string>
+    <string name="search_cat_parking">Parking</string>
+    <string name="search_cat_groceries">Groceries</string>
+    <string name="search_cat_pharmacy">Pharmacy</string>
+    <string name="search_cat_hotel">Hotels</string>
+    <string name="search_cat_atm">ATM &amp; banks</string>
+    <string name="search_cat_bar">Bars</string>
+    <string name="search_cat_park">Parks</string>
+    <string name="search_cat_hospital">Hospitals</string>
+    <string name="search_cat_restroom">Restrooms</string>
+    <string name="search_along_route">Along route</string>
+    <string name="search_directions">Directions</string>
+    <string name="search_add_stop">Add stop</string>
+    <string name="search_searching">Searching…</string>
+    <string name="search_recent_clear">Clear recent searches</string>
+    <string name="search_try">Or try one of these:</string>
+    <string name="search_nothing_along">Nothing beside the route for “%1$s”.</string>
+    <string name="search_near_instead">Search near me instead</string>
+    <string name="search_open">Open</string>
+    <string name="search_closed">Closed</string>
 </resources>

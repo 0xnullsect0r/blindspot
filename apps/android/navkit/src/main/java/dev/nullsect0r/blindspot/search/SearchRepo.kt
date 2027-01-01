@@ -2,7 +2,11 @@ package dev.nullsect0r.blindspot.search
 
 import dev.nullsect0r.blindspot.core.geo.Geo
 import dev.nullsect0r.blindspot.core.geo.LatLon
+import dev.nullsect0r.blindspot.core.geo.BBox
 import dev.nullsect0r.blindspot.core.search.Coordinates
+import dev.nullsect0r.blindspot.core.search.PoiCategory
+import dev.nullsect0r.blindspot.core.search.PoiSearch
+import dev.nullsect0r.blindspot.core.search.RouteCorridor
 import dev.nullsect0r.blindspot.packs.PackStore
 import net.zetetic.database.sqlcipher.SQLiteDatabase
 import java.io.File
@@ -15,6 +19,12 @@ data class SearchResult(
     val pos: LatLon,
     val kind: ResultKind,
     val distanceM: Double? = null,
+    /** What kind of place it is, when known (a category search, or a pack that indexes categories). */
+    val category: PoiCategory? = null,
+    /** Open now, when the pack has opening hours for it; null = unknown. */
+    val open: Boolean? = null,
+    /** Metres along the route, for a search along the route. */
+    val alongM: Double? = null,
 ) {
     /** Fly-to zoom by kind (FlockHopper: city 11, state 7, ZIP 13, else 15). */
     val zoom: Double get() = when (kind) {
@@ -47,62 +57,160 @@ class SearchRepo(private val packs: PackStore) {
 
     fun close() = synchronized(open) { open.values.forEach { runCatching { it.close() } }; open.clear() }
 
-    fun search(query: String, near: LatLon?, limit: Int = 20): List<SearchResult> {
+    /**
+     * The search box. Coordinates, plus codes and ZIP codes are parsed; "food", "gas near me", "cofee" search a
+     * category ([PoiSearch]); anything else is a name search, nearest first. With [along] (a route's points), only
+     * places beside the route count, in route order.
+     */
+    fun search(query: String, near: LatLon?, limit: Int = 20, along: List<LatLon>? = null): List<SearchResult> {
         val q = query.trim()
         if (q.isEmpty()) return emptyList()
         Coordinates.parse(q, near)?.let { return listOf(SearchResult("%.5f, %.5f".format(it.lat, it.lon), "Coordinates", it, ResultKind.COORDINATE)) }
         if (Regex("""^\d{5}$""").matches(q)) zip(q)?.let { return listOf(it) }
-        val out = ArrayList<SearchResult>()
-        val fts = SearchQuery.ftsQuery(q) ?: return emptyList()
-        for (m in packs.installed.value) {
-            val d = db(packs.file(m.region, "search.sqlite")) ?: continue
-            runCatching {
-                d.rawQuery(
-                    "SELECT p.name, p.kind, p.lat, p.lon, p.city, p.street, p.housenumber, p.postcode, p.rank, bm25(place_fts) AS s " +
-                        "FROM place_fts JOIN place p ON p.id = place_fts.rowid WHERE place_fts MATCH ? ORDER BY s * p.rank LIMIT 1000",
-                    arrayOf(fts),
-                ).use { c ->
-                    while (c.moveToNext()) {
-                        val pos = LatLon(c.getDouble(2), c.getDouble(3))
-                        val kind = when (c.getString(1)) {
-                            "state" -> ResultKind.STATE
-                            "city", "town" -> ResultKind.CITY
-                            "village", "hamlet", "suburb" -> ResultKind.PLACE
-                            "street" -> ResultKind.STREET
-                            "address" -> ResultKind.ADDRESS
-                            else -> ResultKind.POI
+        val corridor = along?.takeIf { it.size >= 2 }?.let { RouteCorridor(it) }
+        val pq = PoiSearch.parse(q)
+        val cat = pq.category
+        val out = if (cat != null) {
+            val places = category(cat, near, along, corridor, limit)
+            when {
+                pq.exact && places.isNotEmpty() -> places
+                // A guessed category ("barr"): names that match come first, then the category.
+                else -> (byName(q, near, corridor, 5) + places).distinctBy { key(it) }
+            }
+        } else byName(pq.text.ifEmpty { q }, near, corridor, limit)
+        return if (corridor != null) out.sortedBy { it.alongM ?: Double.MAX_VALUE }.take(limit) else out.take(limit)
+    }
+
+    private fun key(r: SearchResult) = r.name.lowercase() + r.kind + Math.round(r.pos.lat * 300) + "," + Math.round(r.pos.lon * 300)
+
+    private val hasCat = HashMap<String, Boolean>()
+
+    /** Packs built since categories were indexed have `place.cat` (docs/spec/packs.md). */
+    private fun hasCat(f: File, d: SQLiteDatabase): Boolean = synchronized(hasCat) {
+        hasCat.getOrPut(f.path) { runCatching { d.rawQuery("PRAGMA table_info(place)", null).use { c -> var y = false; while (c.moveToNext()) if (c.getString(1) == "cat") y = true; y } }.getOrDefault(false) }
+    }
+
+    private val COLS = "p.name, p.kind, p.lat, p.lon, p.city, p.street, p.housenumber, p.postcode"
+
+    /**
+     * Places of a category, nearest first: around [near] in widening boxes (8, 30, 100 km) until there are enough,
+     * or along a route. Packs with categories match by tag; older packs by the words and brands in names.
+     */
+    private fun category(cat: PoiCategory, near: LatLon?, along: List<LatLon>?, corridor: RouteCorridor?, limit: Int): List<SearchResult> {
+        val boxes: List<BBox?> = when {
+            corridor != null -> listOf(BBox.of(along!!).expand(2000.0))
+            near != null -> listOf(8_000.0, 30_000.0, 100_000.0).map { BBox.of(listOf(near)).expand(it) }
+            else -> listOf(null)
+        }
+        val byTag = cat.osm.joinToString(",") { "'" + it.replace("'", "") + "'" }
+        var found: List<SearchResult> = emptyList()
+        for (box in boxes) {
+            val out = ArrayList<SearchResult>()
+            for (m in packs.installed.value) {
+                val f = packs.file(m.region, "search.sqlite")
+                val d = db(f) ?: continue
+                if (box != null && !m.box.intersects(box)) continue
+                val inBox = if (box == null) "" else " AND p.lat BETWEEN ${box.south} AND ${box.north} AND p.lon BETWEEN ${box.west} AND ${box.east}"
+                val tagged = hasCat(f, d)
+                val sql = "SELECT $COLS, ${if (tagged) "p.cat" else "NULL"} FROM place_fts JOIN place p ON p.id = place_fts.rowid " +
+                    "WHERE place_fts MATCH ? AND p.kind = 'poi'$inBox" +
+                    (if (tagged) " UNION SELECT $COLS, p.cat FROM place p WHERE p.cat IN ($byTag)$inBox" else "") + " LIMIT 5000"
+                runCatching {
+                    d.rawQuery(sql, arrayOf("name : (${cat.ftsQuery()})")).use { c ->
+                        while (c.moveToNext()) {
+                            val pos = LatLon(c.getDouble(2), c.getDouble(3))
+                            val a = corridor?.along(pos); if (corridor != null && a == null) continue
+                            out += row(c, m.name, near, pos).copy(category = categoryOf(c.getString(8)) ?: cat, alongM = a)
                         }
-                        val city = c.getString(4); val street = c.getString(5); val hn = c.getString(6); val pc = c.getString(7)
-                        val name = if (kind == ResultKind.ADDRESS) listOfNotNull(hn, street).joinToString(" ").ifBlank { c.getString(0) } else c.getString(0)
-                        val detail = when (kind) {
-                            ResultKind.ADDRESS -> listOfNotNull(city, pc).joinToString(" ")
-                            ResultKind.STREET -> city
-                            ResultKind.POI -> listOfNotNull(street?.let { s -> listOfNotNull(hn, s).joinToString(" ") }, city).joinToString(", ")
-                            else -> m.name
-                        }.takeIf { !it.isNullOrBlank() }
-                        out += SearchResult(name, detail, pos, kind, near?.let { Geo.distance(it, pos) })
                     }
                 }
             }
+            found = out.distinctBy { key(it) }.sortedBy { it.distanceM ?: 0.0 }
+            if (found.size >= limit) break
         }
-        // Rank: exact-prefix names first, then by distance (big places count as close).
-        // Punctuation aside, so "powells" counts as the start of "Powell's City of Books".
-        fun norm(t: String) = t.lowercase().filter { it.isLetterOrDigit() || it == ' ' }
-        val lower = norm(q)
-        // "ne sandy blvd" also as "northeast sandy boulevard", so the street itself comes first.
-        val spelled = lower.split(' ').joinToString(" ") { SearchQuery.ABBREV[it] ?: it }
-        fun leads(name: String) = norm(name).let { it.startsWith(lower) || it.startsWith(spelled) }
-        // The same place from two packs (Portland is inside Washington's 10 km margin) or as node and building: once.
-        return out.distinctBy { it.name.lowercase() + it.kind + Math.round(it.pos.lat * 300) + "," + Math.round(it.pos.lon * 300) }
-            .sortedBy {
-                // Nearness, with exact names counting 5× closer and names that start with the query 2×: an exact
-                // "Pike Place" 145 mi away beats "Pike Place NE" at 126, but Powell's City of Books at 0.2 mi
-                // beats a shop called just "Powell's" 121 mi away.
-                val n = norm(it.name)
-                val boost = if (n == lower || n == spelled) 0.2 else if (leads(it.name)) 0.5 else 1.0
-                ((it.distanceM ?: 0.0) + 1.0) / weight(it.kind) * boost
+        return found
+    }
+
+    private fun categoryOf(tag: String?): PoiCategory? = tag?.let { t -> PoiCategory.entries.firstOrNull { t in it.osm } }
+
+    private fun row(c: android.database.Cursor, packName: String, near: LatLon?, pos: LatLon): SearchResult {
+        val kind = when (c.getString(1)) {
+            "state" -> ResultKind.STATE
+            "city", "town" -> ResultKind.CITY
+            "village", "hamlet", "suburb" -> ResultKind.PLACE
+            "street" -> ResultKind.STREET
+            "address" -> ResultKind.ADDRESS
+            else -> ResultKind.POI
+        }
+        val city = c.getString(4); val street = c.getString(5); val hn = c.getString(6); val pc = c.getString(7)
+        val name = if (kind == ResultKind.ADDRESS) listOfNotNull(hn, street).joinToString(" ").ifBlank { c.getString(0) } else c.getString(0)
+        val detail = when (kind) {
+            ResultKind.ADDRESS -> listOfNotNull(city, pc).joinToString(" ")
+            ResultKind.STREET -> city
+            ResultKind.POI -> listOfNotNull(street?.let { s -> listOfNotNull(hn, s).joinToString(" ") }, city).joinToString(", ")
+            else -> packName
+        }.takeIf { !it.isNullOrBlank() }
+        return SearchResult(name, detail, pos, kind, near?.let { Geo.distance(it, pos) })
+    }
+
+    /**
+     * Name search over every pack: the best text matches anywhere, plus every match within 40 km of [near] (so a
+     * brand's nearest branch isn't lost among a thousand far ones). Nothing found: each word is corrected to the
+     * nearest word in the index ("burnsdie" → burnside) and the search runs once more.
+     */
+    private fun byName(q: String, near: LatLon?, corridor: RouteCorridor?, limit: Int, retry: Boolean = true): List<SearchResult> {
+        val fts = SearchQuery.ftsQuery(q) ?: return emptyList()
+        val out = ArrayList<SearchResult>()
+        val local = near?.let { BBox.of(listOf(it)).expand(40_000.0) }
+        for (m in packs.installed.value) {
+            val f = packs.file(m.region, "search.sqlite")
+            val d = db(f) ?: continue
+            val tagged = hasCat(f, d)
+            val cat = if (tagged) "p.cat" else "NULL"
+            fun run(sql: String) = runCatching {
+                d.rawQuery(sql, arrayOf(fts)).use { c ->
+                    while (c.moveToNext()) {
+                        val pos = LatLon(c.getDouble(2), c.getDouble(3))
+                        val a = corridor?.along(pos); if (corridor != null && a == null) continue
+                        out += row(c, m.name, near, pos).copy(category = categoryOf(c.getString(8)), alongM = a)
+                    }
+                }
             }
+            run("SELECT $COLS, $cat FROM place_fts JOIN place p ON p.id = place_fts.rowid WHERE place_fts MATCH ? ORDER BY bm25(place_fts) * p.rank LIMIT 1000")
+            if (local != null && m.box.intersects(local)) run(
+                "SELECT $COLS, $cat FROM place_fts JOIN place p ON p.id = place_fts.rowid WHERE place_fts MATCH ? " +
+                    "AND p.lat BETWEEN ${local.south} AND ${local.north} AND p.lon BETWEEN ${local.west} AND ${local.east} LIMIT 2000",
+            )
+        }
+        if (out.isEmpty() && retry) {
+            val fixed = q.lowercase().split(Regex("""\s+""")).map { w -> correct(w) ?: w }.joinToString(" ")
+            return if (fixed != q.lowercase()) byName(fixed, near, corridor, limit, retry = false) else emptyList()
+        }
+        // "ne sandy blvd" also as "northeast sandy boulevard", so the street itself comes first.
+        val spelled = PoiSearch.norm(q).split(' ').joinToString(" ") { SearchQuery.ABBREV[it] ?: it }
+        // The same place from two packs (Portland is inside Washington's 10 km margin) or as node and building: once.
+        return out.distinctBy { key(it) }
+            .sortedBy { minOf(PoiSearch.nameScore(it.name, q, it.distanceM, weight(it.kind)), PoiSearch.nameScore(it.name, spelled, it.distanceM, weight(it.kind))) }
             .take(limit)
+    }
+
+    /** The index word nearest [w] (one typo, two for long words), from each pack's FTS vocabulary. */
+    private fun correct(w: String): String? {
+        if (w.length < 4 || w.any { it.isDigit() }) return null
+        val vocab = ArrayList<Pair<String, Int>>()
+        for (m in packs.installed.value) {
+            val d = db(packs.file(m.region, "search.sqlite")) ?: continue
+            runCatching {
+                d.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS temp.bs_vocab USING fts5vocab(main, 'place_fts', 'row')")
+                // Words starting with the same letter: a first-letter typo is rare and the scan stays small.
+                // Lengths inline: rawQuery binds text, and SQLite orders every number before every text.
+                d.rawQuery("SELECT term, doc FROM temp.bs_vocab WHERE term >= ? AND term < ? AND length(term) BETWEEN ${w.length - 2} AND ${w.length + 2} LIMIT 50000",
+                    arrayOf(w.take(1), w.take(1) + "\uffff")).use { c ->
+                    while (c.moveToNext()) vocab += c.getString(0) to c.getInt(1)
+                }
+            }
+        }
+        return PoiSearch.correct(w, vocab)
     }
 
     private fun weight(k: ResultKind) = when (k) { ResultKind.STATE -> 1000.0; ResultKind.CITY -> 50.0; ResultKind.PLACE -> 10.0; else -> 1.0 }

@@ -38,7 +38,7 @@
     <string name="home_saved_toast">Guardado</string>
 
     <string name="search_no_pack">Descarga una región para buscar sin conexión. Las coordenadas y los plus codes funcionan en cualquier lugar.</string>
-    <string name="search_no_matches">No hay resultados para “%1$s”. Prueba con una calle, una ciudad, un código postal o coordenadas.</string>
+    <string name="search_no_matches">No hay resultados para “%1$s”. Prueba con un nombre, una categoría como comida o gasolina, una calle, una ciudad o un código postal.</string>
 
     <string name="pin_dropped">Pin colocado</string>
     <string name="map_action_pin">Colocar un pin en el centro del mapa</string>
@@ -172,4 +172,29 @@
     <string name="place_name_title">Guardar lugar</string>
     <string name="place_name_label">Nombre</string>
     <string name="place_name_hint">Escuela, gimnasio, un amigo…</string>
+    <string name="search_hint_poi">Busca comida, gasolina, lugares, direcciones</string>
+    <string name="search_cat_food">Comida</string>
+    <string name="search_cat_pizza">Pizza</string>
+    <string name="search_cat_coffee">Café</string>
+    <string name="search_cat_gas">Gasolina</string>
+    <string name="search_cat_charging">Carga</string>
+    <string name="search_cat_parking">Estacionamiento</string>
+    <string name="search_cat_groceries">Supermercado</string>
+    <string name="search_cat_pharmacy">Farmacia</string>
+    <string name="search_cat_hotel">Hoteles</string>
+    <string name="search_cat_atm">Cajeros y bancos</string>
+    <string name="search_cat_bar">Bares</string>
+    <string name="search_cat_park">Parques</string>
+    <string name="search_cat_hospital">Hospitales</string>
+    <string name="search_cat_restroom">Baños</string>
+    <string name="search_along_route">En la ruta</string>
+    <string name="search_directions">Cómo llegar</string>
+    <string name="search_add_stop">Añadir parada</string>
+    <string name="search_searching">Buscando…</string>
+    <string name="search_recent_clear">Borrar búsquedas recientes</string>
+    <string name="search_try">O prueba una de estas:</string>
+    <string name="search_nothing_along">Nada junto a la ruta para “%1$s”.</string>
+    <string name="search_near_instead">Buscar cerca de mí</string>
+    <string name="search_open">Abierto</string>
+    <string name="search_closed">Cerrado</string>
 </resources>

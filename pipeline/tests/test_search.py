@@ -55,7 +55,15 @@ def test_schema(db):
     tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type IN ('table','index')")}
     assert {"place", "place_fts", "addr", "meta", "addr_cell"} <= tables
     cols = [r[1] for r in db.execute("PRAGMA table_info(place)")]
-    assert cols == ["id", "name", "kind", "lat", "lon", "rank", "city", "street", "housenumber", "postcode"]
+    assert cols == ["id", "name", "kind", "lat", "lon", "rank", "city", "street", "housenumber", "postcode", "cat"]
+    assert "place_cat" in tables
+
+
+def test_poi_categories(db):
+    cats = dict(db.execute("SELECT name, cat FROM place WHERE kind = 'poi'"))
+    assert cats["Café Crème"] == "amenity=cafe"
+    assert cats["Third Street Books"] == "shop=books"  # the shop tag, not building=yes
+    assert db.execute("SELECT count(*) FROM place WHERE kind != 'poi' AND cat IS NOT NULL").fetchone()[0] == 0
 
 
 def test_places_streets_addresses_pois(db):

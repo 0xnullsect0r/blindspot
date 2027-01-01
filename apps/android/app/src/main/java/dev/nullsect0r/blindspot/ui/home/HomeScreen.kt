@@ -75,6 +75,9 @@ fun HomeScreen(vm: HomeVm, go: (String) -> Unit, onNavigate: () -> Unit) {
     val camSet by g.cameras.set.collectAsStateWithLifecycle()
     val query by vm.query.collectAsStateWithLifecycle()
     val results by vm.results.collectAsStateWithLifecycle()
+    val searching by vm.searching.collectAsStateWithLifecycle()
+    val recentQueries by vm.recentQueries.collectAsStateWithLifecycle()
+    val alongRoute by vm.alongRoute.collectAsStateWithLifecycle()
     val sheet by vm.sheet.collectAsStateWithLifecycle()
     val move by vm.move.collectAsStateWithLifecycle()
     val viewport by vm.viewport.collectAsStateWithLifecycle()
@@ -150,6 +153,7 @@ fun HomeScreen(vm: HomeVm, go: (String) -> Unit, onNavigate: () -> Unit) {
         routeCameraIds = chosen?.hits?.map { it.camera.id }?.toSet() ?: emptySet(),
         stops = stops.mapNotNull { it.pos },
         pin = pin?.pos,
+        results = if (query.isNotBlank()) results.take(20).map { it.pos } else emptyList(),
         me = fix,
         outlines = if (packs.isEmpty()) listOfNotNull(viewport?.center?.let { g.packs.regionAt(it)?.box } ?: g.packs.bundledRegions.firstOrNull { it.id == suggestedRegion() }?.box) else emptyList(),
         markPreview = marking,
@@ -189,7 +193,7 @@ fun HomeScreen(vm: HomeVm, go: (String) -> Unit, onNavigate: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BsTextField(
                     query, vm::onQuery, Modifier.weight(1f).background(Tokens.ink2),
-                    placeholder = stringResource0(R.string.search_hint), leading = Icons.Outlined.Search,
+                    placeholder = stringResource0(R.string.search_hint_poi), leading = Icons.Outlined.Search,
                     imeAction = ImeAction.Search, onIme = { results.firstOrNull()?.let(vm::choose) },
                 )
                 Spacer(Modifier.width(8.dp))
@@ -208,10 +212,28 @@ fun HomeScreen(vm: HomeVm, go: (String) -> Unit, onNavigate: () -> Unit) {
                     }
                 }
             }
+            // With a route planned: search beside it (gas on the way) instead of around the map.
+            if (ready != null) {
+                Spacer(Modifier.height(8.dp))
+                Chip(stringResource(R.string.search_along_route), icon = if (alongRoute) Icons.Outlined.CheckBox else Icons.Outlined.CheckBoxOutlineBlank,
+                    color = if (alongRoute) Tokens.accentBright else Tokens.paper, onClick = { vm.setAlongRoute(!alongRoute) })
+            }
             AnimatedVisibility(query.isNotBlank(), enter = fadeIn(tween(LocalMotion.current.small)), exit = fadeOut(tween(LocalMotion.current.small))) {
-                SearchResults(results, query, packs.isEmpty(), vm::choose)
+                SearchResults(
+                    results, query, packs.isEmpty(), searching, alongRoute && ready != null, settings.units,
+                    onChoose = vm::choose, onDirections = vm::directionsToResult,
+                    onCategory = { vm.searchFor(it.words.first()) }, onNearInstead = { vm.setAlongRoute(false) },
+                )
+            }
+            // Results on the map: frame the first ten so the numbered markers are in view.
+            LaunchedEffect(results) {
+                val top = results.take(10).map { it.pos }
+                if (query.isNotBlank() && top.size >= 2 && results.first().category != null) vm.move.value = MapMove.Fit(dev.nullsect0r.blindspot.core.geo.BBox.of(top), bottomDp = 120)
             }
             if (query.isBlank()) {
+                Spacer(Modifier.height(8.dp))
+                CategoryChips({ vm.searchFor(it.words.first()) })
+                if (recentQueries.isNotEmpty()) { Spacer(Modifier.height(8.dp)); RecentQueries(recentQueries, vm::searchFor, vm::clearRecentQueries) }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (settings.showCameras && camSet.cameras.isNotEmpty()) {
@@ -328,34 +350,6 @@ fun openAppSettings(ctx: android.content.Context) = ctx.startActivity(
 
 @Composable
 fun stringResource0(id: Int) = androidx.compose.ui.res.stringResource(id)
-
-@Composable
-private fun SearchResults(results: List<SearchResult>, query: String, noPack: Boolean, onChoose: (SearchResult) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = 4.dp).background(Tokens.ink2).border(1.dp, Tokens.line).heightIn(max = 420.dp)) {
-        if (results.isEmpty()) {
-            Text(
-                if (noPack) stringResource(R.string.search_no_pack) else stringResource(R.string.search_no_matches, query),
-                style = Type.small, color = Tokens.paper, modifier = Modifier.padding(16.dp),
-            )
-        } else LazyColumn {
-            items(results) { r ->
-                ListRow(
-                    r.name, subtitle = listOfNotNull(r.detail, r.distanceM?.let { Format.distance(it, dev.nullsect0r.blindspot.data.Units.IMPERIAL) }).joinToString(" · ").ifBlank { null },
-                    icon = when (r.kind) {
-                        ResultKind.COORDINATE -> Icons.Outlined.GpsFixed
-                        ResultKind.ZIP -> Icons.Outlined.Markunread
-                        ResultKind.STATE, ResultKind.CITY, ResultKind.PLACE -> Icons.Outlined.LocationCity
-                        ResultKind.STREET -> Icons.Outlined.Route
-                        ResultKind.ADDRESS -> Icons.Outlined.Home
-                        else -> Icons.Outlined.Place
-                    },
-                    onClick = { onChoose(r) },
-                )
-                Rule()
-            }
-        }
-    }
-}
 
 @Composable
 private fun PinPanel(pin: SearchResult, units: dev.nullsect0r.blindspot.data.Units, me: LatLon?, vm: HomeVm) {

@@ -18,7 +18,7 @@ SCHEMA = "blindspot-search/1"
 
 DDL = """
 CREATE TABLE place(id INTEGER PRIMARY KEY, name TEXT, kind TEXT, lat REAL, lon REAL,
-                   rank INTEGER, city TEXT, street TEXT, housenumber TEXT, postcode TEXT);
+                   rank INTEGER, city TEXT, street TEXT, housenumber TEXT, postcode TEXT, cat TEXT);
 CREATE VIRTUAL TABLE place_fts USING fts5(name, city, street, content='place', content_rowid='id',
                                           tokenize='unicode61 remove_diacritics 2');
 CREATE TABLE addr(lat REAL, lon REAL, label TEXT);
@@ -26,6 +26,9 @@ CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
 """
 # Grid cell = 0.01 degree; the app queries the 3x3 cells around a point with the same
 # expressions so SQLite uses the index (documented in packs.md).
+# POIs by category ("amenity=fuel"): the app's "gas", "food", "coffee" searches (packs.md).
+CAT_INDEX = "CREATE INDEX place_cat ON place(cat) WHERE cat IS NOT NULL"
+CAT_KEYS = ("amenity", "shop", "tourism", "leisure", "craft", "healthcare")
 ADDR_INDEX = "CREATE INDEX addr_cell ON addr(CAST(lat * 100 AS INTEGER), CAST(lon * 100 AS INTEGER))"
 
 PLACE_KINDS = {"state": "state", "city": "city", "town": "town", "village": "village",
@@ -77,6 +80,15 @@ def _centroid(nodes):
     return (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
 
 
+def _cat(tags):
+    """The POI's main tag as `key=value` (`amenity=fuel`), or None."""
+    for k in CAT_KEYS:
+        v = tags.get(k)
+        if v and v != "no":
+            return f"{k}={v}"
+    return None
+
+
 def _is_poi(tags) -> bool:
     for k in POI_KEYS:
         v = tags.get(k)
@@ -92,7 +104,7 @@ class _Collector:
         self.places = []      # (name, kind, lat, lon, rank)
         self.streets = []     # (name, lat, lon, samples, postcode)
         self.addresses = []   # (hn, street, city, postcode, lat, lon)
-        self.pois = []        # (name, lat, lon, street, hn, city, postcode)
+        self.pois = []        # (name, lat, lon, street, hn, city, postcode, cat)
         self.max_ts = None
 
     def _ts(self, o):
@@ -116,7 +128,7 @@ class _Collector:
             self.addresses.append((hn, street, tags.get("addr:city"), tags.get("addr:postcode"), lat, lon))
         if name and _is_poi(tags):
             self.pois.append((name, lat, lon, tags.get("addr:street"), tags.get("addr:housenumber"),
-                              tags.get("addr:city"), tags.get("addr:postcode")))
+                              tags.get("addr:city"), tags.get("addr:postcode"), _cat(tags)))
 
     def street(self, w, tags):
         name = tags.get("name")
@@ -237,18 +249,20 @@ def build(pbf_path: str, out_path: str, region: str, build_id: str, osm_timestam
         rows.append((f"{hn} {street}", "address", lat, lon, BASE_RANK["address"], city, street, hn, pc))
         addr_rows.append((lat, lon, f"{hn} {street}, {city}" if city else f"{hn} {street}"))
     seen_poi = set()
-    for name, lat, lon, street, hn, city, pc in c.pois:
+    for name, lat, lon, street, hn, city, pc, cat in c.pois:
         k = (name, round(lat, 3), round(lon, 3))  # same name within ~100 m: one row
         if k in seen_poi:
             continue
         seen_poi.add(k)
         if keep(lat, lon):
             rows.append((name, "poi", lat, lon, BASE_RANK["poi"], city or cities.lookup(lon, lat),
-                         street, hn, pc))
+                         street, hn, pc, cat))
     rows.sort(key=lambda r: (-r[4], r[0]))
-    db.executemany("INSERT INTO place(name,kind,lat,lon,rank,city,street,housenumber,postcode) "
-                   "VALUES (?,?,?,?,?,?,?,?,?)",
-                   [(r[0], r[1], round(r[2], 6), round(r[3], 6), r[4], r[5], r[6], r[7], r[8]) for r in rows])
+    db.executemany("INSERT INTO place(name,kind,lat,lon,rank,city,street,housenumber,postcode,cat) "
+                   "VALUES (?,?,?,?,?,?,?,?,?,?)",
+                   [(r[0], r[1], round(r[2], 6), round(r[3], 6), r[4], r[5], r[6], r[7], r[8],
+                     r[9] if len(r) > 9 else None) for r in rows])
+    db.execute(CAT_INDEX)
     db.execute("INSERT INTO place_fts(place_fts) VALUES('rebuild')")
     addr_rows.sort(key=lambda r: (int(r[0] * 100), int(r[1] * 100)))
     db.executemany("INSERT INTO addr(lat,lon,label) VALUES (?,?,?)",

@@ -61,6 +61,18 @@ object MapIcons {
         return b
     }
 
+    /** A search result on the map: an accent square numbered as in the result list. */
+    fun result(d: Float, label: String): Bitmap {
+        val s = (22 * d).toInt()
+        val b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b)
+        c.drawRect(0f, 0f, s.toFloat(), s.toFloat(), paint(Tokens.ink))
+        c.drawRect(1.5f * d, 1.5f * d, s - 1.5f * d, s - 1.5f * d, paint(Tokens.accent))
+        val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Tokens.ink.toArgb(); textSize = 12 * d; textAlign = Paint.Align.CENTER; isFakeBoldText = true; typeface = android.graphics.Typeface.MONOSPACE }
+        c.drawText(label, s / 2f, s / 2f + 4 * d, tp)
+        return b
+    }
+
     /** A pin for a picked or searched place. */
     fun pin(d: Float): Bitmap {
         val s = (24 * d).toInt()

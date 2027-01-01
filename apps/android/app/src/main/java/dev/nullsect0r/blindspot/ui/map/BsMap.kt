@@ -77,6 +77,8 @@ data class MapData(
     val routeCameraIds: Set<String> = emptySet(),
     val stops: List<LatLon> = emptyList(),
     val pin: LatLon? = null,
+    /** Search results, numbered as in the list. */
+    val results: List<LatLon> = emptyList(),
     val me: Fix? = null,
     /** Follow the car (navigation): tilted, heading-up, car low on screen. */
     val follow: Boolean = false,
@@ -240,13 +242,15 @@ fun BsMap(
         } else src.setGeoJson(fc(1.0))
     }
 
-    LaunchedEffect(style, data.stops, data.pin) {
+    LaunchedEffect(style, data.stops, data.pin, data.results) {
         val s = style ?: return@LaunchedEffect
         val feats = data.stops.mapIndexed { i, p ->
             Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).apply {
                 addStringProperty("icon", when (i) { 0 -> "stop-S"; data.stops.lastIndex -> "stop-D"; else -> "stop-$i" })
             }
-        } + listOfNotNull(data.pin?.let { p -> Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).apply { addStringProperty("icon", "pin") } })
+        } + data.results.take(20).mapIndexed { i, p -> Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).apply { addStringProperty("icon", "result-${i + 1}") } } +
+            listOfNotNull(data.pin?.let { p -> Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).apply { addStringProperty("icon", "pin") } })
+        data.results.take(20).indices.forEach { i -> if (s.getImage("result-${i + 1}") == null) s.addImage("result-${i + 1}", MapIcons.result(density * scale, "${i + 1}").at(density * scale)) }
         data.stops.indices.forEach { i -> if (i in 1 until data.stops.lastIndex && s.getImage("stop-$i") == null) s.addImage("stop-$i", MapIcons.stop(density * scale, 'V', "$i").at(density * scale)) }
         s.getSourceAs<GeoJsonSource>(SRC_STOPS)?.setGeoJson(FeatureCollection.fromFeatures(feats))
     }

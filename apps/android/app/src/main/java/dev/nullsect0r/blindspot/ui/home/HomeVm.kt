@@ -80,20 +80,46 @@ class HomeVm(app: Application) : AndroidViewModel(app) {
     private var searchJob: Job? = null
     private var planJob: Job? = null
 
+    private val prefs = app.getSharedPreferences("search", android.content.Context.MODE_PRIVATE)
+    /** What was searched lately (newest first), offered under the search box. */
+    val recentQueries = MutableStateFlow(prefs.getString("recent", "")!!.split('\n').filter { it.isNotBlank() })
+    /** Search along the planned route instead of around the map. */
+    val alongRoute = MutableStateFlow(false)
+
+    private fun rememberQuery(q: String) {
+        val t = q.trim().takeIf { it.length >= 2 } ?: return
+        val l = (listOf(t) + recentQueries.value.filter { !it.equals(t, ignoreCase = true) }).take(6)
+        recentQueries.value = l
+        prefs.edit().putString("recent", l.joinToString("\n")).apply()
+    }
+
+    fun clearRecentQueries() { recentQueries.value = emptyList(); prefs.edit().remove("recent").apply() }
+
+    /** The route to search along, when "Along route" is on and a route is planned. */
+    fun searchRoute(): List<LatLon>? = if (alongRoute.value) (planUi.value as? PlanUi.Ready)?.let { it.plan.option(it.selected)?.route?.points } else null
+
     fun onQuery(q: String) {
         query.value = q
         searchJob?.cancel()
-        if (q.isBlank()) { results.value = emptyList(); return }
+        if (q.isBlank()) { results.value = emptyList(); searching.value = false; return }
         searchJob = viewModelScope.launch {
             delay(180)
             searching.value = true
+            // Around what's on screen, like Google Maps; your position before the map has moved.
             val near = viewport.value?.center ?: g.nav.fix.value?.pos
-            results.value = withContext(Dispatchers.IO) { runCatching { g.search.search(q, near) }.getOrDefault(emptyList()) }
+            val along = searchRoute()
+            results.value = withContext(Dispatchers.IO) { runCatching { g.search.search(q, near, 30, along) }.getOrDefault(emptyList()) }
             searching.value = false
         }
     }
 
+    /** A category chip: searches it as if typed, and remembers it. */
+    fun searchFor(q: String) { onQuery(q); rememberQuery(q) }
+
+    fun setAlongRoute(on: Boolean) { alongRoute.value = on; if (query.value.isNotBlank()) onQuery(query.value) }
+
     fun choose(r: SearchResult) {
+        rememberQuery(query.value)
         query.value = ""
         results.value = emptyList()
         viewModelScope.launch { addRecent(r.name, r.detail, r.pos) }
@@ -107,6 +133,15 @@ class HomeVm(app: Application) : AndroidViewModel(app) {
             move.value = MapMove.To(r.pos, r.zoom)
             sheet.value = Sheet.PEEK
         }
+    }
+
+    /** Directions straight from a result row. Along the route, the place becomes a stop on the way. */
+    fun directionsToResult(r: SearchResult) {
+        rememberQuery(query.value)
+        query.value = ""
+        results.value = emptyList()
+        viewModelScope.launch { addRecent(r.name, r.detail, r.pos) }
+        if (searchRoute() != null) { alongRoute.value = false; addVia(r.pos, r.name) } else directionsTo(r.pos, r.name)
     }
 
     private suspend fun addRecent(name: String, detail: String?, p: LatLon) = runCatching {
