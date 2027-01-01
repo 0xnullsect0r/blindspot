@@ -4,6 +4,8 @@ import dev.nullsect0r.blindspot.core.geo.Geo
 import dev.nullsect0r.blindspot.core.geo.LatLon
 import dev.nullsect0r.blindspot.core.geo.BBox
 import dev.nullsect0r.blindspot.core.search.Coordinates
+import dev.nullsect0r.blindspot.core.search.CityState
+import dev.nullsect0r.blindspot.core.search.PlaceQuery
 import dev.nullsect0r.blindspot.core.search.PoiCategory
 import dev.nullsect0r.blindspot.core.search.PoiSearch
 import dev.nullsect0r.blindspot.core.search.RouteCorridor
@@ -55,19 +57,36 @@ class SearchRepo(private val packs: PackStore) {
         open.getOrPut(f.path) { SQLiteDatabase.openDatabase(f.path, "", null, SQLiteDatabase.OPEN_READONLY, null, null) }
     }
 
-    fun close() = synchronized(open) { open.values.forEach { runCatching { it.close() } }; open.clear() }
+    /**
+     * One search at a time, and never a close during one: the search box starts a search per keystroke and a
+     * cancelled coroutine's search keeps running on its IO thread, so searches overlapped on the same SQLCipher
+     * connections, and a pack update could close a database under a running cursor (v0.1.26 crash reports).
+     */
+    private val lock = Any()
+
+    fun close() = synchronized(lock) { synchronized(open) { open.values.forEach { runCatching { it.close() } }; open.clear() } }
 
     /**
      * The search box. Coordinates, plus codes and ZIP codes are parsed; "food", "gas near me", "cofee" search a
      * category ([PoiSearch]); anything else is a name search, nearest first. With [along] (a route's points), only
      * places beside the route count, in route order.
      */
-    fun search(query: String, near: LatLon?, limit: Int = 20, along: List<LatLon>? = null): List<SearchResult> {
+    fun search(query: String, near: LatLon?, limit: Int = 20, along: List<LatLon>? = null): List<SearchResult> = synchronized(lock) {
+        // Whatever a pack throws (a damaged file, an FTS syntax the index refuses), the search box gets no results, not a crash.
+        runCatching { searchLocked(query, near, limit, along) }.getOrDefault(emptyList())
+    }
+
+    private fun searchLocked(query: String, near: LatLon?, limit: Int, along: List<LatLon>?): List<SearchResult> {
         val q = query.trim()
         if (q.isEmpty()) return emptyList()
         Coordinates.parse(q, near)?.let { return listOf(SearchResult("%.5f, %.5f".format(it.lat, it.lon), "Coordinates", it, ResultKind.COORDINATE)) }
         if (Regex("""^\d{5}$""").matches(q)) zip(q)?.let { return listOf(it) }
         val corridor = along?.takeIf { it.size >= 2 }?.let { RouteCorridor(it) }
+        // "Franklin, North Carolina": the town first, then what else matches.
+        if (corridor == null) PlaceQuery.cityState(q)?.let { cs ->
+            val towns = settlements(cs, near)
+            if (towns.isNotEmpty()) return (towns + byName(q, near, null, limit)).distinctBy { key(it) }.take(limit)
+        }
         val pq = PoiSearch.parse(q)
         val cat = pq.category
         val out = if (cat != null) {
@@ -79,6 +98,31 @@ class SearchRepo(private val packs: PackStore) {
             }
         } else byName(pq.text.ifEmpty { q }, near, corridor, limit)
         return if (corridor != null) out.sortedBy { it.alongM ?: Double.MAX_VALUE }.take(limit) else out.take(limit)
+    }
+
+    /** Cities, towns and villages named like [cs]'s place, the state's own pack first ([PlaceQuery.order]). */
+    private fun settlements(cs: CityState, near: LatLon?): List<SearchResult> {
+        val fts = SearchQuery.ftsQuery(cs.place) ?: return emptyList()
+        val kinds = PlaceQuery.SETTLEMENTS.joinToString(",") { "'$it'" }
+        val cands = ArrayList<Triple<SearchResult, Int, Boolean>>()
+        for (m in packs.installed.value) {
+            val d = db(packs.file(m.region, "search.sqlite")) ?: continue
+            val inState = cs.matchesPack(m.region, m.name)
+            runCatching {
+                d.rawQuery("SELECT $COLS, NULL, p.rank FROM place_fts JOIN place p ON p.id = place_fts.rowid WHERE place_fts MATCH ? AND p.kind IN ($kinds) LIMIT 200",
+                    arrayOf("name : ($fts)")).use { c ->
+                    while (c.moveToNext()) {
+                        val pos = LatLon(c.getDouble(2), c.getDouble(3))
+                        val r = row(c, m.name, near, pos)
+                        cands += Triple(r.copy(detail = if (inState) cs.state else r.detail), c.getInt(9), inState)
+                    }
+                }
+            }
+        }
+        // Only names that are the place ("Franklin"), or start with it ("Franklinville"), and at most five.
+        val p = PoiSearch.norm(cs.place)
+        return PlaceQuery.order(cands.filter { PoiSearch.norm(it.first.name).startsWith(p) }, { it.first.name }, { it.second }, { it.third }, cs.place)
+            .map { it.first }.distinctBy { key(it) }.take(5)
     }
 
     private fun key(r: SearchResult) = r.name.lowercase() + r.kind + Math.round(r.pos.lat * 300) + "," + Math.round(r.pos.lon * 300)
