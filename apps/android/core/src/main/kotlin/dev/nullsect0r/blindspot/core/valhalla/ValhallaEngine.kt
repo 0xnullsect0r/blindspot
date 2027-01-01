@@ -72,9 +72,14 @@ class ValhallaEngine(
         if (req.alternates > 0) put("alternates", req.alternates)
         put("format", "osrm")
         put("shape_format", "polyline6")
+        put("units", units.wire)
+        if (!req.detail) {
+            // Shape, time and distance only: no maneuvers, narrative or attributes (steps come back empty).
+            put("directions_type", "none")
+            return@buildJsonObject
+        }
         put("banner_instructions", true)
         put("voice_instructions", true)
-        put("units", units.wire)
         put("language", language)
         putJsonObject("filters") {
             putJsonArray("attributes") { add("shape_attributes.speed"); add("shape_attributes.speed_limit") }

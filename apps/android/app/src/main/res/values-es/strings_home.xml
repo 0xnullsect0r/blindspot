@@ -68,6 +68,8 @@
     </plurals>
     <string name="plan_stage_nudging">Buscando un rodeo (%1$d de %2$d)</string>
     <string name="plan_stage_checking_detour">Revisando el desvío</string>
+    <string name="plan_stage_avoiding_start">Ruta más rápida lista. Evitando cámaras…</string>
+    <string name="plan_stage_finishing">Añadiendo indicaciones</string>
     <string name="plan_stage_leg">Tramo %1$d de %2$d</string>
     <plurals name="plan_cameras_count">
         <item quantity="one">%d cámara</item>

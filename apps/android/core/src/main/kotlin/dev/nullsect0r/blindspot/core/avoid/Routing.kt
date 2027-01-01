@@ -69,6 +69,12 @@ data class RouteRequest(
     val avoidMinorRoads: Boolean = true,
     /** The direction of travel at the start, for re-routes while driving. */
     val headingDeg: Double? = null,
+    /**
+     * Turn-by-turn (steps, banners, voice, speed limits). The planner's search rounds only need the shape and
+     * the time, which costs Valhalla far less on a long route and is a fraction of the response to parse;
+     * the routes it finally offers are fetched again with detail.
+     */
+    val detail: Boolean = true,
 )
 
 /** A routing engine (on the phone: Valhalla via valhalla-mobile). Implementations must be thread-safe or confined by the caller. */

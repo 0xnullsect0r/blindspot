@@ -36,7 +36,8 @@ enum class Sheet { MIN, PEEK, FULL }
 
 sealed interface PlanUi {
     data object Idle : PlanUi
-    data class Working(val stage: PlanStage) : PlanUi
+    /** [draft]: the fastest line, shown while cameras are still being avoided. */
+    data class Working(val stage: PlanStage, val draft: List<LatLon>? = null) : PlanUi
     data class Ready(val plan: Plan, val selected: OptionKind) : PlanUi
     data class Failed(val message: String, val reason: NoRouteReason?) : PlanUi
 }
@@ -231,6 +232,12 @@ class HomeVm(app: Application) : AndroidViewModel(app) {
         sheet.value = Sheet.PEEK
     }
 
+    /** Stops a plan in progress; the stops stay to edit or plan again. */
+    fun stopPlanning() {
+        planJob?.cancel()
+        planUi.value = PlanUi.Idle
+    }
+
     /** Re-plan 300 ms after the last edit (FlockHopper's custom-route debounce). */
     fun replan(debounceMs: Long = 300) {
         planJob?.cancel()
@@ -241,7 +248,11 @@ class HomeVm(app: Application) : AndroidViewModel(app) {
             planUi.value = PlanUi.Working(PlanStage.FindingFastest)
             try {
                 val settings = g.settings.now
-                val plan = g.routing.plan(s.map { it.pos!! }, g.cameras.loadedIndex(), settings.plan()) { st -> planUi.value = PlanUi.Working(st) }
+                var draft: List<LatLon>? = null
+                val plan = g.routing.plan(s.map { it.pos!! }, g.cameras.loadedIndex(), settings.plan()) { st ->
+                    if (st is PlanStage.Draft) draft = st.points
+                    planUi.value = PlanUi.Working(st, draft)
+                }
                     .let { dev.nullsect0r.blindspot.ghostkit.GhostKitLink.preferAround(it, dev.nullsect0r.blindspot.ghostkit.GhostKitLink.sightings.value) }
                 planUi.value = PlanUi.Ready(plan, plan.selected)
                 g.nav.plan.value = plan

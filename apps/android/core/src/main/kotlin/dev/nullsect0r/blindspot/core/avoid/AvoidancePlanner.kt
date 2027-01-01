@@ -30,6 +30,9 @@ data class PlanSettings(
     val maxNudges: Int = 15,
     /** Balanced's price of one camera, in seconds. */
     val cameraCostS: Double = 120.0,
+    /** Beyond this length a nudge re-plans the whole long drive for one camera: at most [longRouteNudges] of them. */
+    val longRouteM: Double = 150_000.0,
+    val longRouteNudges: Int = 6,
 )
 
 enum class OptionKind { FASTEST, FEWEST, BALANCED }
@@ -70,9 +73,13 @@ data class Plan(
 sealed interface PlanStage {
     data object FindingFastest : PlanStage
     data class Avoiding(val cameras: Int) : PlanStage
-    data class Nudging(val attempt: Int) : PlanStage
+    data class Nudging(val attempt: Int, val of: Int = 15) : PlanStage
     data object CheckingDetour : PlanStage
     data class Leg(val index: Int, val of: Int) : PlanStage
+    /** The fastest way is known (all legs): its line can be shown while cameras are still being avoided. */
+    data class Draft(val points: List<LatLon>) : PlanStage
+    /** Fetching turn-by-turn for the routes on offer. */
+    data object Finishing : PlanStage
 }
 
 /**
@@ -88,6 +95,8 @@ class AvoidancePlanner(
     private val engine: RoutingEngine,
     private val index: CameraIndex,
     private val settings: PlanSettings = PlanSettings(),
+    /** Called before every engine call; throws to stop (the app passes its coroutine's ensureActive). */
+    private val checkCancelled: () -> Unit = {},
 ) {
     private companion object { const val MAX_BLOCKER_TRIES = 6 }
 
@@ -102,9 +111,13 @@ class AvoidancePlanner(
     fun plan(stops: List<LatLon>, headingDeg: Double? = null, progress: (PlanStage) -> Unit = {}): Plan {
         require(stops.size >= 2) { "A plan needs a start and a destination" }
         val t0 = System.nanoTime()
-        val legs = (0 until stops.size - 1).map { i ->
-            if (stops.size > 2) progress(PlanStage.Leg(i, stops.size - 1))
-            planLeg(stops[i], stops[i + 1], if (i == 0) headingDeg else null, progress)
+        // Fastest first for every leg, so the whole line can be drawn at once; then the cameras, leg by leg.
+        val n = stops.size - 1
+        val firsts = (0 until n).map { i -> fastestOf(stops[i], stops[i + 1], if (i == 0) headingDeg else null) }
+        progress(PlanStage.Draft(firsts.flatMapIndexed { i, f -> if (i == 0) f.best.points else f.best.points.drop(1) }))
+        val legs = (0 until n).map { i ->
+            if (n > 1) progress(PlanStage.Leg(i, n))
+            planLeg(stops[i], stops[i + 1], if (i == 0) headingDeg else null, firsts[i], progress)
         }
         val unavoidable = LinkedHashMap<String, Unavoidable>()
         legs.forEach { unavoidable.putAll(it.unavoidable) }
@@ -159,14 +172,23 @@ class AvoidancePlanner(
         return Plan(options, selected, unavoidable.values.toList(), over, (System.nanoTime() - t0) / 1_000_000)
     }
 
-    private fun planLeg(a: LatLon, b: LatLon, heading: Double?, progress: (PlanStage) -> Unit): LegPlan {
-        progress(PlanStage.FindingFastest)
-        val first = engine.route(RouteRequest(listOf(a, b), alternates = 2, avoidMinorRoads = settings.avoidMinorRoads, headingDeg = heading))
-            ?: throw NoRouteException(NoRouteReason.NO_ROAD, "No road connects these places")
+    /** The first request of a leg: with turn-by-turn (Fastest is always offered) and alternates. */
+    private class First(val routes: List<Route>) {
         // Valhalla lists its lowest-cost route first, which isn't always the quickest: "Fastest" is the quickest
         // (else an alternate could make Balanced faster than Fastest).
-        val fastest = first.minBy { it.durationS }
-        val alternates = first.filter { it !== fastest }
+        val best: Route = routes.minBy { it.durationS }
+    }
+
+    private fun fastestOf(a: LatLon, b: LatLon, heading: Double?): First {
+        checkCancelled()
+        val routes = engine.route(RouteRequest(listOf(a, b), alternates = 2, avoidMinorRoads = settings.avoidMinorRoads, headingDeg = heading))
+            ?: throw NoRouteException(NoRouteReason.NO_ROAD, "No road connects these places")
+        return First(routes)
+    }
+
+    private fun planLeg(a: LatLon, b: LatLon, heading: Double?, first: First, progress: (PlanStage) -> Unit): LegPlan {
+        val fastest = first.best
+        val alternates = first.routes.filter { it !== fastest }
 
         val unavoidable = LinkedHashMap<String, Unavoidable>()
         index.zonesContaining(a).forEach { unavoidable.putIfAbsent(it.camera.id, Unavoidable(it.camera, UnavoidableReason.AT_START)) }
@@ -175,8 +197,17 @@ class AvoidancePlanner(
         fun avoidable(r: Route) = index.hits(r.points).filter { it.camera.id !in unavoidable }
         val excluded = LinkedHashMap<String, Camera>()
         fun rings(cams: Collection<Camera>) = cams.flatMap { c -> index.zonesOf(c).map { it.closedRing() } }
-        fun routeAvoiding(cams: Collection<Camera>, via: List<LatLon> = emptyList()): Route? =
-            engine.route(RouteRequest(listOf(a) + via + b, exclude = rings(cams), avoidMinorRoads = settings.avoidMinorRoads, headingDeg = heading))?.firstOrNull()
+        // Search rounds ask for the shape only; the same request is asked again with turn-by-turn for the
+        // routes finally offered (detailed below). Identical requests within the leg are answered once.
+        val asked = HashMap<RouteRequest, Route?>()
+        val requestOf = java.util.IdentityHashMap<Route, RouteRequest>()
+        fun routeAvoiding(cams: Collection<Camera>, via: List<LatLon> = emptyList()): Route? {
+            val req = RouteRequest(listOf(a) + via + b, exclude = rings(cams), avoidMinorRoads = settings.avoidMinorRoads, headingDeg = heading, detail = false)
+            return asked.getOrPut(req) {
+                checkCancelled()
+                engine.route(req)?.firstOrNull()?.also { requestOf[it] = req }
+            }
+        }
 
         // Steps 2–5: exclude crossed zones until the route is clean.
         var current = fastest
@@ -185,24 +216,21 @@ class AvoidancePlanner(
             if (hits.isEmpty()) break
             val fresh = hits.map { it.camera }.filter { it.id !in excluded }
             if (fresh.isEmpty()) break
-            fresh.forEach { excluded[it.id] = it }
-            progress(PlanStage.Avoiding(excluded.size))
-            var r = routeAvoiding(excluded.values)
-            while (r == null && excluded.isNotEmpty()) {
-                // No way through. Find the blocker (a camera at a start or destination, on the only
-                // bridge): try re-admitting one camera at a time, nearest an end first; if no single
-                // one opens a route, give up the one nearest an end and try again.
-                val byEnd = excluded.values.sortedBy { minOf(Geo.distance(it.pos, a), Geo.distance(it.pos, b)) }
-                var culprit = byEnd.first()
-                for (c in byEnd.take(MAX_BLOCKER_TRIES)) {
-                    val tryR = routeAvoiding(excluded.values.filter { it.id != c.id })
-                    if (tryR != null) { culprit = c; r = tryR; break }
-                }
-                excluded.remove(culprit.id)
-                unavoidable[culprit.id] = Unavoidable(culprit, UnavoidableReason.NO_WAY_AROUND)
-                if (r == null) r = routeAvoiding(excluded.values)
+            progress(PlanStage.Avoiding(excluded.size + fresh.size))
+            // Exclude the fresh cameras all at once. If that leaves no way through, some of them are blockers
+            // (a camera on the only bridge, at a start or destination): halve the group until each blocker is
+            // found on its own, keeping every camera that can be avoided. A few blockers among many cameras
+            // cost a handful of searches, where re-admitting one camera at a time could never succeed with two
+            // blockers and gave up cameras that weren't blocking anything.
+            var good: Route? = null
+            fun admit(group: List<Camera>) {
+                val r = routeAvoiding(excluded.values + group)
+                if (r != null) { group.forEach { excluded[it.id] = it }; good = r; return }
+                if (group.size == 1) { unavoidable[group[0].id] = Unavoidable(group[0], UnavoidableReason.NO_WAY_AROUND); return }
+                admit(group.subList(0, group.size / 2)); admit(group.subList(group.size / 2, group.size))
             }
-            val next = r ?: fastest
+            admit(fresh)
+            val next = good ?: break
             if (next.sameAs(current)) break
             current = next
         }
@@ -210,16 +238,17 @@ class AvoidancePlanner(
         // Step 4: waypoint nudges (FlockHopper's fallback) for cameras still on the route.
         var remaining = avoidable(current)
         var tries = 0
+        val maxNudges = if (fastest.distanceM > settings.longRouteM) minOf(settings.maxNudges, settings.longRouteNudges) else settings.maxNudges
         nudging@ for (hit in remaining.toList()) {
             if (remaining.none { it.camera.id == hit.camera.id }) continue
             val seg = hit.segmentIndex.coerceIn(0, current.points.size - 2)
             val travel = Geo.bearing(current.points[seg], current.points[seg + 1])
             for (d in settings.nudgeDistancesM) for (side in listOf(90.0, -90.0)) {
-                if (tries >= settings.maxNudges) break@nudging
+                if (tries >= maxNudges) break@nudging
                 tries++
-                progress(PlanStage.Nudging(tries))
+                progress(PlanStage.Nudging(tries, maxNudges))
                 val w = Geo.destination(hit.camera.pos, travel + side, d)
-                val r = runCatching { routeAvoiding(excluded.values, listOf(w)) }.getOrNull() ?: continue
+                val r = try { routeAvoiding(excluded.values, listOf(w)) } catch (e: NoRouteException) { null } ?: continue
                 val left = avoidable(r)
                 if (left.size < remaining.size && left.none { it.camera.id == hit.camera.id }) {
                     current = r; remaining = left
@@ -253,7 +282,16 @@ class AvoidancePlanner(
         val candidates = (listOf(fastest) + alternates + fewest + relaxed)
         fun score(r: Route) = r.durationS + settings.cameraCostS * index.hits(r.points).size
         val balanced = candidates.filter { budget.fits(fastest.durationS, it.durationS) }.minByOrNull(::score) ?: fastest
-        return LegPlan(fastest, fewest, balanced, unavoidable, overS)
+
+        // Turn-by-turn for the routes on offer that came from shape-only searches: the same request again.
+        progress(PlanStage.Finishing)
+        val detailed = java.util.IdentityHashMap<Route, Route>()
+        fun detailed(r: Route): Route = detailed.getOrPut(r) {
+            val req = requestOf[r] ?: return@getOrPut r // the first request's routes already have it
+            checkCancelled()
+            engine.route(req.copy(detail = true))?.firstOrNull() ?: r
+        }
+        return LegPlan(fastest, detailed(fewest), detailed(balanced), unavoidable, overS)
     }
 
     /** The road class each camera sits on, read from whichever candidate route passes it. */
