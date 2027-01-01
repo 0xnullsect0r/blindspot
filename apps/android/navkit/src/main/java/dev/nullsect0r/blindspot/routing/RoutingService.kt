@@ -14,6 +14,8 @@ import dev.nullsect0r.blindspot.core.valhalla.ValhallaEngine
 import dev.nullsect0r.blindspot.engine.OnDeviceValhalla
 import dev.nullsect0r.blindspot.packs.PackStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -47,7 +49,10 @@ class RoutingService(private val ctx: Context, private val packs: PackStore) {
         withContext(Dispatchers.Default) {
             lock.withLock {
                 missingRegionFor(stops)?.let { throw NoRouteException(NoRouteReason.MISSING_PACK, ctx.getString(R.string.routing_need_region_named, it)) }
-                AvoidancePlanner(engine(), index, settings).plan(stops, headingDeg, progress)
+                // Stops between engine calls once the caller's coroutine is cancelled (a new plan replaces this one,
+                // or the user cancels), instead of holding the engine for the rest of a long plan.
+                val job = coroutineContext[Job]
+                AvoidancePlanner(engine(), index, settings) { job?.ensureActive() }.plan(stops, headingDeg, progress)
             }
         }
 

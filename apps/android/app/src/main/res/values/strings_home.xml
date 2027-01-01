@@ -72,6 +72,8 @@
     </plurals>
     <string name="plan_stage_nudging">Trying a way round (%1$d of %2$d)</string>
     <string name="plan_stage_checking_detour">Checking detour</string>
+    <string name="plan_stage_avoiding_start">Fastest found. Avoiding cameras…</string>
+    <string name="plan_stage_finishing">Adding turn-by-turn</string>
     <string name="plan_stage_leg">Leg %1$d of %2$d</string>
     <plurals name="plan_cameras_count">
         <item quantity="one">%d camera</item>

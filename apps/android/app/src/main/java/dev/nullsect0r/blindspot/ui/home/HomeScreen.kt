@@ -149,7 +149,8 @@ fun HomeScreen(vm: HomeVm, go: (String) -> Unit, onNavigate: () -> Unit) {
         pmtiles = packs.map { g.packs.file(it.region, "basemap.pmtiles") }.filter { it.exists() },
         cameras = visibleCams, zones = settings.zones(), showCameras = settings.showCameras, showCones = settings.showCones,
         showRoute = settings.showRoute,
-        routes = ready?.plan?.options?.map { RouteLine(it.kind, it.route.points, it.kind == ready.selected) } ?: emptyList(),
+        routes = ready?.plan?.options?.map { RouteLine(it.kind, it.route.points, it.kind == ready.selected) }
+            ?: (planUi as? PlanUi.Working)?.draft?.let { listOf(RouteLine(dev.nullsect0r.blindspot.core.avoid.OptionKind.FASTEST, it, true)) } ?: emptyList(),
         routeCameraIds = chosen?.hits?.map { it.camera.id }?.toSet() ?: emptySet(),
         stops = stops.mapNotNull { it.pos },
         pin = pin?.pos,

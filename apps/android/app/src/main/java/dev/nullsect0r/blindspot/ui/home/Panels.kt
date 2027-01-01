@@ -60,9 +60,11 @@ fun exposureName(ctx: Context, e: Exposure) = ctx.getString(when (e) {
 fun stageText(ctx: Context, s: PlanStage) = when (s) {
     PlanStage.FindingFastest -> ctx.getString(R.string.plan_stage_finding_fastest)
     is PlanStage.Avoiding -> ctx.resources.getQuantityString(R.plurals.plan_stage_avoiding, s.cameras, s.cameras)
-    is PlanStage.Nudging -> ctx.getString(R.string.plan_stage_nudging, s.attempt, 15)
+    is PlanStage.Nudging -> ctx.getString(R.string.plan_stage_nudging, s.attempt, s.of)
     PlanStage.CheckingDetour -> ctx.getString(R.string.plan_stage_checking_detour)
     is PlanStage.Leg -> ctx.getString(R.string.plan_stage_leg, s.index + 1, s.of)
+    is PlanStage.Draft -> ctx.getString(R.string.plan_stage_avoiding_start)
+    PlanStage.Finishing -> ctx.getString(R.string.plan_stage_finishing)
 }
 
 /** "2 hours 45 minutes" rather than "165 minutes"; minutes alone under an hour. */
@@ -145,7 +147,9 @@ fun PlanPanel(vm: HomeVm, s: AppSettings) {
             PlanUi.Idle -> Text(stringResource(R.string.plan_idle), style = Type.body, color = Tokens.paper)
             is PlanUi.Working -> Row(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).background(Tokens.accent)); Spacer(Modifier.width(10.dp))
-                Text(stageText(ctx, u.stage), style = Type.num(15.sp), color = Tokens.bone)
+                Text(stageText(ctx, u.stage), style = Type.num(15.sp), color = Tokens.bone, modifier = Modifier.weight(1f))
+                // A long plan can take a while: stop it and keep the stops to edit.
+                BsButton(stringResource(R.string.common_cancel), vm::stopPlanning, kind = ButtonKind.GHOST)
             }
             is PlanUi.Failed -> NoRouteView(u, vm, s)
             is PlanUi.Ready -> {
